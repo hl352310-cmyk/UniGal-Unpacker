@@ -1,0 +1,46 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "unigal-unpacker"
+version = "0.1.0"
+description = "A cross-engine visual novel unpacker orchestrator."
+readme = "README.md"
+requires-python = ">=3.9"
+license = { text = "MIT" }
+authors = [
+    { name = "UniGal-Unpacker Contributors" },
+]
+keywords = ["visual-novel", "unpacker", "galgame", "yu-ris", "kirikiri", "reverse-engineering"]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Intended Audience :: Developers",
+    "License :: OSI Approved :: MIT License",
+    "Programming Language :: Python :: 3",
+    "Topic :: Games/Entertainment",
+    "Topic :: Software Development :: Libraries",
+]
+
+# 核心依赖（CLI + 库，无 GUI）
+dependencies = []
+
+[project.optional-dependencies]
+# GUI 依赖，按需安装
+gui = ["PySide6>=6.5"]
+# 开发依赖
+dev = ["pytest>=7", "pytest-cov"]
+
+[project.scripts]
+unigal = "unigal.cli.main:main"
+unigal-gui = "unigal.gui.app:main"
+
+[project.urls]
+Homepage = "https://github.com/hl352310-cmyk/UniGal-Unpacker"
+Repository = "https://github.com/hl352310-cmyk/UniGal-Unpacker"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

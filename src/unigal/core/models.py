@@ -1,0 +1,68 @@
+"""数据模型：解包过程中用到的核心数据结构。"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+from enum import Enum
+from pathlib import Path
+from typing import Optional
+
+
+class ResourceKind(str, Enum):
+    """资源类别（跨引擎统一的分类维度）。"""
+
+    EVENT_CG = "event_cg"        # 事件 CG
+    BACKGROUND = "background"     # 背景
+    CHARACTER = "character"       # 角色立绘
+    SYSTEM_UI = "system_ui"       # 系统 / UI
+    MISC = "misc"                 # 杂项 / 无法归类
+    AUDIO = "audio"               # 音频
+    VIDEO = "video"               # 视频
+    SCRIPT = "script"             # 剧本 / 文本
+    OTHER = "other"               # 其他
+
+
+@dataclass
+class ResourceItem:
+    """单个解包出的资源。"""
+
+    # 归档内原始文件名（相对路径，使用正斜杠）
+    original_name: str
+    # 解包后的本地路径
+    path: Path
+    # 资源类别
+    kind: ResourceKind = ResourceKind.OTHER
+    # 原始大小（字节）
+    size: int = 0
+    # 解压后大小（字节），压缩格式时才有意义
+    uncompressed_size: int = 0
+    # 是否被压缩存储
+    compressed: bool = False
+    # 附加元数据（引擎特定信息）
+    metadata: dict = field(default_factory=dict)
+
+
+@dataclass
+class UnpackResult:
+    """一次解包任务的结果汇总。"""
+
+    # 解包的归档文件路径
+    archive_path: Path
+    # 识别出的引擎
+    engine_name: str
+    # 解出的资源列表
+    items: list[ResourceItem] = field(default_factory=list)
+    # 输出目录
+    output_dir: Optional[Path] = None
+    # 警告信息
+    warnings: list[str] = field(default_factory=list)
+
+    @property
+    def total(self) -> int:
+        return len(self.items)
+
+    def count_by_kind(self) -> dict[ResourceKind, int]:
+        counts: dict[ResourceKind, int] = {}
+        for item in self.items:
+            counts[item.kind] = counts.get(item.kind, 0) + 1
+        return counts

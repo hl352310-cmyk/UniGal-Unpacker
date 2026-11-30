@@ -1,0 +1,38 @@
+"""UniGal-Unpacker：跨引擎视觉小说解包编排器。"""
+
+from __future__ import annotations
+
+from .core import (
+    EngineAdapter,
+    EngineRegistry,
+    Orchestrator,
+    ResourceItem,
+    ResourceKind,
+    UnpackResult,
+    UnpackerError,
+    UnknownEngineError,
+)
+from .engines import YuRisAdapter
+
+__version__ = "0.1.0"
+
+__all__ = [
+    "EngineAdapter",
+    "EngineRegistry",
+    "Orchestrator",
+    "ResourceItem",
+    "ResourceKind",
+    "UnpackResult",
+    "UnpackerError",
+    "UnknownEngineError",
+    "YuRisAdapter",
+    "default_registry",
+    "__version__",
+]
+
+
+def default_registry() -> EngineRegistry:
+    """创建一个注册了所有内置引擎适配器的注册中心。"""
+    registry = EngineRegistry()
+    registry.register(YuRisAdapter())
+    return registry
