@@ -4,14 +4,19 @@
 - 每个引擎适配器是一个插件，实现 ``EngineAdapter`` 接口。
 - 通过 ``registry`` 自动发现并注册。
 - ``orchestrator`` 只依赖抽象接口，不感知具体引擎。
+
+能力声明：
+- 适配器通过 ``capabilities`` 声明自己支持的能力（加密、图层合成等）。
+- 编排器据此决定是否需要向用户索取密钥、是否启用合成等。
 """
 
 from __future__ import annotations
 
 import abc
 from pathlib import Path
+from typing import Any, Iterable
 
-from .models import UnpackResult
+from .models import Capability, UnpackResult
 
 
 class EngineAdapter(abc.ABC):
@@ -25,6 +30,9 @@ class EngineAdapter(abc.ABC):
 
     #: 该引擎的封包扩展名（小写），如 ".ypf"、".xp3"
     extensions: tuple[str, ...] = ()
+
+    #: 本适配器声明支持的能力集合
+    capabilities: frozenset[Capability] = frozenset()
 
     @abc.abstractmethod
     def can_handle(self, path: Path) -> bool:
@@ -41,6 +49,7 @@ class EngineAdapter(abc.ABC):
         *,
         classify: bool = True,
         progress=None,
+        key: Any = None,
     ) -> UnpackResult:
         """解包归档文件到输出目录。
 
@@ -54,13 +63,42 @@ class EngineAdapter(abc.ABC):
             是否进行资源分类（事件 CG / 背景 / 立绘 ...）。
         progress:
             可选的回调 ``progress(done: int, total: int)`` 用于报告进度。
+        key:
+            可选的解密密钥 / 解密器对象。仅当声明了
+            :attr:`Capability.ENCRYPTION` 时才需要。
         """
 
-    # -- 可选能力声明 -------------------------------------------------
+    # -- 能力查询 -----------------------------------------------------
+
+    def supports(self, capability: Capability) -> bool:
+        """查询是否支持某项能力。"""
+        return capability in self.capabilities
 
     def supports_encryption(self) -> bool:
-        """是否支持处理加密归档。默认 False。"""
-        return False
+        """是否支持处理加密归档。默认 False。
+
+        等价于 ``supports(Capability.ENCRYPTION)``，保留作为便捷方法。
+        """
+        return self.supports(Capability.ENCRYPTION)
+
+    def required_key(self) -> bool:
+        """解包当前归档是否需要密钥。
+
+        默认返回 ``supports_encryption()``；加密引擎可覆盖此方法，
+        在未加密归档时返回 False 以避免向用户索取密钥。
+        """
+        return self.supports_encryption()
+
+    # -- 可选钩子 -----------------------------------------------------
+
+    def iter_classifiers(self) -> Iterable[Any]:
+        """返回本引擎使用的分类器（可迭代）。
+
+        默认返回空，表示使用通用分类或无分类。适配器可覆盖，
+        返回一系列接受「归档内路径」并返回 :class:`ResourceKind`
+        的可调用对象。
+        """
+        return ()
 
     def __repr__(self) -> str:  # pragma: no cover
         return f"<EngineAdapter {self.engine_id} ({self.display_name})>"

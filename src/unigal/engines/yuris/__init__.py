@@ -38,6 +38,7 @@ class YuRisAdapter(EngineAdapter):
         *,
         classify: bool = True,
         progress=None,
+        key=None,
     ) -> UnpackResult:
         result = UnpackResult(archive_path=archive_path, engine_name=self.display_name)
 

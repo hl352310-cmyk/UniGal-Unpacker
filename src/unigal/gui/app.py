@@ -18,34 +18,22 @@ from pathlib import Path
 from unigal import __version__, default_registry
 from unigal.core.orchestrator import Orchestrator, UnpackerError
 
-
-def _load_qt():
-    try:
-        from PySide6.QtCore import Qt, QThread, Signal
-        from PySide6.QtGui import QDragEnterEvent, QDropEvent
-        from PySide6.QtWidgets import (
-            QApplication,
-            QFileDialog,
-            QHBoxLayout,
-            QLabel,
-            QMainWindow,
-            QMessageBox,
-            QPlainTextEdit,
-            QProgressBar,
-            QPushButton,
-            QVBoxLayout,
-            QWidget,
-        )
-        return (
-            Qt, QThread, Signal, QDragEnterEvent, QDropEvent,
-            QApplication, QFileDialog, QHBoxLayout, QLabel,
-            QMainWindow, QMessageBox, QPlainTextEdit, QProgressBar,
-            QPushButton, QVBoxLayout, QWidget,
-        )
-    except ImportError as e:  # pragma: no cover
-        raise SystemExit(
-            "未安装 PySide6。请执行: pip install \"unigal-unpacker[gui]\""
-        ) from e
+# 顶层导入 PySide6（未安装时 import 报错，由 main() 捕获提示）
+from PySide6.QtCore import Qt, QThread, Signal
+from PySide6.QtGui import QDragEnterEvent, QDropEvent
+from PySide6.QtWidgets import (
+    QApplication,
+    QFileDialog,
+    QHBoxLayout,
+    QLabel,
+    QMainWindow,
+    QMessageBox,
+    QPlainTextEdit,
+    QProgressBar,
+    QPushButton,
+    QVBoxLayout,
+    QWidget,
+)
 
 
 class UnpackWorker(QThread):
@@ -222,13 +210,6 @@ class MainWindow(QMainWindow):
 
 
 def main() -> int:
-    (
-        Qt, QThread, Signal, QDragEnterEvent, QDropEvent,
-        QApplication, QFileDialog, QHBoxLayout, QLabel,
-        QMainWindow, QMessageBox, QPlainTextEdit, QProgressBar,
-        QPushButton, QVBoxLayout, QWidget,
-    ) = _load_qt()
-
     app = QApplication(sys.argv)
     win = MainWindow()
     win.show()

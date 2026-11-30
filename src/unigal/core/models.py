@@ -22,6 +22,17 @@ class ResourceKind(str, Enum):
     OTHER = "other"               # 其他
 
 
+class Capability(str, Enum):
+    """引擎适配器可声明的能力。"""
+
+    #: 支持处理加密归档（需额外提供密钥/解密器）
+    ENCRYPTION = "encryption"
+    #: 支持图层合成（立绘/CG 分层重组为完整图）
+    LAYER_COMPOSITING = "layer_compositing"
+    #: 支持增量/部分解包（只解指定文件）
+    SELECTIVE_EXTRACTION = "selective_extraction"
+
+
 @dataclass
 class ResourceItem:
     """单个解包出的资源。"""

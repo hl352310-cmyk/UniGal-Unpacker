@@ -36,6 +36,7 @@ class Orchestrator:
         *,
         classify: bool = True,
         progress=None,
+        key=None,
     ) -> UnpackResult:
         """解包单个归档文件。
 
@@ -50,6 +51,8 @@ class Orchestrator:
             是否进行资源分类。
         progress:
             进度回调 ``progress(done, total)``。
+        key:
+            可选的解密密钥，传递给声明了加密能力的引擎。
         """
         archive_path = Path(archive_path)
         if not archive_path.is_file():
@@ -73,6 +76,7 @@ class Orchestrator:
             output_dir,
             classify=classify,
             progress=progress,
+            key=key,
         )
         result.archive_path = archive_path
         result.engine_name = adapter.display_name

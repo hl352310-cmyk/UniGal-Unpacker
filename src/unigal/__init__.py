@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from .core import (
+    Capability,
     EngineAdapter,
     EngineRegistry,
     Orchestrator,
@@ -12,13 +13,15 @@ from .core import (
     UnpackerError,
     UnknownEngineError,
 )
-from .engines import YuRisAdapter
+from .engines import KirikiriAdapter, YuRisAdapter
 
 __version__ = "0.1.0"
 
 __all__ = [
+    "Capability",
     "EngineAdapter",
     "EngineRegistry",
+    "KirikiriAdapter",
     "Orchestrator",
     "ResourceItem",
     "ResourceKind",
@@ -35,4 +38,5 @@ def default_registry() -> EngineRegistry:
     """创建一个注册了所有内置引擎适配器的注册中心。"""
     registry = EngineRegistry()
     registry.register(YuRisAdapter())
+    registry.register(KirikiriAdapter())
     return registry

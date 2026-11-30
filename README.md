@@ -19,7 +19,7 @@
 | 引擎 | 引擎 ID | 封包格式 | 加密支持 | 状态 |
 |------|---------|----------|----------|------|
 | YU-RIS | `yu-ris` | `.ypf` | 否 | ✅ 可用 |
-| Kirikiri / KrKrZ | `kirikiri` | `.xp3` | Cxdec | 🚧 计划中 |
+| Kirikiri / KrKrZ | `kirikiri` | `.xp3` | Cxdec（需密钥块）| 🚧 未加密可用，Cxdec 框架已就绪 |
 | Ren'Py | `renpy` | `.rpa` | - | 📋 规划 |
 
 ## 安装
@@ -52,6 +52,18 @@ unigal unpack game/data.ypf --no-classify
 # 列出已注册的引擎
 unigal list-engines
 ```
+
+### 图形界面（GUI）
+
+```bash
+# 安装 GUI 依赖后启动
+unigal-gui
+
+# 或直接以模块方式运行
+python -m unigal.gui.app
+```
+
+GUI 支持：拖拽/选择封包文件 → 自动识别引擎 → 一键解包 → 展示分类结果。
 
 ### 作为 Python 库
 
