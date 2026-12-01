@@ -25,6 +25,8 @@
 - TLG6 端到端回归测试（按参考位流逐位构造，不再是只测常量表）
 - CLI / GUI 的 `--key-file` 支持 `xp3filter.tjs`
 - CI 增加覆盖率采集，并安装 GUI 依赖、以 offscreen 模式运行全部用例
+- CI 覆盖率门槛 80%（实测基线 81%，有/无 numba 两条路径均验证）；
+  matrix 增加 macOS，GUI 用例三平台 offscreen 运行
 
 ## [0.1.0] - 2026-12-01
 

@@ -6,7 +6,7 @@
 - [x] 接入 RealLive / NScripter NSA 引擎：clannad arc*.nsa 共 45,506 文件全部解出
 - [x] 为 PSB 图层字段推断补回归样本：50 个 pimg 几何快照 + 异常结构退回散图测试
 - [x] 建立真实样本回归集：23 个封包 hash + 索引回放，只存校验值不含素材
-- [ ] CI 覆盖率门槛与 GUI 用例全平台通过确认
+- [x] CI 覆盖率门槛 80%（基线 81%）+ GUI offscreen 用例三平台（Ubuntu/Windows/macOS）
 
 ## 0.2.0 — 加密与新引擎
 
