@@ -118,16 +118,25 @@ class KirikiriAdapter(EngineAdapter):
             out_path.write_bytes(content)
 
             ext = rel_name.rsplit(".", 1)[-1].lower() if "." in rel_name else ""
+
+            metadata = {
+                "segments": len(entry.segments),
+                "extension": ext,
+            }
+
+            # 若为 TLG 图像，尝试解码为 PNG（便于直接查看）
+            if ext == "tlg":
+                decoded_png = self._try_decode_tlg(content, out_path, result)
+                if decoded_png is not None:
+                    metadata["decoded_png"] = str(decoded_png)
+
             item = ResourceItem(
                 original_name=rel_name,
                 path=out_path,
                 size=entry.comp_size,
                 uncompressed_size=entry.orig_size,
                 compressed=any(s.compressed for s in entry.segments),
-                metadata={
-                    "segments": len(entry.segments),
-                    "extension": ext,
-                },
+                metadata=metadata,
             )
             if classify:
                 item.kind = _classify.classify(rel_name)
@@ -138,6 +147,20 @@ class KirikiriAdapter(EngineAdapter):
                 progress(i + 1, total)
 
         return result
+
+    @staticmethod
+    def _try_decode_tlg(content: bytes, tlg_path, result) -> Path | None:
+        """尝试将 TLG 内容解码为 PNG，失败返回 None（不抛异常）。"""
+        try:
+            from .tlg import decode_tlg, to_png_bytes
+
+            img = decode_tlg(content)
+            png_path = tlg_path.with_suffix(".png")
+            png_path.write_bytes(to_png_bytes(img))
+            return png_path
+        except Exception as e:
+            result.warnings.append(f"TLG 解码失败 {tlg_path.name}: {e}")
+            return None
 
     def _parse_encrypted(self, data, cx, result) -> tuple[list, int]:
         """尝试用 Cxdec 解密索引。
