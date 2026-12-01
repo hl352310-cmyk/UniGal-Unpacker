@@ -13,19 +13,25 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest, macos-latest]
-        python: ["3.9", "3.12", "3.13"]
-        exclude:
-          # 省点跑数：Windows/macOS 只测一个版本，
-          # 跨平台差异集中在路径与 mmap，Python 版本差异由 Ubuntu 覆盖
-          - os: windows-latest
-            python: "3.12"
-          - os: windows-latest
+        include:
+          # Python 3.9 官方只在 Ubuntu 22.04/24.04 有预编译包，
+          # ubuntu-latest 已滚动到 26.04，必须固定旧镜像
+          - os: ubuntu-22.04
             python: "3.9"
-          - os: macos-latest
+            linux: true
+          - os: ubuntu-latest
             python: "3.12"
+            linux: true
+          - os: ubuntu-latest
+            python: "3.13"
+            linux: true
+          # 跨平台差异集中在路径与 mmap，Windows/macOS 各测一个 Python 版本
+          - os: windows-latest
+            python: "3.13"
+            linux: false
           - os: macos-latest
-            python: "3.9"
+            python: "3.13"
+            linux: false
 
     steps:
       - uses: actions/checkout@v4
@@ -35,18 +41,28 @@ jobs:
         with:
           python-version: ${{ matrix.python }}
 
+      # PySide6 的 offscreen 插件需要 libEGL/libGL 系统库，
+      # Ubuntu runner 默认没有，缺了会在 GUI 测试收集阶段 ImportError
+      - name: Install Qt system libs (Linux)
+        if: matrix.linux
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libegl1 libgl1
+
       - name: Install
         run: |
           python -m pip install --upgrade pip
           python -m pip install -e ".[dev,gui]"
 
       - name: Run tests
+        shell: bash
         env:
           QT_QPA_PLATFORM: offscreen
-        # 覆盖率门槛：当前基线 81%，留 1% 余量给 CI 版本差异。
-        # 缺 numba/numpy 时会自动走纯 Python 路径并 skip JIT 等价性测试，
-        # 覆盖率仍为 81%（已在本机模拟验证）。
-        run: python -m pytest -q --cov=unigal --cov-report=term-missing --cov-fail-under=80
+          # CI 上没有真实游戏样本，约 24 个依赖样本的测试会 skip，
+          # 其中覆盖了 PSB/图层核心代码，导致覆盖率基线降到 75%。
+          # 本机有样本时可达 80%+。门槛按 CI 基线设，见方案 A。
+          COV_MIN: "75"
+        run: python -m pytest -q --cov=unigal --cov-report=term-missing --cov-fail-under=$COV_MIN
 
   lint:
     name: 语法与导入检查

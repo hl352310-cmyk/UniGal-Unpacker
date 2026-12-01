@@ -15,9 +15,14 @@ os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
 pytest.importorskip("PySide6", reason="GUI 测试需要 PySide6")
 
-from PySide6.QtWidgets import QApplication  # noqa: E402
+try:
+    from PySide6.QtWidgets import QApplication  # noqa: E402
 
-from unigal.gui.app import MainWindow, UnpackWorker  # noqa: E402
+    from unigal.gui.app import MainWindow, UnpackWorker  # noqa: E402
+except ImportError as _e:
+    # Linux runner 缺 libEGL.so.1 等系统库时，PySide6 包存在但导入失败。
+    # 优雅跳过整个模块，不要让收集阶段 ImportError 弄挂整个 test run。
+    pytest.skip(f"PySide6 依赖的系统库缺失: {_e}", allow_module_level=True)
 
 from test_orchestrator import build_xp3  # noqa: E402
 

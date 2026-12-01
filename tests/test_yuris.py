@@ -141,3 +141,55 @@ class TestClassify:
 
     def test_script(self):
         assert classify("ysbin/ysc.ybn") == ResourceKind.SCRIPT
+
+
+class TestYuRisAdapter:
+    """YU-RIS 适配器端到端：覆盖 _extract_all 与 list_entries。"""
+
+    def _archive(self, tmp_path):
+        from unigal.engines.yuris import YuRisAdapter
+        p = tmp_path / "data.ypf"
+        p.write_bytes(_build_ypf([
+            (b"cg\\bg\\bg001.png", 0, False, b"BG-DATA"),
+            (b"cg\\ev\\ev001.png", 0, True, b"EV-DATA" * 20),
+        ]))
+        return p, YuRisAdapter()
+
+    def test_list_entries(self, tmp_path):
+        p, adapter = self._archive(tmp_path)
+        entries = adapter.list_entries(p)
+        assert len(entries) == 2
+        assert entries[0].name == "cg/bg/bg001.png"
+        assert entries[1].compressed is True
+
+    def test_unpack(self, tmp_path):
+        from unigal import Orchestrator, default_registry
+        p, _ = self._archive(tmp_path)
+        out = tmp_path / "out"
+        r = Orchestrator(default_registry()).unpack(p, out)
+        assert r.engine_name == "YU-RIS"
+        assert r.total == 2
+        assert (out / "cg" / "bg" / "bg001.png").read_bytes() == b"BG-DATA"
+        assert (out / "cg" / "ev" / "ev001.png").read_bytes() == b"EV-DATA" * 20
+
+    def test_unpack_with_filter(self, tmp_path):
+        from unigal.core.filters import FilterSpec
+        p, adapter = self._archive(tmp_path)
+        out = tmp_path / "out"
+        r = adapter.unpack(p, out, filters=FilterSpec(include=["*bg*"]))
+        assert r.total == 1
+        assert r.skipped == 1
+        assert (out / "cg" / "bg" / "bg001.png").exists()
+
+    def test_unpack_no_classify(self, tmp_path):
+        p, adapter = self._archive(tmp_path)
+        out = tmp_path / "out"
+        r = adapter.unpack(p, out, classify=False)
+        assert all(item.kind is ResourceKind.OTHER for item in r.items)
+
+    def test_can_handle(self, tmp_path):
+        p, adapter = self._archive(tmp_path)
+        assert adapter.can_handle(p) is True
+        bad = tmp_path / "bad.ypf"
+        bad.write_bytes(b"NOPE" + b"\x00" * 40)
+        assert adapter.can_handle(bad) is False

@@ -8,6 +8,14 @@
   12 位位置 + 4 位长度），numba 加速后 1292 文件解包从 238s 降到 6s
 - `PakAdapter` 导出为第五个内置引擎
 
+### 修复
+
+- CI：Python 3.9 固定到 `ubuntu-22.04`（ubuntu-latest 26.04 无预编译 3.9）
+- CI：Ubuntu job 安装 `libegl1 libgl1`（PySide6 offscreen 必需）；
+  GUI 测试在 PySide6 系统库缺失时优雅跳过而非收集失败
+- CI：覆盖率门槛按无样本环境设为 75%（本机有样本仍可达 80%+）；
+  补 YU-RIS 适配器与 RealLive 分类测试提升无样本基线覆盖率
+
 ## [0.1.1] - 2026-12-01
 
 - 对齐发布状态：PyPI 0.1.0 发布后补充的文档提交（发布手册、状态标记等）

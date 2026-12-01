@@ -375,7 +375,7 @@ pip install -e ".[dev]"
 python -m pytest -q --cov=unigal --cov-report=term-missing
 ```
 
-测试覆盖（共 301 项）：
+测试覆盖（共 317 项）：
 
 | 文件 | 覆盖内容 |
 |------|----------|

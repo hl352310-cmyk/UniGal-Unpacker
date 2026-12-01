@@ -142,6 +142,20 @@ class TestNsaClassify:
         ("voice/voiced/v001.ogg", ResourceKind.AUDIO),
         ("seen.txt", ResourceKind.SCRIPT),
         ("gui/button.png", ResourceKind.SYSTEM_UI),
+        # 图片扩展名的文件名前缀分支（无目录提示时）
+        ("ev001.g00", ResourceKind.EVENT_CG),
+        ("cg005a.png", ResourceKind.EVENT_CG),
+        ("bg002.g00", ResourceKind.BACKGROUND),
+        ("hak001.png", ResourceKind.BACKGROUND),
+        ("s01a.g00", ResourceKind.CHARACTER),
+        ("ch002.png", ResourceKind.CHARACTER),
+        ("st003.webp", ResourceKind.CHARACTER),
+        ("random.jpg", ResourceKind.MISC),
+        # 目录名提示分支
+        ("bg/img.g00", ResourceKind.BACKGROUND),
+        ("cg/img.g00", ResourceKind.EVENT_CG),
+        # 默认兜底
+        ("unknown.xyz", ResourceKind.OTHER),
     ])
     def test_classify(self, path, kind):
         assert classify(path) is kind
