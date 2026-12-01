@@ -48,7 +48,8 @@ def build_parser() -> argparse.ArgumentParser:
     )
     p_unpack.add_argument(
         "--key-file",
-        help="密钥块文件（二进制，Kirikiri Cxdec 需 4096 字节 / 1024 个 u32）",
+        help="密钥材料：Cxdec 密钥块（4096 字节或 xp3filter.tjs），"
+             "或 HXV4 的 drip_program.json",
     )
     p_unpack.add_argument(
         "--report", action="store_true", help="在输出目录写入 JSON 解包报告"

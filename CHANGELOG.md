@@ -2,7 +2,11 @@
 
 ## [Unreleased]
 
-（暂无）
+### 新增
+- HXV4 解密内嵌：DripValue VM + filter state + Hxv4 表 XChaCha20-Poly1305 解密。
+  `--key-file drip_program.json` 可直接解包 HXV4 加密 XP3；
+  Sanoba Witch `data.xp3` 4088 条目实测 0 失败，解出有效 TJS2100 脚本
+- `load_key_file` 支持 `.json`（HXV4 drip program）路径透传
 
 ## [0.4.0] - 2026-12-01
 

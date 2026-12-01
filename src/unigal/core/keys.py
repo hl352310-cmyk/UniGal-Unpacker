@@ -21,13 +21,16 @@ __all__ = ["CXDEC_BLOCK_SIZE", "load_key_file", "load_tjs_key_file"]
 CXDEC_BLOCK_SIZE = 4096
 
 
-def load_key_file(path: str | Path) -> list[int]:
-    """读取密钥块文件，返回 1024 个 u32 小端整数的列表。
+def load_key_file(path: str | Path) -> list[int] | str:
+    """读取密钥材料。
+
+    返回 1024 个 u32 小端整数的列表（Cxdec），或 HXV4
+    ``drip_program.json`` 的路径字符串（交给引擎适配器解析）。
 
     参数
     ----
     path:
-        二进制密钥块文件，或包含 ``tempBlock`` 数组的 ``xp3filter.tjs``。
+        二进制密钥块、``xp3filter.tjs``，或 ``drip_program.json``。
 
     异常
     ----
@@ -39,6 +42,9 @@ def load_key_file(path: str | Path) -> list[int]:
     path = Path(path)
     if path.suffix.lower() in (".tjs", ".txt"):
         return load_tjs_key_file(path)
+    if path.suffix.lower() == ".json":
+        # HXV4 drip_program.json：交给 KirikiriAdapter 解析为 DripProgram
+        return str(path)
     raw = path.read_bytes()
 
     if not raw:

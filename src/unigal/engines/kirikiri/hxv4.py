@@ -54,6 +54,44 @@ def detect_hxv4(data: bytes) -> bool:
     return HXV4_CHUNK in index[:4096]
 
 
+def find_hxv4_descriptor(data: bytes) -> tuple[int, int, int] | None:
+    """返回 ``(offset, size, flags)``，从 XP3 索引里提取 Hxv4 描述符。"""
+    if len(data) < 32 or data[:11] != b"XP3\r\n \n\x1a\x8b\x67\x01":
+        return None
+    idx = struct.unpack_from("<Q", data, 11)[0]
+    if not 0 < idx < len(data):
+        return None
+    flag = data[idx]
+    if flag == 0x80:
+        if idx + 17 > len(data):
+            return None
+        idx = struct.unpack_from("<Q", data, idx + 9)[0]
+        if not 0 < idx < len(data):
+            return None
+        flag = data[idx]
+    if flag not in (0, 1):
+        return None
+    length = struct.unpack_from("<Q", data, idx + 1)[0]
+    pos = idx + 9 + (8 if flag == 1 else 0)
+    if pos + length > len(data):
+        return None
+    try:
+        index = zlib.decompress(data[pos:pos + length]) if flag == 1 else bytes(data[pos:pos + length])
+    except zlib.error:
+        return None
+    cur = 0
+    while cur + 12 <= len(index):
+        tag = index[cur:cur + 4]
+        size = struct.unpack_from("<Q", index, cur + 4)[0]
+        body = index[cur + 12:cur + 12 + size]
+        cur += 12 + size
+        if tag == HXV4_CHUNK and len(body) >= 14:
+            offset, hsize = struct.unpack_from("<QI", body, 0)
+            hflags = struct.unpack_from("<H", body, 12)[0]
+            return offset, hsize, hflags
+    return None
+
+
 def looks_like_hxv4_filename(name: str) -> bool:
     """判断条目名是否为 HXV4 替换后的 hash 文件名。"""
     stem = name.rsplit(".", 1)[0]

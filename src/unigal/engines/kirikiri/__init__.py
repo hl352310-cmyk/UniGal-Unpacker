@@ -116,9 +116,16 @@ class KirikiriAdapter(EngineAdapter):
         - Cxdec 实例
         - 1024 个 u32 的密钥块列表（list[int]）
         - 密钥块 + hash 函数的二元组 (ecb_list, hash_func)
+        - HXV4 的 DripProgram 实例（此时返回 None，由 HXV4 路径处理）
+        - drip_program.json 的路径（str/Path）
         """
         if key is None:
             return None
+        from . import hxv4_crypto as _hc
+        if isinstance(key, _hc.DripProgram):
+            return None
+        if isinstance(key, (str, Path)) and str(key).lower().endswith(".json"):
+            return None  # 交给 HXV4 路径
         if isinstance(key, _cxdec.Cxdec):
             return key
         if isinstance(key, (list, tuple)):
@@ -130,24 +137,23 @@ class KirikiriAdapter(EngineAdapter):
             return _cxdec.Cxdec(list(ecb))
         raise TypeError(f"无法识别的 key 类型: {type(key)}")
 
+    def _resolve_drip_program(self, key):
+        """从 key 参数解析出 DripProgram（HXV4）。"""
+        from . import hxv4_crypto as _hc
+        if key is None:
+            return None
+        if isinstance(key, _hc.DripProgram):
+            return key
+        if isinstance(key, (str, Path)):
+            p = Path(key)
+            if p.is_file():
+                return _hc.DripProgram.load(p)
+        return None
+
     def _load_entries(self, data, key, result: UnpackResult):
-        """解析 XP3 索引，返回 ``(cxdec, entries, data_start)``。
-
-        先按未加密格式解析；失败再尝试 Cxdec 解密。
-        解析失败时返回空 ``entries``，原因记入 ``result.warnings``。
-
-        ``data`` 由调用方通过 :func:`~unigal.core.reader.open_archive`
-        提供（mmap），本方法不负责文件生命周期。
-        """
+        """解析 XP3 索引，返回 ``(cxdec, drip_program, entries, data_start)``。"""
         cx = self._resolve_cxdec(key)
-
-        # HXV4 与 Cxdec 是两套机制：检测到 Hxv4 chunk 时明确提示，
-        # 避免误用 xp3filter.tjs 密钥块（那对 HXV4 无效）。
-        if _hxv4.detect_hxv4(data):
-            result.warnings.append(
-                "HXV4 加密 XP3：索引可读但文件内容需 drip_program.json 解密；"
-                "Cxdec 密钥块无效。参见 docs/HXV4.md 使用静态恢复工具链。"
-            )
+        program = self._resolve_drip_program(key)
 
         try:
             entries, data_start = _xp3.parse_xp3(data)
@@ -156,13 +162,27 @@ class KirikiriAdapter(EngineAdapter):
                 result.warnings.append(
                     f"{e}（加密 XP3 需提供密钥块，请通过 key 参数传入）"
                 )
-                return cx, [], 0
+                return cx, program, [], 0
             entries, data_start = self._parse_encrypted(data, cx, result)
             if not entries:
                 result.warnings.append(f"{e}（Cxdec 解密索引失败）")
-                return cx, [], 0
+                return cx, program, [], 0
 
-        return cx, entries, data_start
+        # HXV4 与 Cxdec 是两套机制：检测到 Hxv4 chunk 时明确提示，
+        # 避免误用 xp3filter.tjs 密钥块（那对 HXV4 无效）。
+        if _hxv4.detect_hxv4(data):
+            if program is None:
+                result.warnings.append(
+                    "HXV4 加密 XP3：索引可读但文件内容需 drip_program.json 解密；"
+                    "Cxdec 密钥块无效。参见 docs/HXV4.md。"
+                )
+            else:
+                desc = _hxv4.find_hxv4_descriptor(data)
+                if desc is None:
+                    result.warnings.append("HXV4 描述符缺失，跳过内容解密")
+                    program = None
+
+        return cx, program, entries, data_start
 
     def list_entries(self, archive_path: Path, *, key=None) -> list[ArchiveEntry]:
         """列出内容：``.xp3`` 列归档条目，``.pimg`` 列图像块。"""
@@ -171,7 +191,7 @@ class KirikiriAdapter(EngineAdapter):
 
         probe = UnpackResult(archive_path=archive_path, engine_name=self.display_name)
         with open_archive(archive_path) as data:
-            _cx, entries, _start = self._load_entries(data, key, probe)
+            _cx, _prog, entries, _start = self._load_entries(data, key, probe)
         if not entries:
             raise ValueError("；".join(probe.warnings) or "索引解析失败")
 
@@ -239,11 +259,12 @@ class KirikiriAdapter(EngineAdapter):
 
         # mmap 映射而非整包读入内存：GB 级封包也不会撑爆内存
         with open_archive(archive_path) as data:
-            cx, entries, _data_start = self._load_entries(data, key, result)
+            cx, program, entries, _data_start = self._load_entries(data, key, result)
             if not entries:
                 return result
             self._extract_all(
-                data, cx, entries, output_dir, result, classify, progress, filters
+                data, cx, entries, output_dir, result, classify, progress, filters,
+                hxv4_program=program,
             )
         return result
 
@@ -402,10 +423,29 @@ class KirikiriAdapter(EngineAdapter):
         classify: bool,
         progress,
         filters,
+        *,
+        hxv4_program=None,
     ) -> None:
         """把索引条目逐个落盘（在 mmap 上下文内调用）。"""
+        from . import hxv4_crypto as _hc
+
         total = len(entries)
         alloc = PathAllocator(output_dir)
+
+        # HXV4：从 drip_program.json 为每个条目派生 filter state
+        filter_states: dict[int, object] = {}
+        if hxv4_program is not None:
+            desc = _hxv4.find_hxv4_descriptor(data)
+            if desc is not None:
+                try:
+                    filter_states = _hc.build_filter_states(
+                        bytes(data), entries,
+                        descriptor_offset=desc[0], descriptor_size=desc[1],
+                        descriptor_flags=desc[2], program=hxv4_program,
+                    )
+                except Exception as exc:
+                    result.warnings.append(f"HXV4 filter state 派生失败: {exc}")
+
         for i, entry in enumerate(entries):
             rel_name = entry.name.replace("\\", "/")
             if not rel_name:
@@ -418,7 +458,29 @@ class KirikiriAdapter(EngineAdapter):
                 continue
 
             try:
-                content = _xp3.extract_entry(data, entry)
+                if i in filter_states:
+                    # HXV4：必须按 segment 在逻辑 offset 上应用 filter
+                    chunks: list[tuple[int, bytes]] = []
+                    logical = 0
+                    for seg in entry.segments:
+                        raw = bytes(data[seg.offset:seg.offset + seg.comp_size])
+                        if seg.compressed:
+                            raw = zlib.decompress(raw)
+                        chunks.append((logical, raw))
+                        logical += len(raw)
+                    # 原始字节若已匹配 adler32（如 warning 文本），无需解密
+                    raw_all = b"".join(c for _, c in chunks)
+                    if entry.adler32 and zlib.adler32(raw_all) & 0xFFFFFFFF == entry.adler32:
+                        content = raw_all
+                    else:
+                        parts: list[bytes] = []
+                        for off, chunk in chunks:
+                            buf = bytearray(chunk)
+                            filter_states[i].apply(buf, off)
+                            parts.append(bytes(buf))
+                        content = b"".join(parts)
+                else:
+                    content = _xp3.extract_entry(data, entry)
                 # 若文件内容也加密，用 cxdec 解密
                 if cx is not None and self._is_encrypted_content(content, entry):
                     from .murmurhash import file_name_hash

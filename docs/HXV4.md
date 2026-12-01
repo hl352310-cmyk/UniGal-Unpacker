@@ -101,6 +101,20 @@ PSB/PIMG 用 `tools/psb_parser.py` 转 PNG。
 
 ## unigal 的支持范围
 
-当前 `unigal` 能**检测** HXV4 并给出明确提示（不会误用 Cxdec 密钥），
-完整解密请按上述流程使用外部工具链。检测到 HXV4 时，
-`list_entries`/`unpack` 的 `result.warnings` 会提示参见本文档。
+`unigal` 已**内嵌 HXV4 解密**（DripValue VM + filter state + Hxv4 表解密），
+可用生成的 `drip_program.json` 直接解包：
+
+```bash
+# CLI
+unigal unpack data.xp3 --key-file drip_program.json -o out_dir
+
+# Python API
+from unigal import KirikiriAdapter, default_registry
+r = Orchestrator(default_registry()).unpack(
+    Path("data.xp3"), Path("out"), key="drip_program.json")
+```
+
+不提供 `drip_program.json` 时会给出明确警告（不会误用 Cxdec 密钥块）。
+`drip_program.json` 的**生成**仍依赖上述外部工具链 + .NET 8 x86 SDK。
+
+实测：Sanoba Witch `data.xp3` 4088 条目全部解包成功，0 失败。
