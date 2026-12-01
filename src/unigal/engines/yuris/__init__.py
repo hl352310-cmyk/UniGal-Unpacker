@@ -9,6 +9,7 @@ from pathlib import Path
 
 from unigal.core.engine import EngineAdapter
 from unigal.core.models import ResourceItem, UnpackResult
+from unigal.core.paths import PathAllocator
 
 from . import classify as _classify
 from . import ypf as _ypf
@@ -46,15 +47,16 @@ class YuRisAdapter(EngineAdapter):
         entries, _index_end = _ypf.parse_ypf(data)
 
         total = len(entries)
+        alloc = PathAllocator(output_dir)
         for i, entry in enumerate(entries):
             content, was_compressed = _ypf.extract_entry(data, entry)
 
-            # 安全文件名：统一分隔符，去除危险路径
+            # 归档内原名（统一分隔符，仅用于展示与分类）
             rel_name = entry.decoded_name.replace("\\", "/")
             ext = entry.extension
 
-            # 输出路径
-            out_path = output_dir / rel_name
+            # 落盘路径经过安全清洗，保证不会逃逸出 output_dir
+            out_path = alloc.allocate(rel_name)
             out_path.parent.mkdir(parents=True, exist_ok=True)
             out_path.write_bytes(content)
 

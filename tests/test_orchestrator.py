@@ -1,0 +1,270 @@
+"""编排器与命令行接口的测试。
+
+覆盖：
+- 引擎识别与强制指定
+- 解包报告（单归档 / 批量）
+- 归档内恶意路径不逃逸输出目录
+- CLI 子命令的端到端行为
+"""
+
+from __future__ import annotations
+
+import json
+import struct
+import zlib
+from pathlib import Path
+
+import pytest
+
+from unigal import default_registry
+from unigal.cli.main import main
+from unigal.core.orchestrator import (
+    REPORT_FILENAME,
+    Orchestrator,
+    UnknownEngineError,
+)
+from unigal.engines.kirikiri import xp3
+
+
+# --------------------------------------------------------------------------
+# 构造最小的未加密 XP3
+# --------------------------------------------------------------------------
+def _chunk(magic: bytes, data: bytes) -> bytes:
+    return magic + struct.pack("<Q", len(data)) + data
+
+
+def _utf16le(s: str) -> bytes:
+    return s.encode("utf-16-le") + b"\x00\x00"
+
+
+def build_xp3(files: list[tuple[str, bytes]]) -> bytes:
+    """files: [(name, content)]，全部不压缩存储。"""
+    data = bytearray()
+    rel = []
+    for _name, content in files:
+        rel.append(len(data))
+        data += content
+
+    def build_index(data_start: int) -> bytes:
+        index = bytearray()
+        for (name, content), off in zip(files, rel):
+            nb = _utf16le(name)
+            index += _chunk(xp3.CHUNK_FILE, nb)
+
+            info = struct.pack("<I", 0)
+            info += struct.pack("<Q", len(content))
+            info += struct.pack("<Q", len(content))
+            info += nb
+            index += _chunk(xp3.CHUNK_INFO, info)
+
+            segm = struct.pack("<I", 0)
+            segm += struct.pack("<Q", data_start + off)
+            segm += struct.pack("<Q", len(content))
+            segm += struct.pack("<Q", len(content))
+            index += _chunk(xp3.CHUNK_SEGM, segm)
+
+            index += _chunk(
+                xp3.CHUNK_ADLR, struct.pack("<I", zlib.adler32(content) & 0xFFFFFFFF)
+            )
+            index += _chunk(xp3.CHUNK_TIME, struct.pack("<Q", 0))
+        return bytes(index)
+
+    data_start = 16
+    for _ in range(10):
+        index = build_index(data_start)
+        index_comp = zlib.compress(index)
+        new_start = 16 + len(index_comp)
+        if new_start == data_start:
+            break
+        data_start = new_start
+
+    return xp3.MAGIC + struct.pack("<Q", len(index_comp)) + index_comp + bytes(data)
+
+
+@pytest.fixture
+def archive(tmp_path: Path) -> Path:
+    p = tmp_path / "data.xp3"
+    p.write_bytes(
+        build_xp3(
+            [
+                ("scenario/first.ks", b"*start"),
+                ("bgimage/bg01.tlg", b"not-a-real-tlg"),
+                ("voice/v001.ogg", b"OggS"),
+            ]
+        )
+    )
+    return p
+
+
+# --------------------------------------------------------------------------
+# Orchestrator
+# --------------------------------------------------------------------------
+class TestOrchestrator:
+    def test_unpack_creates_files(self, archive, tmp_path):
+        orch = Orchestrator(default_registry())
+        out = tmp_path / "out"
+        result = orch.unpack(archive, out)
+
+        assert result.engine_name == "Kirikiri"
+        assert result.total == 3
+        assert (out / "scenario" / "first.ks").read_bytes() == b"*start"
+        assert (out / "voice" / "v001.ogg").read_bytes() == b"OggS"
+
+    def test_force_engine_by_id(self, archive, tmp_path):
+        orch = Orchestrator(default_registry())
+        result = orch.unpack(archive, tmp_path / "out", engine="kirikiri")
+        assert result.engine_name == "Kirikiri"
+
+    def test_unknown_engine_id_raises(self, archive, tmp_path):
+        orch = Orchestrator(default_registry())
+        with pytest.raises(UnknownEngineError):
+            orch.unpack(archive, tmp_path / "out", engine="nope")
+
+    def test_unrecognized_file_raises(self, tmp_path):
+        p = tmp_path / "mystery.bin"
+        p.write_bytes(b"\x00" * 32)
+        orch = Orchestrator(default_registry())
+        with pytest.raises(UnknownEngineError):
+            orch.unpack(p, tmp_path / "out")
+
+    def test_report_written(self, archive, tmp_path):
+        orch = Orchestrator(default_registry())
+        out = tmp_path / "out"
+        orch.unpack(archive, out, report=True)
+
+        report = json.loads((out / REPORT_FILENAME).read_text(encoding="utf-8"))
+        assert report["engine"] == "Kirikiri"
+        assert report["total"] == 3
+        assert sum(report["counts"].values()) == 3
+
+    def test_no_report_by_default(self, archive, tmp_path):
+        orch = Orchestrator(default_registry())
+        out = tmp_path / "out"
+        orch.unpack(archive, out)
+        assert not (out / REPORT_FILENAME).exists()
+
+    def test_batch_report(self, tmp_path):
+        a1 = tmp_path / "a.xp3"
+        a2 = tmp_path / "b.xp3"
+        a1.write_bytes(build_xp3([("x.ks", b"1")]))
+        a2.write_bytes(build_xp3([("y.ks", b"2")]))
+
+        orch = Orchestrator(default_registry())
+        base = tmp_path / "unpacked"
+        results = orch.unpack_many([a1, a2], base, report=True)
+
+        assert len(results) == 2
+        assert all(r.total == 1 for r in results)
+        assert (base / "a" / "x.ks").exists()
+        assert (base / "b" / "y.ks").exists()
+
+        agg = json.loads((base / REPORT_FILENAME).read_text(encoding="utf-8"))
+        assert agg["archives"] == 2
+        assert agg["total_files"] == 2
+
+    def test_batch_continues_after_failure(self, tmp_path):
+        good = tmp_path / "good.xp3"
+        good.write_bytes(build_xp3([("x.ks", b"1")]))
+        bad = tmp_path / "bad.bin"
+        bad.write_bytes(b"\x00" * 16)
+
+        orch = Orchestrator(default_registry())
+        results = orch.unpack_many([good, bad], tmp_path / "out")
+
+        assert len(results) == 2
+        assert results[0].total == 1
+        assert results[1].warnings  # 失败的记录保留下来
+
+    def test_progress_callback(self, archive, tmp_path):
+        seen: list[tuple[int, int]] = []
+        orch = Orchestrator(default_registry())
+        orch.unpack(archive, tmp_path / "out", progress=lambda d, t: seen.append((d, t)))
+        assert seen[-1] == (3, 3)
+
+
+class TestPathTraversalDefense:
+    def test_malicious_names_stay_inside_output(self, tmp_path):
+        evil = tmp_path / "evil.xp3"
+        evil.write_bytes(
+            build_xp3(
+                [
+                    ("../../pwned.txt", b"escaped"),
+                    ("..\\..\\pwned2.txt", b"escaped"),
+                    ("/abs/pwned3.txt", b"escaped"),
+                ]
+            )
+        )
+
+        orch = Orchestrator(default_registry())
+        out = tmp_path / "sandbox"
+        orch.unpack(evil, out)
+
+        root = out.resolve()
+        extracted = [p for p in out.rglob("*") if p.is_file()]
+        assert extracted
+        for p in extracted:
+            assert root in p.resolve().parents
+
+        # 确认没有写在 out 的上一级
+        assert not (tmp_path / "pwned.txt").exists()
+        assert not (tmp_path / "pwned2.txt").exists()
+
+
+# --------------------------------------------------------------------------
+# CLI
+# --------------------------------------------------------------------------
+class TestCli:
+    def test_list_engines(self, capsys):
+        assert main(["list-engines"]) == 0
+        out = capsys.readouterr().out
+        assert "YU-RIS" in out
+        assert "Kirikiri" in out
+        assert "encryption" in out
+
+    def test_unpack_command(self, archive, tmp_path, capsys):
+        out = tmp_path / "cli-out"
+        assert main(["unpack", str(archive), "-o", str(out)]) == 0
+        stdout = capsys.readouterr().out
+        assert "Kirikiri" in stdout
+        assert "文件数: 3" in stdout
+        assert (out / "scenario" / "first.ks").exists()
+
+    def test_unpack_json(self, archive, tmp_path, capsys):
+        out = tmp_path / "cli-json"
+        assert main(["unpack", str(archive), "-o", str(out), "--json"]) == 0
+        payload = json.loads(capsys.readouterr().out)
+        assert payload[0]["engine"] == "Kirikiri"
+        assert payload[0]["total"] == 3
+
+    def test_unpack_report(self, archive, tmp_path):
+        out = tmp_path / "cli-report"
+        assert main(["unpack", str(archive), "-o", str(out), "--report"]) == 0
+        assert (out / REPORT_FILENAME).exists()
+
+    def test_unpack_missing_file_returns_error(self, tmp_path):
+        assert main(["unpack", str(tmp_path / "nope.xp3")]) == 1
+
+    def test_detect_command(self, archive, capsys):
+        assert main(["detect", str(archive)]) == 0
+        assert "Kirikiri" in capsys.readouterr().out
+
+    def test_detect_directory(self, archive, tmp_path, capsys):
+        (tmp_path / "junk.bin").write_bytes(b"\x00" * 8)
+        assert main(["detect", str(tmp_path)]) == 0
+        out = capsys.readouterr().out
+        assert "识别 1 个" in out
+
+    def test_detect_json(self, archive, capsys):
+        assert main(["detect", str(archive), "--json"]) == 0
+        rows = json.loads(capsys.readouterr().out)
+        assert rows[0]["engine_id"] == "kirikiri"
+
+    def test_key_file_loading(self, tmp_path, capsys):
+        key = tmp_path / "ecb.bin"
+        key.write_bytes(b"\x01\x00\x00\x00" * 1024)
+
+        from unigal.cli.main import load_key_file
+
+        ecb = load_key_file(str(key))
+        assert len(ecb) == 1024
+        assert ecb[0] == 1

@@ -22,6 +22,7 @@ from pathlib import Path
 
 from unigal.core.engine import EngineAdapter
 from unigal.core.models import Capability, ResourceItem, UnpackResult
+from unigal.core.paths import PathAllocator
 
 from . import classify as _classify
 from . import cxdec as _cxdec
@@ -97,6 +98,7 @@ class KirikiriAdapter(EngineAdapter):
                 return result
 
         total = len(entries)
+        alloc = PathAllocator(output_dir)
         for i, entry in enumerate(entries):
             try:
                 content = _xp3.extract_entry(data, entry)
@@ -113,7 +115,8 @@ class KirikiriAdapter(EngineAdapter):
             if not rel_name:
                 rel_name = f"unnamed_{i}"
 
-            out_path = output_dir / rel_name
+            # 落盘路径经过安全清洗，保证不会逃逸出 output_dir
+            out_path = alloc.allocate(rel_name)
             out_path.parent.mkdir(parents=True, exist_ok=True)
             out_path.write_bytes(content)
 

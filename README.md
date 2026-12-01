@@ -4,16 +4,18 @@
 
 一个跨引擎的视觉小说（Galgame）解包编排器。目标是为不同游戏引擎（YU-RIS、Kirikiri、Ren'Py 等）提供**统一的解包入口**，屏蔽底层格式差异，支持资源自动分类和批量流水线处理。
 
-> ⚠️ 项目处于早期开发阶段（Alpha）。目前仅内置 YU-RIS 引擎支持。
+> ⚠️ 项目处于早期开发阶段（Alpha）。已内置 YU-RIS 与 Kirikiri 两个引擎。
 
 ## 特性
 
 - 🧩 **插件化架构**：每个引擎是一个适配器，实现统一接口即可扩展
-- 🔍 **自动引擎识别**：通过文件头 magic 探测，无需手动指定引擎
+- 🔍 **自动引擎识别**：通过文件头 magic 探测，也可 `--engine` 强制指定
 - 🏷️ **资源自动分类**：事件 CG / 背景 / 立绘 / 系统 UI / 音频 / 剧本
-- 🖥️ **双入口**：既可作为 Python 库使用，也提供 CLI（GUI 计划中）
+- 🖥️ **多入口**：Python 库 / CLI / PySide6 图形界面
 - 📦 **无外部运行时依赖**：核心仅用 Python 标准库
 - 🖼️ **TLG 图像解码**：解包 `.tlg` 时自动转为 PNG（TLG5 已逐像素验证，TLG6 已实现）
+- 🛡️ **路径安全**：归档内的 `..`、绝对路径、非法字符统一清洗，绝不写出输出目录
+- 📄 **JSON 报告**：`--report` 一键导出解包结果清单，便于后续流水线处理
 
 ## 已支持的引擎
 
@@ -22,6 +24,9 @@
 | YU-RIS | `yu-ris` | `.ypf` | 否 | ✅ 可用 |
 | Kirikiri / KrKrZ | `kirikiri` | `.xp3` | Cxdec（需密钥块）| 🚧 未加密可用，Cxdec 框架已就绪 |
 | Ren'Py | `renpy` | `.rpa` | - | 📋 规划 |
+
+> 部分加密游戏（如千恋万花）的索引 hash 需要运行时从游戏进程获取，
+> 纯静态解密无法完整覆盖。框架已预留 `key` 通道，后续可接入运行时 dump。
 
 ## 图像格式支持
 
@@ -54,13 +59,29 @@ unigal unpack game/data.ypf
 # 解包到指定目录
 unigal unpack game/data.ypf -o ./output
 
-# 批量解包
-unigal unpack game/*.ypf
+# 批量解包（每个归档解到 输出目录/<归档名>/）
+unigal unpack game/*.ypf -o ./unpacked
 
 # 不进行资源分类（仅提取原始文件）
 unigal unpack game/data.ypf --no-classify
 
-# 列出已注册的引擎
+# 强制指定引擎（自动识别失败时）
+unigal unpack weird.xp3 --engine kirikiri
+
+# 带密钥块解包 Cxdec 加密的 XP3（4KB / 1024 个 u32）
+unigal unpack data.xp3 --key-file ecb.bin
+
+# 写入 JSON 报告到输出目录
+unigal unpack data.xp3 --report
+
+# 机器可读输出（便于脚本串联）
+unigal unpack data.xp3 --json
+
+# 只识别引擎，不解包
+unigal detect game/
+unigal detect game/data.ypf --json
+
+# 列出已注册的引擎及其能力
 unigal list-engines
 ```
 
@@ -74,7 +95,8 @@ unigal-gui
 python -m unigal.gui.app
 ```
 
-GUI 支持：拖拽/选择封包文件 → 自动识别引擎 → 一键解包 → 展示分类结果。
+GUI 支持：拖拽/选择封包 → 自动识别引擎（也可手动指定）→ 加载密钥块（可选）
+→ 指定输出目录 → 一键解包 / 取消 → 实时进度与分类结果。
 
 ### 作为 Python 库
 
@@ -89,45 +111,132 @@ print(result.total)                # 解出的文件数
 print(result.count_by_kind())      # 各类资源数量
 ```
 
+需要报告或自定义密钥时：
+
+```python
+from unigal import default_registry, Orchestrator
+from unigal.core.orchestrator import REPORT_FILENAME
+
+orch = Orchestrator(default_registry())
+
+# 强制引擎 + 密钥块 + 写报告
+result = orch.unpack(
+    "game/data.xp3",
+    "out/",
+    engine="kirikiri",
+    key=ecb_list,      # 1024 个 u32，或 Cxdec 实例
+    report=True,       # 输出 out/unigal-report.json
+)
+
+# 批量解包，单个失败不中断整批
+results = orch.unpack_many(["a.xp3", "b.xp3"], "out/", report=True)
+for r in results:
+    print(r.archive_path.name, r.total, r.warnings)
+
+# 结果可直接序列化
+import json
+print(json.dumps(result.to_dict(include_items=False), ensure_ascii=False, indent=2))
+```
+
+## 安全说明
+
+归档里的文件名来自第三方文件，**不可信**。所有落盘路径都会经过
+`unigal.core.paths.safe_relative_path()` 清洗：
+
+| 危险输入 | 处理结果 |
+|----------|----------|
+| `../../etc/passwd` | `etc/passwd`（丢弃 `..` 段） |
+| `C:\Windows\x.dll` | `Windows/x.dll`（去盘符） |
+| `/abs/x.png` | `abs/x.png`（转相对） |
+| `a<b>c?.png` | `a_b_c_.png`（非法字符替换） |
+| `CON`、`nul.txt` | `_CON`、`_nul.txt`（Windows 保留名） |
+| 超长名字 | 按 UTF-8 字节截断，保留扩展名 |
+
+同一归档内若两个原名清洗后撞成同一路径，第二个自动加 `(1)` 后缀，不会互相覆盖。
+
 ## 架构
 
 ```
 src/unigal/
 ├── core/
-│   ├── engine.py       # 引擎适配器抽象基类
+│   ├── engine.py       # 引擎适配器抽象基类（含能力声明）
 │   ├── registry.py     # 插件注册中心
-│   ├── orchestrator.py # 解包编排器
-│   └── models.py       # 数据模型
+│   ├── orchestrator.py # 解包编排器（识别 / 批量 / 报告）
+│   ├── paths.py        # 路径安全清洗与输出路径分配
+│   └── models.py       # 数据模型（ResourceKind / Capability / UnpackResult）
 ├── engines/
-│   └── yuris/          # YU-RIS 引擎适配器
-│       ├── ypf.py      #   YPF 格式解析
+│   ├── yuris/          # YU-RIS 引擎适配器
+│   │   ├── ypf.py      #   YPF 格式解析
+│   │   └── classify.py #   资源分类
+│   └── kirikiri/       # Kirikiri / KrKrZ 引擎适配器
+│       ├── xp3.py      #   XP3 索引解析与提取
+│       ├── cxdec.py    #   Cxdec 解密（xcode VM）
+│       ├── murmurhash.py # 文件名 hash
+│       ├── tlg.py      #   TLG5/TLG6/TLG0 解码 + 内建 PNG 编码
 │       └── classify.py #   资源分类
-├── cli/                # 命令行入口
-└── gui/                # GUI（计划中）
+├── cli/                # 命令行入口（unpack / detect / list-engines）
+└── gui/                # PySide6 图形界面
 ```
 
 ## 如何添加新引擎
 
 1. 实现 `unigal.core.EngineAdapter` 接口
 2. 在 `can_handle()` 中做文件头探测
-3. 在 `unpack()` 中实现解包逻辑
-4. 通过 `registry.register(YourAdapter())` 注册
+3. 在 `unpack()` 中实现解包逻辑，落盘用 `PathAllocator` 保证路径安全
+4. 在 `unigal/__init__.py` 的 `default_registry()` 中注册
 
 ```python
+from pathlib import Path
+
 from unigal.core import EngineAdapter
+from unigal.core.models import ResourceItem, UnpackResult
+from unigal.core.paths import PathAllocator
+
 
 class MyEngineAdapter(EngineAdapter):
     engine_id = "my-engine"
     display_name = "My Engine"
     extensions = (".foo",)
 
-    def can_handle(self, path):
-        return path.read_bytes()[:4] == b"FOO\x00"
+    def can_handle(self, path: Path) -> bool:
+        try:
+            with open(path, "rb") as f:
+                return f.read(4) == b"FOO\x00"
+        except OSError:
+            return False
 
-    def unpack(self, archive_path, output_dir, *, classify=True, progress=None):
-        # 实现解包逻辑
-        ...
+    def unpack(self, archive_path, output_dir, *, classify=True, progress=None, key=None):
+        result = UnpackResult(archive_path=archive_path, engine_name=self.display_name)
+        alloc = PathAllocator(output_dir)
+
+        for name, content in my_parse(archive_path):
+            out_path = alloc.allocate(name)      # 自动清洗，绝不越界
+            out_path.parent.mkdir(parents=True, exist_ok=True)
+            out_path.write_bytes(content)
+            result.items.append(
+                ResourceItem(original_name=name, path=out_path, size=len(content))
+            )
+        return result
 ```
+
+## 开发
+
+```bash
+pip install -e ".[dev]"
+python -m pytest -q
+```
+
+测试覆盖（共 90 项）：
+
+| 文件 | 覆盖内容 |
+|------|----------|
+| `test_yuris.py` | YPF 索引解析、压缩提取、资源分类 |
+| `test_kirikiri.py` | XP3 索引解析、分段提取、资源分类 |
+| `test_cxdec.py` | MurmurHash64B、xcode VM 指令语义、密钥块加载 |
+| `test_tlg.py` | TLG5/TLG6/TLG0 解码、LZSS、PNG 编码 |
+| `test_paths.py` | 路径穿越防御、非法字符、保留设备名、重名分配 |
+| `test_orchestrator.py` | 引擎识别/强制指定、报告、批量容错、CLI 端到端 |
+| `test_gui.py` | 窗口状态机、后台线程信号、取消（offscreen 无头运行） |
 
 ## 许可证
 

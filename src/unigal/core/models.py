@@ -77,3 +77,50 @@ class UnpackResult:
         for item in self.items:
             counts[item.kind] = counts.get(item.kind, 0) + 1
         return counts
+
+    # -- 序列化 -------------------------------------------------------
+
+    def to_dict(self, *, include_items: bool = True) -> dict:
+        """转换为可 JSON 序列化的字典。
+
+        参数
+        ----
+        include_items:
+            是否包含逐文件明细。归档很大时明细可能上万条，
+            只关心汇总时可设为 False。
+        """
+        data: dict = {
+            "archive": str(self.archive_path),
+            "engine": self.engine_name,
+            "output_dir": str(self.output_dir) if self.output_dir else None,
+            "total": self.total,
+            "counts": {k.value: v for k, v in self.count_by_kind().items()},
+            "warnings": list(self.warnings),
+        }
+        if include_items:
+            data["items"] = [
+                {
+                    "name": item.original_name,
+                    "path": str(item.path),
+                    "kind": item.kind.value,
+                    "size": item.size,
+                    "uncompressed_size": item.uncompressed_size,
+                    "compressed": item.compressed,
+                    "metadata": item.metadata,
+                }
+                for item in self.items
+            ]
+        return data
+
+    def write_report(self, path: Path) -> Path:
+        """把本次解包结果写成 JSON 报告，返回报告路径。"""
+        import json
+
+        path = Path(path)
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(
+            json.dumps(self.to_dict(), ensure_ascii=False, indent=2),
+            encoding="utf-8",
+        )
+        return path
+
