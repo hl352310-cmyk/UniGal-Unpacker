@@ -8,7 +8,7 @@ from __future__ import annotations
 from pathlib import Path
 
 from unigal.core.engine import EngineAdapter
-from unigal.core.models import ResourceItem, UnpackResult
+from unigal.core.models import ArchiveEntry, ResourceItem, UnpackResult
 from unigal.core.paths import PathAllocator
 
 from . import classify as _classify
@@ -32,6 +32,26 @@ class YuRisAdapter(EngineAdapter):
         except OSError:
             return False
 
+    def list_entries(self, archive_path: Path, *, key=None) -> list[ArchiveEntry]:
+        """只解析 YPF 索引，列出文件，不解包。"""
+        data = archive_path.read_bytes()
+        entries, _index_end = _ypf.parse_ypf(data)
+        return [
+            ArchiveEntry(
+                name=e.decoded_name.replace("\\", "/"),
+                size=e.comp_len,
+                uncompressed_size=e.orig_len,
+                compressed=bool(e.compressed),
+                metadata={
+                    "filetype": e.filetype,
+                    "extension": e.extension,
+                    "offset": e.offset,
+                    "crc": e.crc,
+                },
+            )
+            for e in entries
+        ]
+
     def unpack(
         self,
         archive_path: Path,
@@ -40,6 +60,7 @@ class YuRisAdapter(EngineAdapter):
         classify: bool = True,
         progress=None,
         key=None,
+        filters=None,
     ) -> UnpackResult:
         result = UnpackResult(archive_path=archive_path, engine_name=self.display_name)
 
@@ -49,10 +70,16 @@ class YuRisAdapter(EngineAdapter):
         total = len(entries)
         alloc = PathAllocator(output_dir)
         for i, entry in enumerate(entries):
-            content, was_compressed = _ypf.extract_entry(data, entry)
-
             # 归档内原名（统一分隔符，仅用于展示与分类）
             rel_name = entry.decoded_name.replace("\\", "/")
+
+            if filters is not None and not filters.keep(rel_name):
+                result.skipped += 1
+                if progress:
+                    progress(i + 1, total)
+                continue
+
+            content, was_compressed = _ypf.extract_entry(data, entry)
             ext = entry.extension
 
             # 落盘路径经过安全清洗，保证不会逃逸出 output_dir

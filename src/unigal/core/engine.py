@@ -16,7 +16,7 @@ import abc
 from pathlib import Path
 from typing import Any, Iterable
 
-from .models import Capability, UnpackResult
+from .models import ArchiveEntry, Capability, UnpackResult
 
 
 class EngineAdapter(abc.ABC):
@@ -50,6 +50,7 @@ class EngineAdapter(abc.ABC):
         classify: bool = True,
         progress=None,
         key: Any = None,
+        filters: Any = None,
     ) -> UnpackResult:
         """解包归档文件到输出目录。
 
@@ -66,6 +67,10 @@ class EngineAdapter(abc.ABC):
         key:
             可选的解密密钥 / 解密器对象。仅当声明了
             :attr:`Capability.ENCRYPTION` 时才需要。
+        filters:
+            可选的 :class:`unigal.core.filters.FilterSpec`，
+            通过 ``filters.keep(归档内路径)`` 决定某文件是否解包。
+            ``None`` 表示全部解包。
         """
 
     # -- 能力查询 -----------------------------------------------------
@@ -99,6 +104,19 @@ class EngineAdapter(abc.ABC):
         的可调用对象。
         """
         return ()
+
+    def list_entries(
+        self, archive_path: Path, *, key: Any = None
+    ) -> list[ArchiveEntry]:
+        """只解析索引，列出归档内文件，不解包。
+
+        用于 ``unigal list`` 这类预览场景——不必落盘就能看清包结构。
+        默认实现抛出 :class:`NotImplementedError`，由编排器转换为
+        友好的错误提示；能力允许的引擎应覆盖本方法。
+        """
+        raise NotImplementedError(
+            f"引擎 {self.display_name or self.engine_id} 暂不支持内容列举"
+        )
 
     def __repr__(self) -> str:  # pragma: no cover
         return f"<EngineAdapter {self.engine_id} ({self.display_name})>"

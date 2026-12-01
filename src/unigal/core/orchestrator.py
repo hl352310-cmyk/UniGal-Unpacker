@@ -12,6 +12,7 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
+from .filters import FilterSpec
 from .models import UnpackResult
 from .registry import EngineRegistry
 
@@ -43,6 +44,8 @@ class Orchestrator:
         key=None,
         report: bool = False,
         engine: str | None = None,
+        include=None,
+        exclude=None,
     ) -> UnpackResult:
         """解包单个归档文件。
 
@@ -64,6 +67,9 @@ class Orchestrator:
         engine:
             强制使用指定引擎（engine_id），跳过自动识别。
             用于自动识别失败或同名扩展名冲突的场景。
+        include / exclude:
+            选择性解包的匹配模式（通配符或子串，不区分大小写）。
+            见 :class:`unigal.core.filters.FilterSpec`。
         """
         archive_path = Path(archive_path)
         if not archive_path.is_file():
@@ -82,12 +88,14 @@ class Orchestrator:
         output_dir = Path(output_dir)
         output_dir.mkdir(parents=True, exist_ok=True)
 
+        spec = FilterSpec(include, exclude)
         result = adapter.unpack(
             archive_path,
             output_dir,
             classify=classify,
             progress=progress,
             key=key,
+            filters=spec if spec.active else None,
         )
         result.archive_path = archive_path
         result.engine_name = adapter.display_name
@@ -114,6 +122,42 @@ class Orchestrator:
             return adapter
         return self.registry.detect(path)
 
+    def list_entries(
+        self,
+        archive_path: str | Path,
+        *,
+        engine: str | None = None,
+        key=None,
+        include=None,
+        exclude=None,
+    ) -> list:
+        """只解析索引，列出归档内文件，不解包。
+
+        返回 :class:`~unigal.core.models.ArchiveEntry` 列表；
+        设置 ``include`` / ``exclude`` 时先按同样规则过滤。
+        """
+        archive_path = Path(archive_path)
+        if not archive_path.is_file():
+            raise UnpackerError(f"文件不存在: {archive_path}")
+
+        adapter = self.resolve_adapter(archive_path, engine)
+        if adapter is None:
+            raise UnknownEngineError(
+                f"无法识别归档文件的引擎: {archive_path.name}"
+            )
+
+        try:
+            entries = adapter.list_entries(archive_path, key=key)
+        except NotImplementedError as e:
+            raise UnpackerError(str(e)) from e
+        except ValueError as e:
+            raise UnpackerError(f"无法解析归档索引: {e}") from e
+
+        spec = FilterSpec(include, exclude)
+        if spec.active:
+            entries = [e for e in entries if spec.keep(e.name)]
+        return entries
+
     def unpack_many(
         self,
         archive_paths: list[str | Path],
@@ -124,6 +168,8 @@ class Orchestrator:
         key=None,
         report: bool = False,
         engine: str | None = None,
+        include=None,
+        exclude=None,
     ) -> list[UnpackResult]:
         """批量解包多个归档文件。
 
@@ -148,6 +194,8 @@ class Orchestrator:
                     key=key,
                     report=report,
                     engine=engine,
+                    include=include,
+                    exclude=exclude,
                     progress=(
                         (lambda done, total, _i=i:
                             progress(_i * 1000 + done, n * 1000))

@@ -16,6 +16,8 @@
 - 🖼️ **TLG 图像解码**：解包 `.tlg` 时自动转为 PNG（TLG5 已逐像素验证，TLG6 已实现）
 - 🛡️ **路径安全**：归档内的 `..`、绝对路径、非法字符统一清洗，绝不写出输出目录
 - 📄 **JSON 报告**：`--report` 一键导出解包结果清单，便于后续流水线处理
+- 👀 **不解包预览**：`unigal list` 直接列出包内文件与目录结构
+- 🎯 **选择性解包**：`--only` / `--exclude` 只提取需要的资源，几个 G 的封包也不用全解
 
 ## 已支持的引擎
 
@@ -65,6 +67,10 @@ unigal unpack game/*.ypf -o ./unpacked
 # 不进行资源分类（仅提取原始文件）
 unigal unpack game/data.ypf --no-classify
 
+# 只解出想要的资源（通配符或子串，不区分大小写，可多次指定）
+unigal unpack game/data.xp3 --only "*.tlg" --only "*.png"
+unigal unpack game/data.xp3 --exclude voice     # 跳过语音，省几个 G
+
 # 强制指定引擎（自动识别失败时）
 unigal unpack weird.xp3 --engine kirikiri
 
@@ -80,6 +86,12 @@ unigal unpack data.xp3 --json
 # 只识别引擎，不解包
 unigal detect game/
 unigal detect game/data.ypf --json
+
+# 只列出归档内文件，不解包（先摸清包结构）
+unigal list game/data.xp3
+unigal list game/data.xp3 --grep tlg      # 只看带 tlg 的条目
+unigal list game/data.xp3 --limit 20      # 只看前 20 条
+unigal list game/data.xp3 --json          # 机器可读
 
 # 列出已注册的引擎及其能力
 unigal list-engines
@@ -226,7 +238,7 @@ pip install -e ".[dev]"
 python -m pytest -q
 ```
 
-测试覆盖（共 90 项）：
+测试覆盖（共 125 项）：
 
 | 文件 | 覆盖内容 |
 |------|----------|
@@ -235,7 +247,8 @@ python -m pytest -q
 | `test_cxdec.py` | MurmurHash64B、xcode VM 指令语义、密钥块加载 |
 | `test_tlg.py` | TLG5/TLG6/TLG0 解码、LZSS、PNG 编码 |
 | `test_paths.py` | 路径穿越防御、非法字符、保留设备名、重名分配 |
-| `test_orchestrator.py` | 引擎识别/强制指定、报告、批量容错、CLI 端到端 |
+| `test_filters.py` | `--only`/`--exclude` 通配符、子串、优先级 |
+| `test_orchestrator.py` | 引擎识别/强制指定、报告、批量容错、内容列举、CLI 端到端 |
 | `test_gui.py` | 窗口状态机、后台线程信号、取消（offscreen 无头运行） |
 
 ## 许可证

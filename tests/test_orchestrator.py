@@ -182,6 +182,134 @@ class TestOrchestrator:
         assert seen[-1] == (3, 3)
 
 
+class TestListEntries:
+    def test_lists_without_extracting(self, archive, tmp_path):
+        orch = Orchestrator(default_registry())
+        entries = orch.list_entries(archive)
+
+        assert len(entries) == 3
+        names = [e.name for e in entries]
+        assert "scenario/first.ks" in names
+        assert entries[0].extension == "ks"
+        # 没有产生任何输出文件
+        assert not list(tmp_path.rglob("*_unpacked*"))
+
+    def test_entry_sizes(self, archive):
+        orch = Orchestrator(default_registry())
+        by_name = {e.name: e for e in orch.list_entries(archive)}
+        assert by_name["bgimage/bg01.tlg"].uncompressed_size == len(b"not-a-real-tlg")
+        assert by_name["bgimage/bg01.tlg"].metadata["segments"] == 1
+
+    def test_forced_engine(self, archive):
+        orch = Orchestrator(default_registry())
+        assert len(orch.list_entries(archive, engine="kirikiri")) == 3
+
+    def test_unknown_engine_raises(self, archive):
+        orch = Orchestrator(default_registry())
+        with pytest.raises(UnknownEngineError):
+            orch.list_entries(archive, engine="nope")
+
+    def test_unrecognized_file_raises(self, tmp_path):
+        junk = tmp_path / "junk.bin"
+        junk.write_bytes(b"\x00" * 16)
+        orch = Orchestrator(default_registry())
+        with pytest.raises(UnknownEngineError):
+            orch.list_entries(junk)
+
+    def test_missing_file_raises(self, tmp_path):
+        from unigal.core.orchestrator import UnpackerError
+
+        orch = Orchestrator(default_registry())
+        with pytest.raises(UnpackerError):
+            orch.list_entries(tmp_path / "nope.xp3")
+
+    def test_cli_list(self, archive, capsys):
+        assert main(["list", str(archive)]) == 0
+        out = capsys.readouterr().out
+        assert "scenario/first.ks" in out
+        assert "共 3 个文件" in out
+
+    def test_cli_list_json(self, archive, capsys):
+        assert main(["list", str(archive), "--json"]) == 0
+        rows = json.loads(capsys.readouterr().out)
+        assert len(rows) == 3
+        assert rows[0]["extension"] == "ks"
+
+    def test_cli_list_grep(self, archive, capsys):
+        assert main(["list", str(archive), "--grep", "IMAGE"]) == 0
+        out = capsys.readouterr().out
+        assert "bg01.tlg" in out
+        assert "first.ks" not in out
+        assert "共 1 个文件" in out
+
+    def test_cli_list_limit(self, archive, capsys):
+        assert main(["list", str(archive), "--limit", "1"]) == 0
+        out = capsys.readouterr().out
+        assert "还有 2 条未显示" in out
+
+    def test_cli_list_bad_file(self, tmp_path):
+        junk = tmp_path / "junk.bin"
+        junk.write_bytes(b"\x00" * 16)
+        assert main(["list", str(junk)]) == 1
+
+    def test_cli_list_key_file_missing(self, archive, tmp_path):
+        assert (
+            main(["list", str(archive), "--key-file", str(tmp_path / "nope.bin")]) == 2
+        )
+
+
+class TestSelectiveExtraction:
+    def test_include_only_extracts_matching(self, archive, tmp_path):
+        orch = Orchestrator(default_registry())
+        out = tmp_path / "sel"
+        result = orch.unpack(archive, out, include=["*.tlg"])
+
+        assert result.total == 1
+        assert result.skipped == 2
+        assert (out / "bgimage" / "bg01.tlg").exists()
+        assert not (out / "scenario").exists()
+
+    def test_exclude_skips_matching(self, archive, tmp_path):
+        orch = Orchestrator(default_registry())
+        out = tmp_path / "sel"
+        result = orch.unpack(archive, out, exclude=["voice"])
+
+        assert result.total == 2
+        assert result.skipped == 1
+        assert not (out / "voice").exists()
+
+    def test_no_filter_skips_nothing(self, archive, tmp_path):
+        orch = Orchestrator(default_registry())
+        result = orch.unpack(archive, tmp_path / "all")
+        assert result.skipped == 0
+
+    def test_report_records_skipped(self, archive, tmp_path):
+        orch = Orchestrator(default_registry())
+        out = tmp_path / "rep"
+        orch.unpack(archive, out, include=["*.ks"], report=True)
+        report = json.loads((out / REPORT_FILENAME).read_text(encoding="utf-8"))
+        assert report["skipped"] == 2
+        assert report["total"] == 1
+
+    def test_list_entries_filtered(self, archive):
+        orch = Orchestrator(default_registry())
+        entries = orch.list_entries(archive, include=["*.ks"])
+        assert [e.name for e in entries] == ["scenario/first.ks"]
+
+    def test_cli_only(self, archive, tmp_path, capsys):
+        out = tmp_path / "cli-only"
+        assert main(["unpack", str(archive), "-o", str(out), "--only", "*.ogg"]) == 0
+        stdout = capsys.readouterr().out
+        assert "文件数: 1" in stdout
+        assert "已跳过: 2" in stdout
+
+    def test_cli_list_only(self, archive, capsys):
+        assert main(["list", str(archive), "--only", "*.tlg"]) == 0
+        out = capsys.readouterr().out
+        assert "bg01.tlg" in out
+        assert "first.ks" not in out
+
+
 class TestPathTraversalDefense:
     def test_malicious_names_stay_inside_output(self, tmp_path):
         evil = tmp_path / "evil.xp3"

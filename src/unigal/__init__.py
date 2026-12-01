@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from .core import (
+    ArchiveEntry,
     Capability,
     EngineAdapter,
     EngineRegistry,
@@ -18,6 +19,7 @@ from .engines import KirikiriAdapter, YuRisAdapter
 __version__ = "0.1.0"
 
 __all__ = [
+    "ArchiveEntry",
     "Capability",
     "EngineAdapter",
     "EngineRegistry",

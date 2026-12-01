@@ -34,6 +34,33 @@ class Capability(str, Enum):
 
 
 @dataclass
+class ArchiveEntry:
+    """归档索引中的单个条目（尚未解包出来的文件）。
+
+    与 :class:`ResourceItem` 的区别：``ResourceItem`` 描述「已经落盘的文件」，
+    带本地路径与分类；``ArchiveEntry`` 只描述「包里有什么」，
+    用于 ``unigal list`` 这类不解包的预览场景。
+    """
+
+    # 归档内路径（已统一为正斜杠）
+    name: str
+    # 归档内实际占用大小（字节）
+    size: int = 0
+    # 解压后大小（字节）
+    uncompressed_size: int = 0
+    # 是否压缩存储
+    compressed: bool = False
+    # 引擎特定信息（偏移、文件类型等）
+    metadata: dict = field(default_factory=dict)
+
+    @property
+    def extension(self) -> str:
+        """小写扩展名（不含点），无扩展名时返回空串。"""
+        base = self.name.rsplit("/", 1)[-1]
+        return base.rsplit(".", 1)[-1].lower() if "." in base else ""
+
+
+@dataclass
 class ResourceItem:
     """单个解包出的资源。"""
 
@@ -67,6 +94,8 @@ class UnpackResult:
     output_dir: Optional[Path] = None
     # 警告信息
     warnings: list[str] = field(default_factory=list)
+    # 被筛选规则跳过、未解包的文件数
+    skipped: int = 0
 
     @property
     def total(self) -> int:
@@ -96,6 +125,7 @@ class UnpackResult:
             "total": self.total,
             "counts": {k.value: v for k, v in self.count_by_kind().items()},
             "warnings": list(self.warnings),
+            "skipped": self.skipped,
         }
         if include_items:
             data["items"] = [

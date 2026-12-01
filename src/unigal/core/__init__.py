@@ -1,7 +1,7 @@
 """UniGal-Unpacker 核心包。"""
 
 from .engine import EngineAdapter
-from .models import Capability, ResourceItem, ResourceKind, UnpackResult
+from .models import ArchiveEntry, Capability, ResourceItem, ResourceKind, UnpackResult
 from .orchestrator import (
     REPORT_FILENAME,
     Orchestrator,
@@ -13,6 +13,7 @@ from .registry import EngineRegistry
 
 __all__ = [
     "REPORT_FILENAME",
+    "ArchiveEntry",
     "Capability",
     "EngineAdapter",
     "EngineRegistry",

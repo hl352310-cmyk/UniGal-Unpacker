@@ -21,7 +21,7 @@ import zlib
 from pathlib import Path
 
 from unigal.core.engine import EngineAdapter
-from unigal.core.models import Capability, ResourceItem, UnpackResult
+from unigal.core.models import ArchiveEntry, Capability, ResourceItem, UnpackResult
 from unigal.core.paths import PathAllocator
 
 from . import classify as _classify
@@ -68,6 +68,48 @@ class KirikiriAdapter(EngineAdapter):
             return _cxdec.Cxdec(list(ecb))
         raise TypeError(f"无法识别的 key 类型: {type(key)}")
 
+    def _load_entries(self, archive_path: Path, key, result: UnpackResult):
+        """解析 XP3 索引，返回 ``(data, cxdec, entries, data_start)``。
+
+        先按未加密格式解析；失败再尝试 Cxdec 解密。
+        解析失败时返回空 ``entries``，原因记入 ``result.warnings``。
+        """
+        data = archive_path.read_bytes()
+        cx = self._resolve_cxdec(key)
+
+        try:
+            entries, data_start = _xp3.parse_xp3(data)
+        except ValueError as e:
+            if cx is None:
+                result.warnings.append(
+                    f"{e}（加密 XP3 需提供密钥块，请通过 key 参数传入）"
+                )
+                return data, cx, [], 0
+            entries, data_start = self._parse_encrypted(data, cx, result)
+            if not entries:
+                result.warnings.append(f"{e}（Cxdec 解密索引失败）")
+                return data, cx, [], 0
+
+        return data, cx, entries, data_start
+
+    def list_entries(self, archive_path: Path, *, key=None) -> list[ArchiveEntry]:
+        """只解析 XP3 索引，列出文件，不解包。"""
+        probe = UnpackResult(archive_path=archive_path, engine_name=self.display_name)
+        _data, _cx, entries, _start = self._load_entries(archive_path, key, probe)
+        if not entries:
+            raise ValueError("；".join(probe.warnings) or "索引解析失败")
+
+        return [
+            ArchiveEntry(
+                name=e.name.replace("\\", "/"),
+                size=e.comp_size,
+                uncompressed_size=e.orig_size,
+                compressed=any(s.compressed for s in e.segments),
+                metadata={"segments": len(e.segments), "adler32": e.adler32},
+            )
+            for e in entries
+        ]
+
     def unpack(
         self,
         archive_path: Path,
@@ -76,30 +118,27 @@ class KirikiriAdapter(EngineAdapter):
         classify: bool = True,
         progress=None,
         key=None,
+        filters=None,
     ) -> UnpackResult:
         result = UnpackResult(archive_path=archive_path, engine_name=self.display_name)
 
-        data = archive_path.read_bytes()
-        cx = self._resolve_cxdec(key)
-
-        # 1. 尝试按未加密 XP3 解析索引
-        try:
-            entries, data_start = _xp3.parse_xp3(data)
-        except ValueError as e:
-            # 2. 索引加密，尝试用 cxdec 解密
-            if cx is None:
-                result.warnings.append(
-                    f"{e}（加密 XP3 需提供密钥块，请通过 key 参数传入）"
-                )
-                return result
-            entries, data_start = self._parse_encrypted(data, cx, result)
-            if not entries:
-                result.warnings.append(f"{e}（Cxdec 解密索引失败）")
-                return result
+        data, cx, entries, _data_start = self._load_entries(archive_path, key, result)
+        if not entries:
+            return result
 
         total = len(entries)
         alloc = PathAllocator(output_dir)
         for i, entry in enumerate(entries):
+            rel_name = entry.name.replace("\\", "/")
+            if not rel_name:
+                rel_name = f"unnamed_{i}"
+
+            if filters is not None and not filters.keep(rel_name):
+                result.skipped += 1
+                if progress:
+                    progress(i + 1, total)
+                continue
+
             try:
                 content = _xp3.extract_entry(data, entry)
                 # 若文件内容也加密，用 cxdec 解密
@@ -110,10 +149,6 @@ class KirikiriAdapter(EngineAdapter):
             except (zlib.error, IndexError, ValueError) as e:
                 result.warnings.append(f"提取失败 {entry.name}: {e}")
                 continue
-
-            rel_name = entry.name.replace("\\", "/")
-            if not rel_name:
-                rel_name = f"unnamed_{i}"
 
             # 落盘路径经过安全清洗，保证不会逃逸出 output_dir
             out_path = alloc.allocate(rel_name)

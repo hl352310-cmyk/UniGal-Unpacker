@@ -54,8 +54,45 @@ def build_parser() -> argparse.ArgumentParser:
         "--report", action="store_true", help="在输出目录写入 JSON 解包报告"
     )
     p_unpack.add_argument(
+        "--only",
+        action="append",
+        metavar="PATTERN",
+        help="只解包匹配的文件（通配符或子串，可多次指定）",
+    )
+    p_unpack.add_argument(
+        "--exclude",
+        action="append",
+        metavar="PATTERN",
+        help="跳过匹配的文件（可多次指定）",
+    )
+    p_unpack.add_argument(
         "--json", action="store_true", help="以 JSON 输出结果（便于脚本处理）"
     )
+
+    # -- list ----------------------------------------------------------
+    p_list_entries = sub.add_parser("list", help="只列出归档内文件，不解包")
+    p_list_entries.add_argument("archive", help="归档文件路径")
+    p_list_entries.add_argument("--engine", help="强制指定引擎 id")
+    p_list_entries.add_argument("--key-file", help="密钥块文件")
+    p_list_entries.add_argument(
+        "--grep", help="只显示路径包含该子串的条目（不区分大小写）"
+    )
+    p_list_entries.add_argument(
+        "--only",
+        action="append",
+        metavar="PATTERN",
+        help="只显示匹配的条目（通配符或子串，可多次指定）",
+    )
+    p_list_entries.add_argument(
+        "--exclude",
+        action="append",
+        metavar="PATTERN",
+        help="排除匹配的条目（可多次指定）",
+    )
+    p_list_entries.add_argument(
+        "--limit", type=int, default=0, help="最多显示多少条（0 = 不限）"
+    )
+    p_list_entries.add_argument("--json", action="store_true", help="以 JSON 输出")
 
     # -- list-engines --------------------------------------------------
     sub.add_parser("list-engines", help="列出已注册的引擎")
@@ -104,6 +141,8 @@ def cmd_unpack(args: argparse.Namespace) -> int:
                 key=key,
                 report=args.report,
                 engine=args.engine,
+                include=args.only,
+                exclude=args.exclude,
             )
         except UnpackerError as e:
             if args.json:
@@ -124,6 +163,8 @@ def cmd_unpack(args: argparse.Namespace) -> int:
         print(f"  引擎: {result.engine_name}")
         print(f"  输出: {result.output_dir}")
         print(f"  文件数: {result.total}")
+        if result.skipped:
+            print(f"  已跳过: {result.skipped}（被 --only / --exclude 过滤）")
         if classify and result.total:
             counts = result.count_by_kind()
             for kind, cnt in sorted(counts.items(), key=lambda kv: -kv[1]):
@@ -133,6 +174,89 @@ def cmd_unpack(args: argparse.Namespace) -> int:
         print(json.dumps(payloads, ensure_ascii=False, indent=2))
 
     return exit_code
+
+
+def _fmt_size(n: int) -> str:
+    """人类可读的大小，如 ``12.3 MiB``。"""
+    value = float(n)
+    for unit in ("B", "KiB", "MiB", "GiB"):
+        if value < 1024 or unit == "GiB":
+            return f"{value:.0f} {unit}" if unit == "B" else f"{value:.1f} {unit}"
+        value /= 1024.0
+    return f"{value:.1f} GiB"
+
+
+def cmd_list(args: argparse.Namespace) -> int:
+    key = None
+    if args.key_file:
+        try:
+            key = load_key_file(args.key_file)
+        except (OSError, ValueError) as e:
+            print(f"[错误] 无法读取密钥块: {e}", file=sys.stderr)
+            return 2
+
+    orch = Orchestrator(default_registry())
+    try:
+        entries = orch.list_entries(
+            args.archive,
+            engine=args.engine,
+            key=key,
+            include=args.only,
+            exclude=args.exclude,
+        )
+    except UnpackerError as e:
+        print(f"[错误] {e}", file=sys.stderr)
+        return 1
+
+    if args.grep:
+        needle = args.grep.lower()
+        entries = [e for e in entries if needle in e.name.lower()]
+
+    if args.json:
+        print(
+            json.dumps(
+                [
+                    {
+                        "name": e.name,
+                        "size": e.size,
+                        "uncompressed_size": e.uncompressed_size,
+                        "compressed": e.compressed,
+                        "extension": e.extension,
+                        "metadata": e.metadata,
+                    }
+                    for e in entries
+                ],
+                ensure_ascii=False,
+                indent=2,
+            )
+        )
+        return 0
+
+    shown = entries[: args.limit] if args.limit > 0 else entries
+    for e in shown:
+        flag = "c" if e.compressed else "-"
+        print(f"  [{flag}] {_fmt_size(e.uncompressed_size):>10}  {e.name}")
+
+    if len(shown) < len(entries):
+        print(f"  … 还有 {len(entries) - len(shown)} 条未显示（用 --limit 调整）")
+
+    total_u = sum(e.uncompressed_size for e in entries)
+    total_c = sum(e.size for e in entries)
+    print(
+        f"\n共 {len(entries)} 个文件，解压后 {_fmt_size(total_u)}"
+        f"（归档内 {_fmt_size(total_c)}）"
+    )
+    if shown and len(entries) == len(shown):
+        # 顶部按一级目录粗分，方便快速看清包结构
+        groups: dict[str, int] = {}
+        for e in entries:
+            top = e.name.split("/", 1)[0] if "/" in e.name else "(根目录)"
+            groups[top] = groups.get(top, 0) + 1
+        if len(groups) > 1:
+            print("按一级目录统计:")
+            for top, cnt in sorted(groups.items(), key=lambda kv: -kv[1]):
+                print(f"  {top}: {cnt}")
+    return 0
 
 
 def cmd_list_engines(args: argparse.Namespace) -> int:
@@ -192,6 +316,8 @@ def main(argv: list[str] | None = None) -> int:
 
     if args.command == "unpack":
         return cmd_unpack(args)
+    if args.command == "list":
+        return cmd_list(args)
     if args.command == "list-engines":
         return cmd_list_engines(args)
     if args.command == "detect":
