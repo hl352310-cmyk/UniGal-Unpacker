@@ -2,7 +2,8 @@
 
 ## 0.1.x 的 API 承诺
 
-0.1.x 是 Alpha。核心 API 已**冻结**，当前版本 0.1.1（从 0.1.0 起可放心依赖）：
+0.1.x 是 Alpha。核心 API 已**冻结**，当前版本 0.1.1（从 0.1.0 起可放心依赖）。
+新增引擎适配器（导出新名字）属于向后兼容扩展，不算破坏冻结：
 
 ### 冻结的公共 API
 
@@ -14,7 +15,7 @@ from unigal import (
     ArchiveEntry, ResourceItem, ResourceKind, UnpackResult,
     Capability, UnpackerError, UnknownEngineError,
     KirikiriAdapter, YuRisAdapter, RenPyAdapter, RealLiveAdapter,
-    __version__,
+    PakAdapter, __version__,
 )
 ```
 

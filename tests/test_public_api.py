@@ -19,7 +19,7 @@ class TestFrozenExports:
             "ArchiveEntry", "ResourceItem", "ResourceKind", "UnpackResult",
             "Capability", "UnpackerError", "UnknownEngineError",
             "KirikiriAdapter", "YuRisAdapter", "RenPyAdapter", "RealLiveAdapter",
-            "__version__",
+            "PakAdapter", "__version__",
         )
         missing = [n for n in documented if not hasattr(unigal, n)]
         assert not missing, f"冻结 API 缺失: {missing}"
@@ -31,13 +31,13 @@ class TestFrozenExports:
             "ArchiveEntry", "ResourceItem", "ResourceKind", "UnpackResult",
             "Capability", "UnpackerError", "UnknownEngineError",
             "KirikiriAdapter", "YuRisAdapter", "RenPyAdapter", "RealLiveAdapter",
-            "__version__",
+            "PakAdapter", "__version__",
         }
         assert documented <= set(unigal.__all__)
 
-    def test_default_registry_has_four_engines(self):
+    def test_default_registry_has_all_engines(self):
         ids = {a.engine_id for a in unigal.default_registry().all()}
-        assert ids == {"yu-ris", "kirikiri", "renpy", "reallive"}
+        assert ids == {"yu-ris", "kirikiri", "renpy", "reallive", "pak"}
 
 
 class TestFrozenSignatures:

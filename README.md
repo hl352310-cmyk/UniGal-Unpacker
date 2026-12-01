@@ -4,7 +4,7 @@
 
 一个跨引擎的视觉小说（Galgame）解包编排器。目标是为不同游戏引擎（YU-RIS、Kirikiri、Ren'Py 等）提供**统一的解包入口**，屏蔽底层格式差异，支持资源自动分类和批量流水线处理。
 
-> ⚠️ 项目处于早期开发阶段（Alpha）。已内置 YU-RIS、Kirikiri、Ren'Py、RealLive 四个引擎。
+> ⚠️ 项目处于早期开发阶段（Alpha）。已内置 YU-RIS、Kirikiri、Ren'Py、RealLive、KCAP PAK 五个引擎。
 
 ## 特性
 
@@ -29,6 +29,7 @@
 | Kirikiri / KrKrZ | `kirikiri` | `.xp3`、`.pimg` | Cxdec（需密钥块）| 🚧 未加密可用；`.pimg` 自动转 PNG |
 | Ren'Py | `renpy` | `.rpa` | 无（RPA-2.0/3.0/3.2）| ✅ 可用 |
 | RealLive / NScripter | `reallive` | `.nsa` | 无 | ✅ 可用（clannad 实测）|
+| KCAP PAK | `pak` | `.pak` | 无（内置 LZSS）| ✅ 可用（白色相簿2 实测）|
 
 > 部分加密游戏（如千恋万花）的索引 hash 需要运行时从游戏进程获取，
 > 纯静态解密无法完整覆盖。框架已预留 `key` 通道：本地 `xp3filter.tjs`
@@ -374,7 +375,7 @@ pip install -e ".[dev]"
 python -m pytest -q --cov=unigal --cov-report=term-missing
 ```
 
-测试覆盖（共 273 项）：
+测试覆盖（共 301 项）：
 
 | 文件 | 覆盖内容 |
 |------|----------|
@@ -392,6 +393,7 @@ python -m pytest -q --cov=unigal --cov-report=term-missing
 | `test_layer_snapshot.py` | 50 个真实 pimg 图层几何快照回放、异常结构退回散图 |
 | `test_sample_manifest.py` | 23 个真实封包 hash + 索引重解析 + 产物抽样校验 |
 | `test_public_api.py` | 冻结 API 的导出、签名、结果字段守门 |
+| `test_pak.py` | KCAP 索引、LZSS 解压（JIT/纯 Python 一致）、适配器、分类 |
 | `test_gui.py` | 窗口状态机、后台线程信号、取消（offscreen 无头运行） |
 
 ## 发布与 API 稳定性
