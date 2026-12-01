@@ -2,12 +2,23 @@
 
 XP3 格式（未加密）：
     头部: magic(11) + index_offset(u64 LE)
-    索引: 位于 index_offset，前置一层包装 ``u8 flag + u64 长度 [+ u64 原长]``；
-          flag=0 为裸 chunk 流，flag=1 为 zlib 压缩
-    数据: 文件内容按索引里的分段偏移存放
+    索引包装有两种变体：
+
+    v1（XP3v1）：位于 index_offset，``u8 flag + u64 长度 [+ u64 原长]``；
+               flag=0 为裸 chunk 流，flag=1 为 zlib 压缩。
+    v2（XP3v2 / KiriKiriZ）：头部 magic 后依次是 index_offset(u64)、
+               version(u32=1)、table_size(u64)、flags(u8)。
+               index_offset 处首字节为 0x80（兼容标志），随后 8 字节是
+               table_size，**真正的索引偏移在 0x80+8 之后的 u64**。
+               真索引处是 ``u8 flag + u64 压缩长 + u64 原长 + 数据``，
+               通常是 zlib 压缩，**不加密**。
 
 ⚠️ 早期版本把头部当成 ``magic(8) + index_size``，导致索引偏移整体读错，
-真实封包一律被误判为「加密」。23 个真实样本证明格式是上面这样。
+真实封包一律被误判为「加密」。之后又发现 v2 的 0x80 被误判为加密标志，
+导致 Sanoba Witch / 千恋万花 等 34 个封包被错误标记为「需密钥」。
+实际这些封包索引完全明文，只是多了一层 KiriKiriZ 包装。
+
+真正的 Cxdec 加密是另一回事：文件内容会被 XOR，那才需要密钥块。
 
 索引 chunk 结构（每个 chunk）：
     magic(4) + chunk_size(u64 LE) + 数据(chunk_size 字节)
@@ -178,9 +189,10 @@ def _parse_index(index_data: bytes) -> list[Xp3Entry]:
 
 
 def parse_xp3(data: bytes) -> tuple[list[Xp3Entry], int]:
-    """解析 XP3 数据，返回 (条目列表, 数据区起始偏移)。
+    """解析 XP3 索引，返回 ``(条目列表, 数据区起始偏移)``。
 
-    数据区起始偏移 = 头部(8) + index_size字段(8) + 索引数据长度。
+    自动识别 XP3v1 与 XP3v2（KiriKiriZ）：v2 的 0x80 只是兼容标志，
+    真索引偏移在其后 8 字节的 u64 中。两种变体的索引本身都不加密。
     """
     if not is_xp3(data):
         raise ValueError("不是有效的 XP3 文件")
@@ -192,6 +204,15 @@ def parse_xp3(data: bytes) -> tuple[list[Xp3Entry], int]:
         raise ValueError(f"XP3 索引偏移非法: {index_offset}（文件 {len(data)} 字节）")
 
     flag = data[index_offset]
+    if flag == 0x80:
+        # XP3v2 / KiriKiriZ：真索引偏移在 0x80 + 8 字节 table_size 之后
+        if index_offset + 17 > len(data):
+            raise ValueError("XP3v2 索引包装不完整")
+        index_offset = struct.unpack_from("<Q", data, index_offset + 9)[0]
+        if not 0 < index_offset < len(data):
+            raise ValueError(f"XP3v2 真索引偏移非法: {index_offset}")
+        flag = data[index_offset]
+
     if flag not in (0, 1):
         raise ValueError(
             f"XP3 索引标志异常: 0x{flag:02x}（可能已加密，需密钥）"
@@ -203,6 +224,7 @@ def parse_xp3(data: bytes) -> tuple[list[Xp3Entry], int]:
     if flag == 0:
         # 裸 chunk 流
         index_data = bytes(data[pos:pos + length])
+        data_start = pos + length
     else:
         # zlib 压缩，前面还有一个 u64 原始长度
         pos += 8
@@ -210,9 +232,10 @@ def parse_xp3(data: bytes) -> tuple[list[Xp3Entry], int]:
             index_data = zlib.decompress(bytes(data[pos:pos + length]))
         except zlib.error as e:
             raise ValueError(f"XP3 索引解压失败（可能已加密）: {e}") from e
+        data_start = pos + length
 
     entries = _parse_index(index_data)
-    return entries, HEADER_SIZE
+    return entries, data_start
 
 
 def extract_entry(data: bytes, entry: Xp3Entry) -> bytes:

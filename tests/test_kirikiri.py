@@ -2,6 +2,9 @@
 
 import struct
 import zlib
+from pathlib import Path
+
+import pytest
 
 from unigal.engines.kirikiri import xp3
 from unigal.engines.kirikiri.classify import classify
@@ -111,6 +114,23 @@ class TestXp3Parse:
         assert len(entries) == 3
         assert [e.name for e in entries] == ["a.txt", "b.txt", "c.txt"]
         assert xp3.extract_entry(data, entries[2]) == b"ccc"
+
+    def test_parse_xp3v2_kirikiriz(self):
+        """KiriKiriZ 的 0x80 是兼容标志，不是加密；真索引在其后 u64。"""
+        data = (Path(__file__).parent / "data" / "xp3v2_sample.bin").read_bytes()
+        entries, data_start = xp3.parse_xp3(data)
+        assert len(entries) == 2
+        assert [e.name for e in entries] == ["evimage/ev001.pimg", "a.txt"]
+        assert entries[0].orig_size == 500
+        assert xp3.extract_entry(data, entries[0]) == b"hello" * 100
+        assert xp3.extract_entry(data, entries[1]) == b"abc"
+        assert data_start > 0
+
+    def test_xp3v2_rejects_bad_true_offset(self):
+        data = bytearray((Path(__file__).parent / "data" / "xp3v2_sample.bin").read_bytes())
+        struct.pack_into("<Q", data, 23 + 9, 0xFFFF)  # 破坏真索引偏移
+        with pytest.raises(ValueError, match="真索引偏移非法"):
+            xp3.parse_xp3(bytes(data))
 
     def test_is_xp3(self):
         assert xp3.is_xp3(xp3.MAGIC + b"\x00" * 100)
