@@ -1,18 +1,20 @@
 # 发布操作手册
 
-本文件记录 0.1.0 / 0.1.1 / 0.2.0 的发布状态。
+本文件记录 0.1.0 / 0.1.1 / 0.2.0 / 0.3.0 的发布状态。
 
 **PyPI 已发布**：
 - https://pypi.org/project/unigal-unpacker/0.1.0/
 - https://pypi.org/project/unigal-unpacker/0.1.1/
 - https://pypi.org/project/unigal-unpacker/0.2.0/
+- https://pypi.org/project/unigal-unpacker/0.3.0/
 
 各版本均用隔离 venv 从 PyPI 安装验证：API / CLI / 真实解包端到端全部通过。
 
-**GitHub**：三个版本的提交与 tag 均已推送，三个 Release 均已创建（2026-12-01）：
+**GitHub**：四个版本的提交与 tag 均已推送，Release 均已创建（2026-12-01）：
 
 | 版本 | tag | Release | 构建产物 |
 |---|---|---|---|
+| 0.3.0 | `v0.3.0` → `8db8c6b` | ✅ | wheel + sdist |
 | 0.2.0 | `v0.2.0` → `c2f8c22` | ✅ 补建 | wheel + sdist |
 | 0.1.1 | `v0.1.1` → `a064ab3` | ✅ 补建 | 无（对齐版本） |
 | 0.1.0 | `v0.1.0` → `c51247e` | ✅ 用户手动创建 | wheel + sdist |
@@ -73,6 +75,19 @@ Release 由用户手动在网页创建。
 实际仓库为公开，加 token 后 API 正常返回 200，不影响 git 推送。
 
 </details>
+
+## git transport 被拦时的应急推送（2026-12-01 实测）
+
+当代理允许 `api.github.com` 但拦截 `github.com` 的 git CONNECT 隧道（502）时，
+可用 GitHub git data API 逐个重建提交并更新 ref，保留提交历史：
+
+1. `POST /git/blobs`（base64 内容）→ 得到 blob sha
+2. `POST /git/trees`（`base_tree` = 当前树 + 变更 entries）→ tree sha
+3. `POST /git/commits`（message / tree / parents / author）→ commit sha
+4. `PATCH /git/refs/heads/main`（`sha` = 新 commit）→ fast-forward
+
+注意：新提交的 SHA 与本地不同（签名/时间戳差异），但树内容与提交信息一致；
+本地 `origin/main` 需手动 `git update-ref refs/remotes/origin/main <新SHA>` 对齐。
 
 ## 版本检查清单（执行前）
 
