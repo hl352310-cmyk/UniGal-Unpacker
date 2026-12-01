@@ -9,10 +9,12 @@ from .orchestrator import (
     UnknownEngineError,
 )
 from .paths import PathAllocator, safe_relative_path
+from .reader import ArchiveData, open_archive
 from .registry import EngineRegistry
 
 __all__ = [
     "REPORT_FILENAME",
+    "ArchiveData",
     "ArchiveEntry",
     "Capability",
     "EngineAdapter",
@@ -24,5 +26,6 @@ __all__ = [
     "UnpackResult",
     "UnpackerError",
     "UnknownEngineError",
+    "open_archive",
     "safe_relative_path",
 ]

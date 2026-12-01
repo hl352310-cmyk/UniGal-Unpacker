@@ -18,6 +18,7 @@
 - 📄 **JSON 报告**：`--report` 一键导出解包结果清单，便于后续流水线处理
 - 👀 **不解包预览**：`unigal list` 直接列出包内文件与目录结构
 - 🎯 **选择性解包**：`--only` / `--exclude` 只提取需要的资源，几个 G 的封包也不用全解
+- 🧠 **大文件友好**：归档用 `mmap` 只读映射，解 GB 级封包时内存只与单个文件同阶（实测 15.6 MiB 归档峰值 0.3 MiB）
 
 ## 已支持的引擎
 
@@ -175,6 +176,9 @@ src/unigal/
 │   ├── registry.py     # 插件注册中心
 │   ├── orchestrator.py # 解包编排器（识别 / 批量 / 报告）
 │   ├── paths.py        # 路径安全清洗与输出路径分配
+│   ├── reader.py       # mmap 只读映射（避免整包读入内存）
+│   ├── filters.py      # --only / --exclude 匹配规则
+│   ├── keys.py         # 密钥块加载
 │   └── models.py       # 数据模型（ResourceKind / Capability / UnpackResult）
 ├── engines/
 │   ├── yuris/          # YU-RIS 引擎适配器
@@ -238,7 +242,7 @@ pip install -e ".[dev]"
 python -m pytest -q
 ```
 
-测试覆盖（共 125 项）：
+测试覆盖（共 134 项）：
 
 | 文件 | 覆盖内容 |
 |------|----------|
@@ -247,6 +251,7 @@ python -m pytest -q
 | `test_cxdec.py` | MurmurHash64B、xcode VM 指令语义、密钥块加载 |
 | `test_tlg.py` | TLG5/TLG6/TLG0 解码、LZSS、PNG 编码 |
 | `test_paths.py` | 路径穿越防御、非法字符、保留设备名、重名分配 |
+| `test_reader.py` | mmap 映射语义、空文件回退、解包峰值内存上限 |
 | `test_filters.py` | `--only`/`--exclude` 通配符、子串、优先级 |
 | `test_orchestrator.py` | 引擎识别/强制指定、报告、批量容错、内容列举、CLI 端到端 |
 | `test_gui.py` | 窗口状态机、后台线程信号、取消（offscreen 无头运行） |

@@ -8,8 +8,9 @@ from __future__ import annotations
 from pathlib import Path
 
 from unigal.core.engine import EngineAdapter
-from unigal.core.models import ArchiveEntry, ResourceItem, UnpackResult
+from unigal.core.models import ArchiveEntry, Capability, ResourceItem, UnpackResult
 from unigal.core.paths import PathAllocator
+from unigal.core.reader import open_archive
 
 from . import classify as _classify
 from . import ypf as _ypf
@@ -21,6 +22,7 @@ class YuRisAdapter(EngineAdapter):
     engine_id = "yu-ris"
     display_name = "YU-RIS"
     extensions = (".ypf",)
+    capabilities = frozenset({Capability.SELECTIVE_EXTRACTION})
 
     def can_handle(self, path: Path) -> bool:
         """通过文件头 magic 判断是否为 YPF 封包。"""
@@ -34,23 +36,23 @@ class YuRisAdapter(EngineAdapter):
 
     def list_entries(self, archive_path: Path, *, key=None) -> list[ArchiveEntry]:
         """只解析 YPF 索引，列出文件，不解包。"""
-        data = archive_path.read_bytes()
-        entries, _index_end = _ypf.parse_ypf(data)
-        return [
-            ArchiveEntry(
-                name=e.decoded_name.replace("\\", "/"),
-                size=e.comp_len,
-                uncompressed_size=e.orig_len,
-                compressed=bool(e.compressed),
-                metadata={
-                    "filetype": e.filetype,
-                    "extension": e.extension,
-                    "offset": e.offset,
-                    "crc": e.crc,
-                },
-            )
-            for e in entries
-        ]
+        with open_archive(archive_path) as data:
+            entries, _index_end = _ypf.parse_ypf(data)
+            return [
+                ArchiveEntry(
+                    name=e.decoded_name.replace("\\", "/"),
+                    size=e.comp_len,
+                    uncompressed_size=e.orig_len,
+                    compressed=bool(e.compressed),
+                    metadata={
+                        "filetype": e.filetype,
+                        "extension": e.extension,
+                        "offset": e.offset,
+                        "crc": e.crc,
+                    },
+                )
+                for e in entries
+            ]
 
     def unpack(
         self,
@@ -64,9 +66,25 @@ class YuRisAdapter(EngineAdapter):
     ) -> UnpackResult:
         result = UnpackResult(archive_path=archive_path, engine_name=self.display_name)
 
-        data = archive_path.read_bytes()
-        entries, _index_end = _ypf.parse_ypf(data)
+        # mmap 映射而非整包读入内存：GB 级封包也不会撑爆内存
+        with open_archive(archive_path) as data:
+            entries, _index_end = _ypf.parse_ypf(data)
+            self._extract_all(
+                data, entries, output_dir, result, classify, progress, filters
+            )
+        return result
 
+    def _extract_all(
+        self,
+        data,
+        entries,
+        output_dir: Path,
+        result: UnpackResult,
+        classify: bool,
+        progress,
+        filters,
+    ) -> None:
+        """把索引条目逐个落盘（在 mmap 上下文内调用）。"""
         total = len(entries)
         alloc = PathAllocator(output_dir)
         for i, entry in enumerate(entries):
@@ -105,5 +123,3 @@ class YuRisAdapter(EngineAdapter):
 
             if progress:
                 progress(i + 1, total)
-
-        return result

@@ -258,6 +258,26 @@ class TestListEntries:
         )
 
 
+class TestCapabilities:
+    def test_both_engines_declare_selective_extraction(self):
+        from unigal.core.models import Capability
+
+        for adapter in default_registry().all():
+            assert adapter.supports(Capability.SELECTIVE_EXTRACTION), adapter.engine_id
+            assert adapter.supports_encryption() is adapter.supports(
+                Capability.ENCRYPTION
+            )
+
+    def test_only_kirikiri_declares_encryption(self):
+        from unigal.core.models import Capability
+
+        by_id = {a.engine_id: a for a in default_registry().all()}
+        assert by_id["kirikiri"].supports(Capability.ENCRYPTION)
+        assert not by_id["yu-ris"].supports(Capability.ENCRYPTION)
+        # 未声明加密的引擎不应向用户索取密钥
+        assert by_id["yu-ris"].required_key() is False
+
+
 class TestSelectiveExtraction:
     def test_include_only_extracts_matching(self, archive, tmp_path):
         orch = Orchestrator(default_registry())
@@ -348,6 +368,7 @@ class TestCli:
         assert "YU-RIS" in out
         assert "Kirikiri" in out
         assert "encryption" in out
+        assert "selective_extraction" in out
 
     def test_unpack_command(self, archive, tmp_path, capsys):
         out = tmp_path / "cli-out"

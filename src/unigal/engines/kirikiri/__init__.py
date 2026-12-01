@@ -23,6 +23,7 @@ from pathlib import Path
 from unigal.core.engine import EngineAdapter
 from unigal.core.models import ArchiveEntry, Capability, ResourceItem, UnpackResult
 from unigal.core.paths import PathAllocator
+from unigal.core.reader import open_archive
 
 from . import classify as _classify
 from . import cxdec as _cxdec
@@ -35,7 +36,9 @@ class KirikiriAdapter(EngineAdapter):
     engine_id = "kirikiri"
     display_name = "Kirikiri"
     extensions = (".xp3",)
-    capabilities = frozenset({Capability.ENCRYPTION})
+    capabilities = frozenset(
+        {Capability.ENCRYPTION, Capability.SELECTIVE_EXTRACTION}
+    )
 
     def can_handle(self, path: Path) -> bool:
         """通过文件头 magic 判断是否为 XP3 封包。"""
@@ -68,13 +71,15 @@ class KirikiriAdapter(EngineAdapter):
             return _cxdec.Cxdec(list(ecb))
         raise TypeError(f"无法识别的 key 类型: {type(key)}")
 
-    def _load_entries(self, archive_path: Path, key, result: UnpackResult):
-        """解析 XP3 索引，返回 ``(data, cxdec, entries, data_start)``。
+    def _load_entries(self, data, key, result: UnpackResult):
+        """解析 XP3 索引，返回 ``(cxdec, entries, data_start)``。
 
         先按未加密格式解析；失败再尝试 Cxdec 解密。
         解析失败时返回空 ``entries``，原因记入 ``result.warnings``。
+
+        ``data`` 由调用方通过 :func:`~unigal.core.reader.open_archive`
+        提供（mmap），本方法不负责文件生命周期。
         """
-        data = archive_path.read_bytes()
         cx = self._resolve_cxdec(key)
 
         try:
@@ -84,18 +89,19 @@ class KirikiriAdapter(EngineAdapter):
                 result.warnings.append(
                     f"{e}（加密 XP3 需提供密钥块，请通过 key 参数传入）"
                 )
-                return data, cx, [], 0
+                return cx, [], 0
             entries, data_start = self._parse_encrypted(data, cx, result)
             if not entries:
                 result.warnings.append(f"{e}（Cxdec 解密索引失败）")
-                return data, cx, [], 0
+                return cx, [], 0
 
-        return data, cx, entries, data_start
+        return cx, entries, data_start
 
     def list_entries(self, archive_path: Path, *, key=None) -> list[ArchiveEntry]:
         """只解析 XP3 索引，列出文件，不解包。"""
         probe = UnpackResult(archive_path=archive_path, engine_name=self.display_name)
-        _data, _cx, entries, _start = self._load_entries(archive_path, key, probe)
+        with open_archive(archive_path) as data:
+            _cx, entries, _start = self._load_entries(data, key, probe)
         if not entries:
             raise ValueError("；".join(probe.warnings) or "索引解析失败")
 
@@ -122,10 +128,28 @@ class KirikiriAdapter(EngineAdapter):
     ) -> UnpackResult:
         result = UnpackResult(archive_path=archive_path, engine_name=self.display_name)
 
-        data, cx, entries, _data_start = self._load_entries(archive_path, key, result)
-        if not entries:
-            return result
+        # mmap 映射而非整包读入内存：GB 级封包也不会撑爆内存
+        with open_archive(archive_path) as data:
+            cx, entries, _data_start = self._load_entries(data, key, result)
+            if not entries:
+                return result
+            self._extract_all(
+                data, cx, entries, output_dir, result, classify, progress, filters
+            )
+        return result
 
+    def _extract_all(
+        self,
+        data,
+        cx,
+        entries,
+        output_dir: Path,
+        result: UnpackResult,
+        classify: bool,
+        progress,
+        filters,
+    ) -> None:
+        """把索引条目逐个落盘（在 mmap 上下文内调用）。"""
         total = len(entries)
         alloc = PathAllocator(output_dir)
         for i, entry in enumerate(entries):
@@ -183,8 +207,6 @@ class KirikiriAdapter(EngineAdapter):
 
             if progress:
                 progress(i + 1, total)
-
-        return result
 
     @staticmethod
     def _try_decode_tlg(content: bytes, tlg_path, result) -> Path | None:
