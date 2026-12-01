@@ -31,12 +31,13 @@ def enc_int(value: int) -> bytes:
 
 
 def enc_int_array(values: list[int]) -> bytes:
-    """PSB 整数数组：``0x0D`` + count + 宽度标记 + 定宽值。"""
+    """PSB 整数数组：首字节编码 count 宽度，随后 count、宽度标记、定宽值。"""
     if not values:
-        return bytes([0x0D]) + enc_int(0)
+        return bytes([0x0D, 0, 0x0D])
     width = max(1, max(v.bit_length() + 7 for v in values) // 8)
-    out = bytearray([0x0D])
-    out += enc_int(len(values))
+    count_width = max(1, (len(values).bit_length() + 7) // 8)
+    out = bytearray([0x0C + count_width])
+    out += len(values).to_bytes(count_width, "little")
     out.append(0x0C + width)
     for v in values:
         out += v.to_bytes(width, "little")
@@ -124,6 +125,22 @@ class TestPsbInt:
         data = enc_int_array([])
         got, _pos = psb.read_int_array(data, 0)
         assert got == []
+
+    def test_two_byte_count(self):
+        # 超过 255 项时 count 占 2 字节；真实样本里 128 层的大 CG 就是这种
+        values = list(range(300))
+        data = enc_int_array(values)
+        assert data[0] == 0x0E  # count 宽度 2
+        got, pos = psb.read_int_array(data, 0)
+        assert got == values
+        assert pos == len(data)
+
+    def test_one_byte_count(self):
+        values = [1, 2, 3]
+        data = enc_int_array(values)
+        assert data[0] == 0x0D  # count 宽度 1
+        got, _ = psb.read_int_array(data, 0)
+        assert got == values
 
     def test_bad_array_mark(self):
         with pytest.raises(psb.PsbFormatError):

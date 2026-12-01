@@ -32,8 +32,11 @@ PSB 是 M2 的通用序列化容器，柚子社等厂商把图片（TLG）、剧
 
 整数数组::
 
-    [0x0D][count: 整数][width_mark: u8][count 个定宽小端整数]
+    [0x0C+n][count: n 字节小端][width_mark: u8][count 个定宽小端整数]
     width = width_mark - 0x0C
+
+首字节同时表达 count 的宽度：0x0D 表示 count 占 1 字节（≤255 项），
+0x0E 表示占 2 字节。实测 128 层的大 CG 用的就是 0x0E。
 """
 
 from __future__ import annotations
@@ -85,8 +88,8 @@ PSB_FIELDS = (
 #: 头部长度 = 4(magic) + 4(version) + 9*4
 HEADER_SIZE = 44
 
-#: 整数数组的类型标记
-_ARRAY_MARK = 0x0D
+#: 整数数组首字节的基准：``0x0C + n`` 表示 count 占 n 字节
+_ARRAY_BASE = 0x0C
 
 
 class PsbFormatError(ValueError):
@@ -153,24 +156,42 @@ def read_int(data, pos: int) -> tuple[int, int]:
 
 
 def read_int_array(data, pos: int) -> tuple[list[int], int]:
-    """读取一个整数数组，返回 ``(值列表, 下一个位置)``。"""
+    """读取一个整数数组，返回 ``(值列表, 下一个位置)``。
+
+    布局（实测）::
+
+        [0x0C+n] [count: n 字节小端] [width_mark] [count 个定宽小端整数]
+
+    首字节与整数编码同源：``0x0D`` = count 占 1 字节（最多 255 项），
+    ``0x0E`` = count 占 2 字节。真实样本里两种都出现过（128 层的大 CG
+    用的是 ``0x0E``），只按 1 字节读会把计数读错。
+    """
     if pos >= len(data):
         raise PsbFormatError(f"数组越界: 位置 {pos} 已到文件尾")
-    if data[pos] != _ARRAY_MARK:
+
+    mark = data[pos]
+    count_width = mark - _ARRAY_BASE
+    if count_width <= 0 or count_width > 8:
         raise PsbFormatError(
-            f"位置 {pos} 不是整数数组（期望标记 {_ARRAY_MARK:#x}，实际 {data[pos]:#x}）"
+            f"位置 {pos} 不是整数数组（首字节 {mark:#x} 无法解释为计数宽度）"
         )
 
-    count, p = read_int(data, pos + 1)
+    count_end = pos + 1 + count_width
+    if count_end + 1 > len(data):
+        raise PsbFormatError("数组头部越界")
+
+    count = int.from_bytes(data[pos + 1:count_end], "little")
+    width_mark = data[count_end]
+    p = count_end + 1
+
     if count == 0:
         return [], p
 
-    if p >= len(data):
-        raise PsbFormatError("数组宽度字段越界")
-    width = data[p] - 0x0C
-    p += 1
+    width = width_mark - 0x0C
     if width <= 0 or width > 8:
-        raise PsbFormatError(f"数组元素宽度异常: {width}（标记 {data[p-1]:#x}）")
+        raise PsbFormatError(
+            f"数组元素宽度异常: {width}（标记 {width_mark:#x}，count={count}）"
+        )
 
     need = count * width
     if p + need > len(data):
