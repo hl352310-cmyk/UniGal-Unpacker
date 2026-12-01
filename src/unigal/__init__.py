@@ -15,8 +15,8 @@ from .core import (
     UnknownEngineError,
 )
 from .engines import (
-    BurikoAdapter, KirikiriAdapter, PakAdapter, RealLiveAdapter, RenPyAdapter,
-    YuRisAdapter,
+    BurikoAdapter, G00Adapter, KirikiriAdapter, PakAdapter, RealLiveAdapter,
+    RenPyAdapter, YuRisAdapter,
 )
 
 __version__ = "0.3.0"
@@ -27,6 +27,7 @@ __all__ = [
     "EngineAdapter",
     "EngineRegistry",
     "BurikoAdapter",
+    "G00Adapter",
     "KirikiriAdapter",
     "Orchestrator",
     "PakAdapter",
@@ -47,6 +48,7 @@ def default_registry() -> EngineRegistry:
     """创建一个注册了所有内置引擎适配器的注册中心。"""
     registry = EngineRegistry()
     registry.register(BurikoAdapter())
+    registry.register(G00Adapter())
     registry.register(YuRisAdapter())
     registry.register(KirikiriAdapter())
     registry.register(RenPyAdapter())

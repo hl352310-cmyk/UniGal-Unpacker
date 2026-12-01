@@ -4,7 +4,7 @@
 
 一个跨引擎的视觉小说（Galgame）解包编排器。目标是为不同游戏引擎（YU-RIS、Kirikiri、Ren'Py 等）提供**统一的解包入口**，屏蔽底层格式差异，支持资源自动分类和批量流水线处理。
 
-> ⚠️ 项目处于早期开发阶段（Alpha）。已内置 YU-RIS、Kirikiri、Ren'Py、RealLive、KCAP PAK、BURIKO ARC20 六个引擎。
+> ⚠️ 项目处于早期开发阶段（Alpha）。已内置 YU-RIS、Kirikiri、Ren'Py、RealLive、KCAP PAK、BURIKO ARC20、RealLive G00 七个引擎。
 
 ## 特性
 
@@ -31,6 +31,7 @@
 | RealLive / NScripter | `reallive` | `.nsa` | 无 | ✅ 可用（clannad 实测）|
 | KCAP PAK | `pak` | `.pak` | 无（内置 LZSS）| ✅ 可用（白色相簿2 实测，23 包回归）|
 | BURIKO ARC20 | `buriko` | `.arc` | BSE 1.0/1.1（静态）| ✅ 可用（Amairo Chocolate 实测）|
+| RealLive G00 | `g00` | `.g00`、`.g01` | 无（type 0/1/2）| ✅ 可用（SPRB 实测，type3 加密待支持）|
 
 > Kirikiri 加密分两类：经典 Cxdec 可通过 `xp3filter.tjs` 密钥块静态解密；
 > 新版 HXV4（Sanoba Witch / 千恋万花等）需要每个游戏现场生成的

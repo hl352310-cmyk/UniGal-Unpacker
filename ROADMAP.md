@@ -24,6 +24,8 @@
       （PE 资源 → ChaCha8 → bootstrap DLL → DripValue VM → XChaCha20-Poly1305）
 - [ ] LAC0 PAK：本地无样本，待补
 - [ ] GAMi DAT：现有 `.dat` 实为配置/密钥文件，非归档；待确认真正的归档格式
+- [x] G00 type 0/1/2 位图解码（SPRB 8375 文件已覆盖）
+- [ ] G00 type 3：SPRB 汉化组加密变体（388 文件），头部含固定签名，需逆向
 
 ## 1.0.0 — 发布
 
