@@ -343,7 +343,7 @@ class MyEngineAdapter(EngineAdapter):
 
 ```bash
 pip install -e ".[dev]"
-python -m pytest -q
+python -m pytest -q --cov=unigal --cov-report=term-missing
 ```
 
 测试覆盖（共 241 项）：

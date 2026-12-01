@@ -31,13 +31,14 @@ jobs:
           python-version: ${{ matrix.python }}
 
       - name: Install
-        # 不装 [gui] 额外依赖：CI 只需核心逻辑，GUI 用例会自动跳过
         run: |
           python -m pip install --upgrade pip
-          python -m pip install -e ".[dev]"
+          python -m pip install -e ".[dev,gui]"
 
       - name: Run tests
-        run: python -m pytest -q
+        env:
+          QT_QPA_PLATFORM: offscreen
+        run: python -m pytest -q --cov=unigal --cov-report=term-missing
 
   lint:
     name: 语法与导入检查
