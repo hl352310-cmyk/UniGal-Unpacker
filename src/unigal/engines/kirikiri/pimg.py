@@ -21,7 +21,7 @@ from dataclasses import dataclass, field
 from typing import Sequence
 
 from . import psb
-from .tlg import TlgDecodeError, TlgImage, decode_tlg, probe_size, to_png_bytes
+from .tlg import TlgDecodeError, TlgImage, _np, decode_tlg, probe_size, to_png_bytes
 
 
 def _payload_key(payload: bytes) -> bytes:
@@ -680,6 +680,16 @@ def _draw_box(canvas: bytearray, cw: int, ch: int, layer: PimgLayer, thickness: 
                     canvas[i:i + 4] = b"\xff\x00\x00\xff"
 
 
+def _is_opaque(layer: PimgLayer) -> bool:
+    """判断一层是否完全不透明（alpha 全 255）。"""
+    if layer.image is None:
+        return False
+    px = layer.image.pixels
+    if _np is not None:
+        return bool((_np.frombuffer(px, dtype=_np.uint8)[3::4] == 255).all())
+    return all(px[i] == 255 for i in range(3, len(px), 4))
+
+
 def composite_rgba(
     layout: PimgLayout, layers: Sequence[PimgLayer] | None = None
 ) -> tuple[int, int, bytearray]:
@@ -687,10 +697,28 @@ def composite_rgba(
     items = list(layers if layers is not None else layout.layers)
     # 从后往前画：depth 大的先落到底层
     items.sort(key=lambda L: (-L.depth, L.index))
-    canvas = bytearray(layout.width * layout.height * 4)
-    for layer in items:
-        _blend_into(canvas, layout.width, layout.height, layer)
-    return layout.width, layout.height, canvas
+
+    cw, ch = layout.width, layout.height
+    canvas = bytearray(cw * ch * 4)
+
+    # 快路径：最底层若是不透明的满画布图，直接整块拷贝，省掉一次全画布混合
+    rest = items
+    if items:
+        base = items[0]
+        if (
+            base.image is not None
+            and base.left == 0
+            and base.top == 0
+            and base.width >= cw
+            and base.height >= ch
+            and _is_opaque(base)
+        ):
+            canvas[:] = base.image.pixels[: cw * ch * 4]
+            rest = items[1:]
+
+    for layer in rest:
+        _blend_into(canvas, cw, ch, layer)
+    return cw, ch, canvas
 
 
 def composite_png(

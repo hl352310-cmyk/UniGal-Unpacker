@@ -17,6 +17,21 @@ from __future__ import annotations
 
 import struct
 import zlib
+
+try:                                    # 图像合成用 numpy 向量化（可选）
+    import numpy as _np
+except ImportError:                     # pragma: no cover - 取决于环境
+    _np = None
+
+_HAS_NUMBA = False
+_JIT_FN = None                          # 只有真正定义成功时才非 None
+if _np is not None:
+    try:                                # 可选加速：numba 自带 LLVM，无需 C 编译器
+        import numba as _numba
+
+        _HAS_NUMBA = True
+    except ImportError:                 # pragma: no cover - 取决于环境
+        pass
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -51,6 +66,66 @@ class TlgDecodeError(Exception):
 # LZSS 滑动窗口解压（TLG5 与 TLG6 filter_types 共用）
 # ============================================================================
 
+if _HAS_NUMBA:
+
+    @_numba.njit(cache=True, nogil=True)
+    def _lzss_decompress_jit(src, out_len, dic, dic_off):  # pragma: no cover
+        """LZSS 解压的 JIT 版本（与纯 Python 版逐字节等价）。
+
+        4096 字节环形字典在多次调用间保持，所以 ``dic``/``dic_off`` 由调用方传入传出。
+        """
+        out = _np.zeros(out_len, dtype=_np.uint8)
+        oi = 0
+        i = 0
+        n = src.shape[0]
+        flags = 0
+
+        while i < n:
+            flags >>= 1
+            if (flags & 0x100) != 0x100:
+                flags = src[i] | 0xFF00
+                i += 1
+
+            if flags & 1:
+                # 引用：从滑动窗口复制
+                if i + 1 >= n:
+                    break
+                x0 = src[i]
+                x1 = src[i + 1]
+                i += 2
+                pos = x0 | ((x1 & 0x0F) << 8)
+                ln = 3 + ((x1 & 0xF0) >> 4)
+                if ln == 18:
+                    if i >= n:
+                        break
+                    ln += src[i]
+                    i += 1
+                for _ in range(ln):
+                    if oi >= out_len:
+                        break
+                    c = dic[pos]
+                    out[oi] = c
+                    oi += 1
+                    dic[dic_off] = c
+                    dic_off = (dic_off + 1) & 0xFFF
+                    pos = (pos + 1) & 0xFFF
+            else:
+                # 字面量
+                if i >= n:
+                    break
+                c = src[i]
+                i += 1
+                if oi >= out_len:
+                    break
+                out[oi] = c
+                oi += 1
+                dic[dic_off] = c
+                dic_off = (dic_off + 1) & 0xFFF
+
+        return out, oi, dic_off
+
+    _JIT_FN = _lzss_decompress_jit
+
 class LzssDecompressor:
     """LZSS 解压器，滑动窗口 4096 字节。
 
@@ -61,8 +136,27 @@ class LzssDecompressor:
     def __init__(self):
         self.dictionary = bytearray(4096)
         self.offset = 0
+        # JIT 路径用 numpy 数组保存同一份字典状态
+        self._dict_np = _np.zeros(4096, dtype=_np.uint8) if _HAS_NUMBA else None  # noqa: E501
+        self._dict_off = 0
 
     def decompress(self, input_buf: bytes, output_size: int) -> bytearray:
+        if _JIT_FN is not None:
+            out, _produced, new_off = _JIT_FN(
+                _np.frombuffer(input_buf, dtype=_np.uint8),
+                output_size,
+                self._dict_np,
+                self._dict_off,
+            )
+            self._dict_off = new_off
+            # 与纯 Python 版保持一致：返回定长缓冲，未产出的部分为 0
+            self.dictionary = bytearray(self._dict_np.tobytes())
+            self.offset = new_off
+            return bytearray(out.tobytes())
+
+        return self._decompress_py(input_buf, output_size)
+
+    def _decompress_py(self, input_buf: bytes, output_size: int) -> bytearray:
         output = bytearray(output_size)
         output_index = 0
         i = 0
@@ -208,10 +302,9 @@ def _compose_rgba(planes, width: int, height: int, colors: int) -> bytes:
     有 numpy 时走向量化：二维前缀和一次算完（1080p 从 ~1.2s 降到几十毫秒）。
     没有 numpy 就退回纯 Python 实现，两者结果逐字节一致。
     """
-    try:
-        import numpy as np
-    except ImportError:
+    if _np is None:
         return _compose_rgba_py(planes, width, height, colors)
+    np = _np
 
     def plane(idx: int):
         return np.frombuffer(planes[idx], dtype=np.uint8).reshape(height, width).astype(

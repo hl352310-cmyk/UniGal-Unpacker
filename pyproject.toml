@@ -28,6 +28,9 @@ dependencies = []
 [project.optional-dependencies]
 # GUI 依赖，按需安装
 gui = ["PySide6>=6.5"]
+# 加速依赖：numpy 向量化 + numba JIT（自带 LLVM，无需 C 编译器）
+# 不装也能跑，只是慢；装了逐像素结果完全一致
+fast = ["numpy>=1.24", "numba>=0.60"]
 # 开发依赖
 dev = ["pytest>=7", "pytest-cov"]
 

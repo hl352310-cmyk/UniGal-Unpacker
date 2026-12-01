@@ -802,3 +802,89 @@ class TestProbing:
 
         layout = decode_layers(REAL_LAYERED.read_bytes())
         assert all(L.image is not None for L in layout.layers)
+
+
+class TestJitFallback:
+    """加速路径必须与纯 Python 路径逐像素一致。"""
+
+    def test_lzss_jit_matches_python(self):
+        from unigal.engines.kirikiri import tlg
+
+        if not tlg._HAS_NUMBA:
+            pytest.skip("numba 未安装，只覆盖回退路径")
+        if not REAL_LAYERED.exists():
+            pytest.skip("缺少分层样本")
+
+        data = REAL_LAYERED.read_bytes()
+        index = psb.parse_psb(data)
+        payload = bytes(data[index.chunks[0].offset:index.chunks[0].end])
+
+        old = tlg._JIT_FN
+        try:
+            tlg._JIT_FN = tlg._lzss_decompress_jit
+            fast = tlg.decode_tlg(payload)
+            tlg._JIT_FN = None
+            slow = tlg.decode_tlg(payload)
+        finally:
+            tlg._JIT_FN = old
+
+        assert (fast.width, fast.height) == (slow.width, slow.height)
+        assert fast.pixels == slow.pixels
+
+    def test_fallback_path_works_without_jit(self, monkeypatch):
+        from unigal.engines.kirikiri import tlg
+
+        if not REAL_LAYERED.exists():
+            pytest.skip("缺少分层样本")
+
+        data = REAL_LAYERED.read_bytes()
+        index = psb.parse_psb(data)
+        payload = bytes(data[index.chunks[0].offset:index.chunks[0].end])
+
+        expected = tlg.decode_tlg(payload)
+        monkeypatch.setattr(tlg, "_JIT_FN", None)
+        got = tlg.decode_tlg(payload)
+        assert got.pixels == expected.pixels
+
+
+class TestJitFallback:
+    """加速路径必须与纯 Python 路径逐像素一致。"""
+
+    def test_lzss_jit_matches_python(self):
+        from unigal.engines.kirikiri import tlg
+
+        if not tlg._HAS_NUMBA:
+            pytest.skip("numba 未安装，只覆盖回退路径")
+        if not REAL_LAYERED.exists():
+            pytest.skip("缺少分层样本")
+
+        data = REAL_LAYERED.read_bytes()
+        index = psb.parse_psb(data)
+        payload = bytes(data[index.chunks[0].offset:index.chunks[0].end])
+
+        old = tlg._JIT_FN
+        try:
+            tlg._JIT_FN = tlg._lzss_decompress_jit
+            fast = tlg.decode_tlg(payload)
+            tlg._JIT_FN = None
+            slow = tlg.decode_tlg(payload)
+        finally:
+            tlg._JIT_FN = old
+
+        assert (fast.width, fast.height) == (slow.width, slow.height)
+        assert fast.pixels == slow.pixels
+
+    def test_fallback_path_works_without_jit(self, monkeypatch):
+        from unigal.engines.kirikiri import tlg
+
+        if not REAL_LAYERED.exists():
+            pytest.skip("缺少分层样本")
+
+        data = REAL_LAYERED.read_bytes()
+        index = psb.parse_psb(data)
+        payload = bytes(data[index.chunks[0].offset:index.chunks[0].end])
+
+        expected = tlg.decode_tlg(payload)
+        monkeypatch.setattr(tlg, "_JIT_FN", None)
+        got = tlg.decode_tlg(payload)
+        assert got.pixels == expected.pixels
