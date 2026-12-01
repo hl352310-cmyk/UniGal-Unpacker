@@ -4,6 +4,26 @@
 
 （暂无）
 
+## [0.3.0] - 2026-12-01
+
+### 新增
+- BURIKO ARC20 引擎（`buriko`）：索引解析 + DSC FORMAT 1.00 Huffman 解压 +
+  BSE 1.0/1.1 外层解密；Amairo Chocolate 20 个 `.arc` 实测
+- `BurikoAdapter` 顶层导出（向后兼容新增）
+
+### 修复
+- Kirikiri：支持 XP3v2 / KiriKiriZ 的 0x80 兼容包装（真索引在其后 u64）。
+  Sanoba Witch / 千恋万花 34 个封包此前被误判为「需密钥」，实际索引是明文 zlib
+- KCAP PAK：接受压缩头 `packed_hdr == length` 与 `length - 8` 两种约定，
+  修复白色相簿2 中 6/23 个包被跳过的问题
+
+### 验证
+- Erewhon YPF：6 个真 YPF 共 4020 文件，0 失败；`ed*.ypf` / `op_chs.ypf`
+  实为 MPEG-PS 视频流，正确拒绝
+- PAK 专项回归清单（23 包 SHA256 + 索引元数据）+ 回放测试
+- GAL_2 样本库 24 个 KRKR XP3 批量解析验证
+- 共 331 项测试通过
+
 ## [0.2.0] - 2026-12-01
 
 第五个引擎、CI 全面修复。遵循 API 冻结承诺：仅新增导出，无破坏性变更。

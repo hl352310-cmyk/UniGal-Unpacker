@@ -15,7 +15,7 @@ from unigal import (
     ArchiveEntry, ResourceItem, ResourceKind, UnpackResult,
     Capability, UnpackerError, UnknownEngineError,
     KirikiriAdapter, YuRisAdapter, RenPyAdapter, RealLiveAdapter,
-    PakAdapter, __version__,
+    PakAdapter, BurikoAdapter, __version__,
 )
 ```
 

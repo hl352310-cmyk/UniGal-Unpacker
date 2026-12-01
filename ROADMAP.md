@@ -10,11 +10,20 @@
 
 ## 0.2.0 — 加密与新引擎
 
-- [ ] 运行时 key dump 通道（索引 hash 需从游戏进程获取）
-- [ ] 加密 XP3 端到端验证
 - [x] 至少再接入一个常见引擎 → RealLive 已完成（见 0.1.x）
 - [x] 下一个候选引擎 → KCAP PAK（白色相簿2）：65 个 pak 样本，LZSS 解压 + numba 加速
-- [ ] 再下一个候选引擎（需真实样本再决定）
+- [x] 再下一个候选引擎 → BURIKO ARC20（Amairo Chocolate）：索引 + DSC Huffman + BSE 解密
+
+## 0.3.0 — 格式变体与回归
+
+- [x] XP3v2 / KiriKiriZ 兼容包装：34 个封包被误判为加密，实为明文 zlib 索引
+- [x] KCAP 压缩头两种约定（`packed_hdr == length` / `length - 8`），修复 6/23 包
+- [x] Erewhon YPF 验证：6 个真 YPF 4020 文件 0 失败；伪装 `.ypf` 的 MPEG-PS 正确拒绝
+- [x] PAK 专项回归清单（23 包，只存校验值）+ 回放测试
+- [ ] HXV4 文件内容解密：需从游戏 EXE 现场生成 `drip_program.json`
+      （PE 资源 → ChaCha8 → bootstrap DLL → DripValue VM → XChaCha20-Poly1305）
+- [ ] LAC0 PAK：本地无样本，待补
+- [ ] GAMi DAT：现有 `.dat` 实为配置/密钥文件，非归档；待确认真正的归档格式
 
 ## 1.0.0 — 发布
 

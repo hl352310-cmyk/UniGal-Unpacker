@@ -4,7 +4,7 @@
 
 一个跨引擎的视觉小说（Galgame）解包编排器。目标是为不同游戏引擎（YU-RIS、Kirikiri、Ren'Py 等）提供**统一的解包入口**，屏蔽底层格式差异，支持资源自动分类和批量流水线处理。
 
-> ⚠️ 项目处于早期开发阶段（Alpha）。已内置 YU-RIS、Kirikiri、Ren'Py、RealLive、KCAP PAK 五个引擎。
+> ⚠️ 项目处于早期开发阶段（Alpha）。已内置 YU-RIS、Kirikiri、Ren'Py、RealLive、KCAP PAK、BURIKO ARC20 六个引擎。
 
 ## 特性
 
@@ -29,11 +29,13 @@
 | Kirikiri / KrKrZ | `kirikiri` | `.xp3`、`.pimg` | Cxdec（需密钥块）| 🚧 未加密可用；`.pimg` 自动转 PNG |
 | Ren'Py | `renpy` | `.rpa` | 无（RPA-2.0/3.0/3.2）| ✅ 可用 |
 | RealLive / NScripter | `reallive` | `.nsa` | 无 | ✅ 可用（clannad 实测）|
-| KCAP PAK | `pak` | `.pak` | 无（内置 LZSS）| ✅ 可用（白色相簿2 实测）|
+| KCAP PAK | `pak` | `.pak` | 无（内置 LZSS）| ✅ 可用（白色相簿2 实测，23 包回归）|
+| BURIKO ARC20 | `buriko` | `.arc` | BSE 1.0/1.1（静态）| ✅ 可用（Amairo Chocolate 实测）|
 
-> 部分加密游戏（如千恋万花）的索引 hash 需要运行时从游戏进程获取，
-> 纯静态解密无法完整覆盖。框架已预留 `key` 通道：本地 `xp3filter.tjs`
-> 里的密钥块可直接用 `--key-file` 加载；运行时 dump 的密钥块同样适用。
+> Kirikiri 加密分两类：经典 Cxdec 可通过 `xp3filter.tjs` 密钥块静态解密；
+> 新版 HXV4（Sanoba Witch / 千恋万花等）需要每个游戏现场生成的
+> `drip_program.json`，目前仅解锁索引（XP3v2 包装），文件内容解密待接入。
+> 框架已预留 `key` 通道，运行时 dump 的密钥块同样适用。
 
 ## 图像格式支持
 
