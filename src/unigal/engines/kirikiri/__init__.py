@@ -22,7 +22,7 @@ from pathlib import Path
 
 from unigal.core.engine import EngineAdapter
 from unigal.core.models import ArchiveEntry, Capability, ResourceItem, UnpackResult
-from unigal.core.paths import PathAllocator
+from unigal.core.paths import PathAllocator, sanitize_segment
 from unigal.core.reader import open_archive
 
 from . import classify as _classify
@@ -274,11 +274,8 @@ class KirikiriAdapter(EngineAdapter):
 
         for i, im in enumerate(images):
             label = im.name or str(im.index)
-            out_name = (
-                f"{stem}_{label}.png" if multi else f"{stem}.png"
-            )
-            if im.kind == "jpeg":
-                out_name = out_name[:-4] + ".jpg"
+            ext = _pimg.kind_to_ext(im.kind)
+            out_name = f"{stem}_{label}{ext}" if multi else f"{stem}{ext}"
 
             if filters is not None and not filters.keep(out_name):
                 result.skipped += 1
@@ -418,40 +415,33 @@ class KirikiriAdapter(EngineAdapter):
                     from .murmurhash import file_name_hash
                     h = file_name_hash(entry.name)
                     content = cx.decode(h, 0, content)
-            except (zlib.error, IndexError, ValueError) as e:
-                result.warnings.append(f"提取失败 {entry.name}: {e}")
+            except Exception as e:            # 单条目失败不影响整包
+                result.warnings.append(f"提取失败 {entry.name}: {type(e).__name__}: {e}")
+                result.failed += 1
                 continue
 
+            # 按内容纠正扩展名（例：缘之空的 .tlg 其实是 WebP）；
+            # 只写纠正后的那一份，避免同内容存两遍
+            ext = rel_name.rsplit(".", 1)[-1].lower() if "." in rel_name else ""
+            real_ext = sniff_image_ext(content)
+            final_name = rel_name
+            if real_ext is not None and real_ext.lstrip(".") != ext:
+                final_name = (
+                    rel_name.rsplit(".", 1)[0] + real_ext
+                    if "." in rel_name
+                    else rel_name + real_ext
+                )
+
             # 落盘路径经过安全清洗，保证不会逃逸出 output_dir
-            out_path = alloc.allocate(rel_name)
+            out_path = alloc.allocate(final_name)
             out_path.parent.mkdir(parents=True, exist_ok=True)
             out_path.write_bytes(content)
-
-            ext = rel_name.rsplit(".", 1)[-1].lower() if "." in rel_name else ""
 
             metadata = {
                 "segments": len(entry.segments),
                 "extension": ext,
             }
-
-            # 扩展名与内容不符时按内容纠正（例：缘之空的 .tlg 其实是 WebP）
-            real_ext = sniff_image_ext(content)
-            if real_ext is not None and real_ext.lstrip(".") != ext:
-                corrected = rel_name.rsplit(".", 1)[0] + real_ext if "." in rel_name else rel_name + real_ext
-                out_path = alloc.allocate(corrected)
-                out_path.parent.mkdir(parents=True, exist_ok=True)
-                out_path.write_bytes(content)
-                metadata["declared_ext"] = ext
-                metadata["corrected_ext"] = real_ext
-                ext = real_ext.lstrip(".")
-
-            # 扩展名与内容不符时按内容纠正（例：缘之空的 .tlg 其实是 WebP）
-            real_ext = sniff_image_ext(content)
-            if real_ext is not None and real_ext.lstrip(".") != ext:
-                corrected = rel_name.rsplit(".", 1)[0] + real_ext if "." in rel_name else rel_name + real_ext
-                out_path = alloc.allocate(corrected)
-                out_path.parent.mkdir(parents=True, exist_ok=True)
-                out_path.write_bytes(content)
+            if final_name != rel_name:
                 metadata["declared_ext"] = ext
                 metadata["corrected_ext"] = real_ext
                 ext = real_ext.lstrip(".")
@@ -508,17 +498,20 @@ class KirikiriAdapter(EngineAdapter):
 
         multi = len(images) > 1
         written: list[Path] = []
+        # 注意不能用 pimg_path.stem：归档内路径可能带子目录（如 backlog_@cursor/lay.png），
+        # stem 会包含 "/"，拼出来的名字再交给 with_name 会抛 ValueError。
+        base = pimg_path.name.rsplit(".", 1)[0]
         for im in images:
             if not im.ok:
                 result.warnings.append(
                     f"pimg 块 {im.name or im.index} 解码失败 {pimg_path.name}: {im.error}"
                 )
                 continue
-            ext = ".jpg" if im.kind == "jpeg" else ".png"
-            label = im.name or str(im.index)
-            name = (
-                f"{pimg_path.stem}_{label}{ext}" if multi else f"{pimg_path.stem}{ext}"
-            )
+            ext = _pimg.kind_to_ext(im.kind)
+            # 块名可能带斜杠（实测有 "@cursor/lay"），必须替换分隔符再清洗
+            raw_label = str(im.name or im.index).replace("/", "_").replace("\\", "_")
+            label = sanitize_segment(raw_label) or str(im.index)
+            name = f"{base}_{label}{ext}" if multi else f"{base}{ext}"
             out = pimg_path.with_name(name)
             out.write_bytes(im.png)
             written.append(out)

@@ -223,10 +223,12 @@ def read_header(data) -> PsbHeader:
     if not is_psb(data):
         raise PsbFormatError(f"不是 PSB 容器: magic={bytes(data[:4])!r}")
 
-    version = struct.unpack_from("<I", data, 4)[0]
+    raw_version = struct.unpack_from("<I", data, 4)[0]
+    # 高 16 位是标志位（实测 ATRI 的 pimg 是 0x00010003），版本号看低 16 位
+    version = raw_version & 0xFFFF
     if version not in SUPPORTED_VERSIONS:
         raise PsbFormatError(
-            f"不支持的 PSB 版本 {version}（已支持 {SUPPORTED_VERSIONS}）"
+            f"不支持的 PSB 版本 {raw_version:#x}（已支持 {SUPPORTED_VERSIONS}）"
         )
 
     fields = {}

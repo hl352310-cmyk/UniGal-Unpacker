@@ -46,6 +46,7 @@ __all__ = [
     "decode_pimg",
     "decode_pimg_all",
     "render_sets",
+    "kind_to_ext",
     "sniff_magic",
 ]
 
@@ -56,7 +57,13 @@ _MAGICS = (
     (b"TLG6.0\x00raw\x1a", "tlg6"),
     (b"\x89PNG\r\n\x1a\n", "png"),
     (b"\xff\xd8\xff", "jpeg"),
+    (b"GIF87a", "gif"),
+    (b"GIF89a", "gif"),
+    (b"BM", "bmp"),
 )
+
+#: 非 TLG 的「成品图」载荷：直接原样输出，只需给对扩展名
+_PASSTHROUGH = {"png": ".png", "jpeg": ".jpg", "gif": ".gif", "bmp": ".bmp", "webp": ".webp"}
 
 
 @dataclass
@@ -87,11 +94,24 @@ class PimgImage:
 
 
 def sniff_magic(payload: bytes) -> str:
-    """识别载荷格式。"""
+    """识别载荷格式。
+
+    实测差异很大：柚子社是 TLG，ATRI 的 pimg 块里直接装 WebP，
+    所以「非 TLG 就是未知」这种判断会误伤大量图片。
+    """
     for magic, kind in _MAGICS:
         if payload.startswith(magic):
             return kind
+    if payload[:4] == b"RIFF" and payload[8:12] == b"WEBP":
+        return "webp"
     return "unknown"
+
+
+def kind_to_ext(kind: str) -> str:
+    """载荷类型 -> 输出扩展名。"""
+    if kind in _PASSTHROUGH:
+        return _PASSTHROUGH[kind]
+    return ".png"          # TLG 会解码成 PNG
 
 
 def decode_pimg(data) -> list[PimgImage]:
@@ -132,8 +152,8 @@ def decode_pimg(data) -> list[PimgImage]:
             payload_size=len(payload),
         )
 
-        if kind in ("png", "jpeg"):
-            # 已经是成品图，直接原样带走（扩展名由调用方决定）
+        if kind in _PASSTHROUGH:
+            # 已经是成品图，直接原样带走（扩展名由调用方按 kind 决定）
             img.png = payload
             img.extra["passthrough"] = True
         elif kind in ("tlg0", "tlg5", "tlg6"):
@@ -502,7 +522,7 @@ def decode_pimg_all(data) -> tuple[list["PimgImage"], "PimgLayout | None"]:
         img = PimgImage(
             index=chunk.index, name=chunk.name, kind=kind, payload_size=len(payload)
         )
-        if kind in ("png", "jpeg"):
+        if kind in _PASSTHROUGH:
             img.png = payload
             img.extra["passthrough"] = True
         elif kind in ("tlg0", "tlg5", "tlg6"):
