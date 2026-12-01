@@ -84,8 +84,9 @@ unigal unpack data.xp3 --report
 # 机器可读输出（便于脚本串联）
 unigal unpack data.xp3 --json
 
-# 只识别引擎，不解包
+# 只识别引擎，不解包（目录会递归，默认深度 2）
 unigal detect game/
+unigal detect game/ --depth 4              # 封包埋得更深时
 unigal detect game/data.ypf --json
 
 # 只列出归档内文件，不解包（先摸清包结构）
@@ -250,7 +251,7 @@ pip install -e ".[dev]"
 python -m pytest -q
 ```
 
-测试覆盖（共 168 项）：
+测试覆盖（共 172 项）：
 
 | 文件 | 覆盖内容 |
 |------|----------|

@@ -403,6 +403,46 @@ class TestCli:
         out = capsys.readouterr().out
         assert "识别 1 个" in out
 
+    def test_detect_recurses_into_subdirs(self, tmp_path, capsys):
+        sub = tmp_path / "game" / "pac"
+        sub.mkdir(parents=True)
+        (sub / "data.xp3").write_bytes(build_xp3([("a.ks", b"1")]))
+
+        assert main(["detect", str(tmp_path)]) == 0
+        out = capsys.readouterr().out
+        assert "Kirikiri" in out
+        assert "识别 1 个" in out
+
+    def test_detect_depth_limit(self, tmp_path, capsys):
+        deep = tmp_path / "a" / "b" / "c" / "d"
+        deep.mkdir(parents=True)
+        (deep / "data.xp3").write_bytes(build_xp3([("a.ks", b"1")]))
+
+        assert main(["detect", str(tmp_path), "--depth", "1"]) == 0
+        assert "识别 0 个" in capsys.readouterr().out
+
+        assert main(["detect", str(tmp_path), "--depth", "5"]) == 0
+        assert "识别 1 个" in capsys.readouterr().out
+
+    def test_detect_flags_misleading_extension(self, tmp_path, capsys):
+        # 后缀是 .xp3 但内容是 MPEG/可执行文件之类的假货
+        fake = tmp_path / "oops.xp3"
+        fake.write_bytes(b"\x00\x00\x01\xba" + b"\x00" * 32)
+
+        assert main(["detect", str(tmp_path)]) == 0
+        out = capsys.readouterr().out
+        assert "后缀像 Kirikiri" in out
+        assert "文件头不符" in out
+
+    def test_detect_json_includes_hint(self, tmp_path, capsys):
+        fake = tmp_path / "oops.ypf"
+        fake.write_bytes(b"MZ" + b"\x00" * 32)
+
+        assert main(["detect", str(tmp_path), "--json"]) == 0
+        rows = json.loads(capsys.readouterr().out)
+        assert rows[0]["engine"] is None
+        assert "YU-RIS" in rows[0]["mismatch_hint"]
+
     def test_detect_json(self, archive, capsys):
         assert main(["detect", str(archive), "--json"]) == 0
         rows = json.loads(capsys.readouterr().out)

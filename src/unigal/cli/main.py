@@ -101,6 +101,16 @@ def build_parser() -> argparse.ArgumentParser:
     p_detect = sub.add_parser("detect", help="只识别归档所属引擎，不解包")
     p_detect.add_argument("path", nargs="+", help="归档文件或目录")
     p_detect.add_argument(
+        "--depth", type=int, default=2, help="递归目录时的最大深度（默认 2）"
+    )
+    p_detect.add_argument(
+        "--limit-scan",
+        type=int,
+        default=20000,
+        dest="limit_scan",
+        help="递归扫描的文件数上限（默认 20000，防止误扫大目录）",
+    )
+    p_detect.add_argument(
         "--json", action="store_true", help="以 JSON 输出结果"
     )
 
@@ -279,18 +289,30 @@ def cmd_detect(args: argparse.Namespace) -> int:
     for raw in args.path:
         p = Path(raw)
         if p.is_dir():
-            targets.extend(sorted(f for f in p.iterdir() if f.is_file()))
+            targets.extend(_walk_files(p, depth=args.depth, limit=args.limit_scan))
         else:
             targets.append(p)
+
+    # 扩展名 -> 适配器，用于指出「后缀像但 magic 不符」的误导性文件
+    by_ext: dict[str, object] = {}
+    for adapter in registry.all():
+        for ext in adapter.extensions:
+            by_ext[ext] = adapter
 
     rows = []
     for p in targets:
         adapter = registry.detect(p)
+        hint = None
+        if adapter is None:
+            guess = by_ext.get(p.suffix.lower())
+            if guess is not None:
+                hint = f"后缀像 {guess.display_name}，但文件头不符"
         rows.append(
             {
                 "path": str(p),
                 "engine": adapter.display_name if adapter else None,
                 "engine_id": adapter.engine_id if adapter else None,
+                "mismatch_hint": hint,
             }
         )
 
@@ -300,14 +322,40 @@ def cmd_detect(args: argparse.Namespace) -> int:
 
     recognized = 0
     for row in rows:
+        name = Path(row["path"]).name
         if row["engine"]:
             recognized += 1
-            print(f"  [OK] {Path(row['path']).name}  ->  {row['engine']}")
+            print(f"  [OK] {name}  ->  {row['engine']}")
+        elif row["mismatch_hint"]:
+            print(f"  [??] {name}  ->  {row['mismatch_hint']}")
         else:
-            print(f"  [--] {Path(row['path']).name}  ->  未识别")
+            print(f"  [--] {name}  ->  未识别")
 
     print(f"\n共 {len(rows)} 个文件，识别 {recognized} 个")
     return 0
+
+
+def _walk_files(root: Path, *, depth: int, limit: int) -> list[Path]:
+    """递归收集目录下的文件，受深度与数量上限约束。
+
+    视觉小说的封包往往放在 ``game/``、``pac/`` 这类子目录里，
+    只看第一层会漏掉绝大多数文件。
+    """
+    out: list[Path] = []
+    root = root.resolve()
+    for p in root.rglob("*"):
+        try:
+            rel = p.relative_to(root)
+        except ValueError:  # pragma: no cover - 理论上不会发生
+            continue
+        if len(rel.parts) - 1 > depth:
+            continue
+        if not p.is_file():
+            continue
+        out.append(p)
+        if len(out) >= limit:
+            break
+    return sorted(out)
 
 
 def main(argv: list[str] | None = None) -> int:
