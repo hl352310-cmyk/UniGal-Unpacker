@@ -126,6 +126,8 @@ class KirikiriAdapter(EngineAdapter):
             return None
         if isinstance(key, (str, Path)) and str(key).lower().endswith(".json"):
             return None  # 交给 HXV4 路径
+        if isinstance(key, (str, Path)) and str(key).lower().endswith(".tjs"):
+            return None  # 交给 SenrenCxCrypt 路径
         if isinstance(key, _cxdec.Cxdec):
             return key
         if isinstance(key, (list, tuple)):
@@ -146,14 +148,28 @@ class KirikiriAdapter(EngineAdapter):
             return key
         if isinstance(key, (str, Path)):
             p = Path(key)
-            if p.is_file():
+            if p.is_file() and p.suffix.lower() == ".json":
                 return _hc.DripProgram.load(p)
         return None
 
+    def _resolve_cxdec_tjs(self, key):
+        """从 key 参数解析出 SenrenCxCrypt 的 TJS 解密器。"""
+        from . import cxdec_tjs as _cj
+        if isinstance(key, _cj.CxdecTjs):
+            return key
+        if isinstance(key, (str, Path)):
+            p = Path(key)
+            if p.is_file() and p.suffix.lower() == ".tjs":
+                from unigal.core.keys import load_tjs_key_file
+                ecb = load_tjs_key_file(p)
+                return _cj.CxdecTjs(ecb)
+        return None
+
     def _load_entries(self, data, key, result: UnpackResult):
-        """解析 XP3 索引，返回 ``(cxdec, drip_program, entries, data_start)``。"""
+        """解析 XP3 索引，返回 ``(cxdec, program, entries, start, tjs)``。"""
         cx = self._resolve_cxdec(key)
         program = self._resolve_drip_program(key)
+        tjs = self._resolve_cxdec_tjs(key)
 
         try:
             entries, data_start = _xp3.parse_xp3(data)
@@ -162,11 +178,11 @@ class KirikiriAdapter(EngineAdapter):
                 result.warnings.append(
                     f"{e}（加密 XP3 需提供密钥块，请通过 key 参数传入）"
                 )
-                return cx, program, [], 0
+                return cx, program, [], 0, tjs
             entries, data_start = self._parse_encrypted(data, cx, result)
             if not entries:
                 result.warnings.append(f"{e}（Cxdec 解密索引失败）")
-                return cx, program, [], 0
+                return cx, program, [], 0, tjs
 
         # HXV4 与 Cxdec 是两套机制：检测到 Hxv4 chunk 时明确提示，
         # 避免误用 xp3filter.tjs 密钥块（那对 HXV4 无效）。
@@ -182,7 +198,7 @@ class KirikiriAdapter(EngineAdapter):
                     result.warnings.append("HXV4 描述符缺失，跳过内容解密")
                     program = None
 
-        return cx, program, entries, data_start
+        return cx, program, entries, data_start, tjs
 
     def list_entries(self, archive_path: Path, *, key=None) -> list[ArchiveEntry]:
         """列出内容：``.xp3`` 列归档条目，``.pimg`` 列图像块。"""
@@ -191,7 +207,7 @@ class KirikiriAdapter(EngineAdapter):
 
         probe = UnpackResult(archive_path=archive_path, engine_name=self.display_name)
         with open_archive(archive_path) as data:
-            _cx, _prog, entries, _start = self._load_entries(data, key, probe)
+            _cx, _prog, entries, _start, _tjs = self._load_entries(data, key, probe)
         if not entries:
             raise ValueError("；".join(probe.warnings) or "索引解析失败")
 
@@ -259,12 +275,13 @@ class KirikiriAdapter(EngineAdapter):
 
         # mmap 映射而非整包读入内存：GB 级封包也不会撑爆内存
         with open_archive(archive_path) as data:
-            cx, program, entries, _data_start = self._load_entries(data, key, result)
+            cx, program, entries, _data_start, tjs = self._load_entries(data, key, result)
             if not entries:
                 return result
             self._extract_all(
                 data, cx, entries, output_dir, result, classify, progress, filters,
                 hxv4_program=program,
+                cxdec_tjs=tjs,
             )
         return result
 
@@ -425,12 +442,24 @@ class KirikiriAdapter(EngineAdapter):
         filters,
         *,
         hxv4_program=None,
+        cxdec_tjs=None,
     ) -> None:
         """把索引条目逐个落盘（在 mmap 上下文内调用）。"""
         from . import hxv4_crypto as _hc
+        from . import senren_names as _sn
 
         total = len(entries)
         alloc = PathAllocator(output_dir)
+
+        # SenrenCxCrypt：从 sen: chunk 恢复 hash -> 原始文件名
+        senren_names: dict[int, str] = {}
+        if cxdec_tjs is not None:
+            desc = _sn.find_names_descriptor(data)
+            if desc is not None:
+                try:
+                    senren_names = _sn.recover_names(data, desc)
+                except Exception as exc:
+                    result.warnings.append(f"Senren 文件名表恢复失败: {exc}")
 
         # HXV4：从 drip_program.json 为每个条目派生 filter state
         filter_states: dict[int, object] = {}
@@ -448,6 +477,9 @@ class KirikiriAdapter(EngineAdapter):
 
         for i, entry in enumerate(entries):
             rel_name = entry.name.replace("\\", "/")
+            # SenrenCxCrypt：条目的 adler32 就是文件名表的 hash key
+            if senren_names and entry.adler32 in senren_names:
+                rel_name = senren_names[entry.adler32].replace("\\", "/")
             if not rel_name:
                 rel_name = f"unnamed_{i}"
 
@@ -478,6 +510,21 @@ class KirikiriAdapter(EngineAdapter):
                             buf = bytearray(chunk)
                             filter_states[i].apply(buf, off)
                             parts.append(bytes(buf))
+                        content = b"".join(parts)
+                elif cxdec_tjs is not None:
+                    # SenrenCxCrypt：按段在逻辑 offset 上应用 TJS filter
+                    raw = _xp3.extract_entry(data, entry)
+                    if entry.adler32 and zlib.adler32(raw) & 0xFFFFFFFF == entry.adler32:
+                        content = raw  # 明文（如 warning 文本）
+                    else:
+                        parts: list[bytes] = []
+                        logical = 0
+                        for seg in entry.segments:
+                            buf = bytes(data[seg.offset:seg.offset + seg.comp_size])
+                            if seg.compressed:
+                                buf = zlib.decompress(buf)
+                            parts.append(cxdec_tjs.decrypt(entry.adler32, logical, buf))
+                            logical += len(buf)
                         content = b"".join(parts)
                 else:
                     content = _xp3.extract_entry(data, entry)

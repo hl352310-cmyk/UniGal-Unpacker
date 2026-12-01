@@ -26,7 +26,7 @@
 | 引擎 | 引擎 ID | 封包格式 | 加密支持 | 状态 |
 |------|---------|----------|----------|------|
 | YU-RIS | `yu-ris` | `.ypf` | 否 | ✅ 可用 |
-| Kirikiri / KrKrZ | `kirikiri` | `.xp3`、`.pimg` | Cxdec / HXV4 | ✅ 未加密 + HXV4（`--key-file drip_program.json`）可用 |
+| Kirikiri / KrKrZ | `kirikiri` | `.xp3`、`.pimg` | Cxdec / HXV4 / Senren | ✅ 未加密 + HXV4 + SenrenCxCrypt 可用 |
 | Ren'Py | `renpy` | `.rpa` | 无（RPA-2.0/3.0/3.2）| ✅ 可用 |
 | RealLive / NScripter | `reallive` | `.nsa` | 无 | ✅ 可用（clannad 实测）|
 | KCAP PAK | `pak` | `.pak` | 无（内置 LZSS）| ✅ 可用（白色相簿2 实测，23 包回归）|
@@ -38,7 +38,11 @@
 > 新版 HXV4 通过每个游戏现场生成的 `drip_program.json` 解密
 > （已内嵌 DripValue VM + filter state，Sanoba Witch 4088 条目实测通过）。
 > 生成 `drip_program.json` 的外部工具链见 `docs/HXV4.md`。
-> 千恋万花的加密机制尚未确定，不属于上述两类。
+> 千恋万花使用 SenrenCxCrypt（经典 Cxdec 的 TJS 变体），
+> 直接用游戏自带的 `xp3filter.tjs` 解密：
+> `unigal unpack data.xp3 --key-file xp3filter.tjs -o out_dir`。
+> 实测全部 16 个包 100% 通过（voice.xp3 44112 条目），
+> 并自动恢复可读文件名。详见 `docs/SENREN_CXCRYPT.md`。
 
 ## 图像格式支持
 

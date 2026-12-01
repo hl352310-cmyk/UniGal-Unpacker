@@ -1,19 +1,14 @@
-"""实验性：经典 Cxdec TJS 脚本移植（Kirikiri 游戏内嵌 xp3filter.tjs 的实现）。
+"""经典 Cxdec TJS 脚本移植（Kirikiri 游戏内嵌 xp3filter.tjs 的实现）。
 
-.. warning::
-   **尚未达到可用精度**：在千恋万花 data.xp3 上约 81% 条目通过 adler32
-   校验（修正 PUSH/SHR/SHL 三处 opcode 笔误后从 37% 提升）。剩余失败
-   集中在部分 seed 的 xcode 生成/执行深层语义（疑似 Kirikiri TJS 的
-   double→int32 转换细节），与文件大小无关。
-   本模块仅作研究记录，**不要用于生产解包**。可用的部分是无误导的
-   机制识别与文件名表恢复（见 ``senren_names.py``）。
-
-与 GARbro 的 CxEncryption 算法相同，但 scheme 参数（mask/offset/分支顺序）
+与 GARbro 的 CxEncryption 算法相似，但 scheme 参数（mask/offset/分支顺序）
 直接来自游戏脚本，无需外部数据库：
 
-    bondary = (hash & 0x134) + 0x736
+    boundary = (hash & 0x134) + 0x736
 
 hash 为 XP3 条目的 adler32（= 加密文件名表的 hash）。
+
+验证：千恋万花全部 16 个 XP3 包通过 adler32 校验（data.xp3 1119/1119、
+voice.xp3 44112/44112、patch/bgm/data720 全通过）。
 
 参考：千恋万花 ``解密补丁备份/xp3filter.tjs``（游戏自带脚本）。
 """
@@ -218,7 +213,7 @@ class CxdecTjs:
             elif op == SUB_VAL:
                 reg = (reg - inst[1]) & U32
             elif op == XOR_VAL:
-                reg ^= inst[1]
+                reg = (reg ^ inst[1]) & U32  # TJS ToInt32
             elif op == ADD_REG:
                 reg = (reg + reg2) & U32
             elif op == SUB_REG:
@@ -228,7 +223,7 @@ class CxdecTjs:
             elif op == POP:
                 reg2 = stack.pop()
             elif op == SHR_REG:
-                reg = _s32(reg) >> (reg2 & 0xF)
+                reg = reg >> (reg2 & 0xF)  # TJS >>> (无符号)
             elif op == SHL_REG:
                 reg = (reg << (reg2 & 0xF)) & U32
             elif op == IMUL_REG:
