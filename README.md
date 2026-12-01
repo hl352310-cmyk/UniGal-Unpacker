@@ -13,7 +13,7 @@
 - 🏷️ **资源自动分类**：事件 CG / 背景 / 立绘 / 系统 UI / 音频 / 剧本
 - 🖥️ **多入口**：Python 库 / CLI / PySide6 图形界面
 - 📦 **无外部运行时依赖**：核心仅用 Python 标准库
-- 🖼️ **TLG 图像解码**：解包 `.tlg` 时自动转为 PNG（TLG5 已逐像素验证，TLG6 已实现）
+- 🖼️ **图像解码**：`.tlg`（TLG0/5/6）与 `.pimg`（PSB 容器）解包时自动转 PNG，多层 CG 按层拆分
 - 🛡️ **路径安全**：归档内的 `..`、绝对路径、非法字符统一清洗，绝不写出输出目录
 - 📄 **JSON 报告**：`--report` 一键导出解包结果清单，便于后续流水线处理
 - 👀 **不解包预览**：`unigal list` 直接列出包内文件与目录结构
@@ -25,7 +25,7 @@
 | 引擎 | 引擎 ID | 封包格式 | 加密支持 | 状态 |
 |------|---------|----------|----------|------|
 | YU-RIS | `yu-ris` | `.ypf` | 否 | ✅ 可用 |
-| Kirikiri / KrKrZ | `kirikiri` | `.xp3` | Cxdec（需密钥块）| 🚧 未加密可用，Cxdec 框架已就绪 |
+| Kirikiri / KrKrZ | `kirikiri` | `.xp3`、`.pimg` | Cxdec（需密钥块）| 🚧 未加密可用；`.pimg` 自动转 PNG |
 | Ren'Py | `renpy` | `.rpa` | 无（RPA-2.0/3.0/3.2）| ✅ 可用 |
 
 > 部分加密游戏（如千恋万花）的索引 hash 需要运行时从游戏进程获取，
@@ -38,8 +38,23 @@
 | TLG5 | Kirikiri 快速无损压缩 | ✅ 可用（已逐像素验证）|
 | TLG6 | Kirikiri 高压缩率 | 🚧 已实现，待真实样本验证 |
 | TLG0 | SDS 封装（内含 TLG5/TLG6）| ✅ 可用 |
+| Pimg (PSB v3) | M2 容器，柚子社图片格式 | ✅ 可用（含多层拆分）|
 
-> TLG 图像在解包时自动转为 PNG（`*.tlg` → `*.png`），无需外部工具。
+> TLG / Pimg 在解包时自动转为 PNG，无需外部工具。
+
+### Pimg / PSB
+
+`.pimg` 是 PSB（M2 的通用序列化容器）里装图片的约定。解包时：
+
+- 单块容器 → `<名字>.png`
+- 多块容器（分层 CG）→ `<名字>_<块名>.png`，如 `ev113_mm_Ac.png` / `ev113_mm_Aa.png`
+
+真实样本（千恋万花 `ev113_mm.pimg`）解出 6 层：`Ac`/`Bc` 是 1920×1080 底图，
+`Aa`/`Ba`、`Ab`/`Bb` 是差分层。
+
+**当前解析程度**：容器骨架（头部偏移表、名字/字符串池、块偏移与长度表、块数据）。
+完整的递归值树（对象/数组/内联资源）尚未实现——解包图片不需要它，
+但将来做图层合成、提取元数据时需要补上。
 
 ## 安装
 
@@ -195,6 +210,8 @@ src/unigal/
 │   │   ├── cxdec.py    #   Cxdec 解密（xcode VM）
 │   │   ├── murmurhash.py # 文件名 hash
 │   │   ├── tlg.py      #   TLG5/TLG6/TLG0 解码 + 内建 PNG 编码
+│   │   ├── psb.py      #   PSB v3 容器骨架（头部/块表）
+│   │   ├── pimg.py     #   pimg -> 逐块 PNG
 │   │   └── classify.py #   资源分类
 │   └── renpy/          # Ren'Py 引擎适配器
 │       ├── rpa.py      #   RPA 头部/索引解析（pickle 白名单）
@@ -251,7 +268,7 @@ pip install -e ".[dev]"
 python -m pytest -q
 ```
 
-测试覆盖（共 172 项）：
+测试覆盖（共 208 项）：
 
 | 文件 | 覆盖内容 |
 |------|----------|
@@ -263,6 +280,7 @@ python -m pytest -q
 | `test_reader.py` | mmap 映射语义、空文件回退、解包峰值内存上限 |
 | `test_filters.py` | `--only`/`--exclude` 通配符、子串、优先级 |
 | `test_orchestrator.py` | 引擎识别/强制指定、报告、批量容错、内容列举、CLI 端到端 |
+| `test_psb.py` | PSB 整数编码、块表、pimg 解码、真实样本端到端 |
 | `test_renpy.py` | RPA-2.0/3.0/3.2 头部与索引、XOR 还原、pickle 安全、分类 |
 | `test_gui.py` | 窗口状态机、后台线程信号、取消（offscreen 无头运行） |
 

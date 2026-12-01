@@ -1,0 +1,340 @@
+"""PSB v3 容器解析与 pimg 解码测试。
+
+合成样本由本文件的 ``build_psb`` 构造，格式细节与真实文件一致：
+头部 44 字节 + 名字表 + 字符串池 + 块偏移表 + 块长度表 + 块数据。
+真实样本（千恋万花 pimg）存在时额外跑一组端到端校验。
+"""
+
+from __future__ import annotations
+
+import os
+import struct
+from pathlib import Path
+
+import pytest
+
+from unigal import default_registry
+from unigal.core.orchestrator import Orchestrator
+from unigal.engines.kirikiri import pimg as pimg_mod
+from unigal.engines.kirikiri import psb
+
+
+# --------------------------------------------------------------------------
+# 构造 PSB v3
+# --------------------------------------------------------------------------
+def enc_int(value: int) -> bytes:
+    """PSB 整数：小值单字节，否则 ``0x0C+宽度`` + 定宽小端。"""
+    if value < 0x0C:
+        return bytes([value])
+    width = max(1, (value.bit_length() + 7) // 8)
+    return bytes([0x0C + width]) + value.to_bytes(width, "little")
+
+
+def enc_int_array(values: list[int]) -> bytes:
+    """PSB 整数数组：``0x0D`` + count + 宽度标记 + 定宽值。"""
+    if not values:
+        return bytes([0x0D]) + enc_int(0)
+    width = max(1, max(v.bit_length() + 7 for v in values) // 8)
+    out = bytearray([0x0D])
+    out += enc_int(len(values))
+    out.append(0x0C + width)
+    for v in values:
+        out += v.to_bytes(width, "little")
+    return bytes(out)
+
+
+def build_psb(chunks: list[tuple[str, bytes]]) -> bytes:
+    """按真实布局拼一个 PSB v3。"""
+    names = [n for n, _ in chunks]
+    payloads = [p for _, p in chunks]
+
+    strings = b""
+    name_offsets: list[int] = []
+    for n in names:
+        name_offsets.append(len(strings))
+        strings += n.encode("utf-8") + b"\x00"
+
+    names_tbl = enc_int_array(name_offsets)
+
+    relatives: list[int] = []
+    acc = 0
+    for p in payloads:
+        relatives.append(acc)
+        acc += len(p)
+    lengths = [len(p) for p in payloads]
+
+    offsets_tbl = enc_int_array(relatives)
+    lengths_tbl = enc_int_array(lengths)
+
+    names_off = 44
+    strings_off = names_off + len(names_tbl)
+    offsets_off = strings_off + len(strings)
+    lengths_off = offsets_off + len(offsets_tbl)
+    data_off = lengths_off + len(lengths_tbl)
+
+    header = bytearray(44)
+    header[0:4] = psb.MAGIC
+    struct.pack_into("<I", header, 4, 3)
+    struct.pack_into("<I", header, 8, 44)
+    struct.pack_into("<I", header, 12, 44)
+    struct.pack_into("<I", header, 16, names_off)
+    struct.pack_into("<I", header, 20, strings_off)
+    struct.pack_into("<I", header, 24, offsets_off)
+    struct.pack_into("<I", header, 28, lengths_off)
+    struct.pack_into("<I", header, 32, data_off)
+    struct.pack_into("<I", header, 36, data_off)  # 值树入口（未解析）
+    struct.pack_into("<I", header, 40, 0)
+
+    return (
+        bytes(header)
+        + names_tbl
+        + strings
+        + offsets_tbl
+        + lengths_tbl
+        + b"".join(payloads)
+    )
+
+
+PNG_MAGIC = b"\x89PNG\r\n\x1a\n"
+
+
+class TestPsbInt:
+    @pytest.mark.parametrize("value", [0, 1, 5, 11])
+    def test_small_single_byte(self, value):
+        data = enc_int(value)
+        assert len(data) == 1
+        got, pos = psb.read_int(data, 0)
+        assert (got, pos) == (value, 1)
+
+    @pytest.mark.parametrize("value", [12, 255, 256, 65535, 70000, 2**32 - 1])
+    def test_variable_width_roundtrip(self, value):
+        data = enc_int(value)
+        got, pos = psb.read_int(data, 0)
+        assert got == value
+        assert pos == len(data)
+
+    def test_array_roundtrip(self):
+        values = [0, 1, 300, 70000]
+        data = enc_int_array(values)
+        got, pos = psb.read_int_array(data, 0)
+        assert got == values
+        assert pos == len(data)
+
+    def test_empty_array(self):
+        data = enc_int_array([])
+        got, _pos = psb.read_int_array(data, 0)
+        assert got == []
+
+    def test_bad_array_mark(self):
+        with pytest.raises(psb.PsbFormatError):
+            psb.read_int_array(b"\x01\x02\x03", 0)
+
+    def test_truncated_int(self):
+        # 声明 4 字节但只剩 1 字节
+        with pytest.raises(psb.PsbFormatError):
+            psb.read_int(b"\x10\x01", 0)
+
+
+class TestPsbParse:
+    def test_single_chunk(self):
+        data = build_psb([("AA", b"hello")])
+        index = psb.parse_psb(data)
+
+        assert index.header.version == 3
+        assert len(index.chunks) == 1
+        chunk = index.chunks[0]
+        assert chunk.name == "AA"
+        assert chunk.length == 5
+        assert data[chunk.offset:chunk.end] == b"hello"
+
+    def test_multi_chunk_offsets_are_cumulative(self):
+        payloads = [("Aa", b"x" * 10), ("Ab", b"y" * 20), ("Ac", b"z" * 30)]
+        data = build_psb(payloads)
+        index = psb.parse_psb(data)
+
+        assert [c.name for c in index.chunks] == ["Aa", "Ab", "Ac"]
+        assert [c.relative_offset for c in index.chunks] == [0, 10, 30]
+        for chunk, (_, payload) in zip(index.chunks, payloads):
+            assert data[chunk.offset:chunk.end] == payload
+
+    def test_names_pool(self):
+        data = build_psb([("Bc", b"1"), ("Bb", b"22")])
+        index = psb.parse_psb(data)
+        assert index.names == ("Bc", "Bb")
+
+    def test_chunk_data_ends_at_eof(self):
+        data = build_psb([("A", b"12345"), ("B", b"6789")])
+        index = psb.parse_psb(data)
+        assert index.chunks[-1].end == len(data)
+
+    def test_not_psb(self):
+        assert not psb.is_psb(b"XP3\r\n \n\x1a")
+        with pytest.raises(psb.PsbFormatError):
+            psb.parse_psb(b"NOTPSB" * 10)
+
+    def test_unsupported_version(self):
+        data = bytearray(build_psb([("A", b"x")]))
+        struct.pack_into("<I", data, 4, 4)
+        with pytest.raises(psb.PsbFormatError, match="版本"):
+            psb.parse_psb(bytes(data))
+
+    def test_truncated_header(self):
+        with pytest.raises(psb.PsbFormatError):
+            psb.parse_psb(b"PSB\x00" + b"\x00" * 10)
+
+    def test_chunk_out_of_bounds(self):
+        data = bytearray(build_psb([("A", b"x" * 100)]))
+        # 把长度表改成 99999：长度表紧跟偏移表之后，直接改块数据前的计数不易定位，
+        # 这里改为截断文件，让「块越界」被触发
+        with pytest.raises(psb.PsbFormatError):
+            psb.parse_psb(bytes(data[:-50]))
+
+
+class TestPimgDecode:
+    def test_png_passthrough(self):
+        payload = PNG_MAGIC + b"fake-png-body"
+        data = build_psb([("AA", payload)])
+        images = pimg_mod.decode_pimg(data)
+
+        assert len(images) == 1
+        img = images[0]
+        assert img.kind == "png"
+        assert img.png == payload
+        assert img.extra["passthrough"] is True
+
+    def test_unknown_payload_recorded(self):
+        data = build_psb([("AA", b"????unknown")])
+        images = pimg_mod.decode_pimg(data)
+        assert images[0].kind == "unknown"
+        assert images[0].png is None
+        assert images[0].error
+
+    def test_mixed_chunks(self):
+        data = build_psb(
+            [("AA", PNG_MAGIC + b"1"), ("AB", b"garbage"), ("AC", PNG_MAGIC + b"3")]
+        )
+        images = pimg_mod.decode_pimg(data)
+        assert [im.ok for im in images] == [True, False, True]
+
+    def test_sniff_magic(self):
+        assert pimg_mod.sniff_magic(b"TLG0.0\x00sds\x1a....") == "tlg0"
+        assert pimg_mod.sniff_magic(b"TLG5.0\x00raw\x1a....") == "tlg5"
+        assert pimg_mod.sniff_magic(PNG_MAGIC + b"x") == "png"
+        assert pimg_mod.sniff_magic(b"\xff\xd8\xff\xe0") == "jpeg"
+        assert pimg_mod.sniff_magic(b"\x00\x00") == "unknown"
+
+
+class TestPimgAsEngineInput:
+    """pimg 能作为独立输入交给 Kirikiri 适配器。"""
+
+    def test_can_handle(self, tmp_path):
+        p = tmp_path / "ev001.pimg"
+        p.write_bytes(build_psb([("AA", PNG_MAGIC + b"x")]))
+        adapter = default_registry().get("kirikiri")
+        assert adapter.can_handle(p)
+
+        fake = tmp_path / "fake.pimg"
+        fake.write_bytes(b"not a psb at all")
+        assert not adapter.can_handle(fake)
+
+    def test_detect_and_unpack(self, tmp_path):
+        p = tmp_path / "ev001.pimg"
+        p.write_bytes(build_psb([("AA", PNG_MAGIC + b"payload")]))
+
+        orch = Orchestrator(default_registry())
+        out = tmp_path / "out"
+        result = orch.unpack(p, out)
+
+        assert result.engine_name == "Kirikiri"
+        assert result.total == 1
+        assert (out / "ev001.png").read_bytes() == PNG_MAGIC + b"payload"
+
+    def test_multi_chunk_names(self, tmp_path):
+        p = tmp_path / "layered.pimg"
+        p.write_bytes(
+            build_psb(
+                [
+                    ("Ac", PNG_MAGIC + b"base"),
+                    ("Aa", PNG_MAGIC + b"diff1"),
+                    ("Ab", PNG_MAGIC + b"diff2"),
+                ]
+            )
+        )
+        orch = Orchestrator(default_registry())
+        out = tmp_path / "out"
+        result = orch.unpack(p, out)
+
+        assert result.total == 3
+        assert (out / "layered_Ac.png").read_bytes() == PNG_MAGIC + b"base"
+        assert (out / "layered_Aa.png").read_bytes() == PNG_MAGIC + b"diff1"
+        assert (out / "layered_Ab.png").read_bytes() == PNG_MAGIC + b"diff2"
+
+    def test_list_chunks(self, tmp_path):
+        p = tmp_path / "x.pimg"
+        p.write_bytes(build_psb([("Aa", b"1" * 10), ("Ab", b"2" * 20)]))
+
+        orch = Orchestrator(default_registry())
+        entries = orch.list_entries(p)
+        assert [e.name for e in entries] == ["x_Aa.png", "x_Ab.png"]
+        assert [e.uncompressed_size for e in entries] == [10, 20]
+
+    def test_classifies_as_event_cg(self, tmp_path):
+        from unigal.core.models import ResourceKind
+
+        p = tmp_path / "ev204_a.pimg"
+        p.write_bytes(build_psb([("AA", PNG_MAGIC + b"x")]))
+        result = Orchestrator(default_registry()).unpack(p, tmp_path / "out")
+        assert result.items[0].kind is ResourceKind.EVENT_CG
+
+    def test_broken_psb_warns(self, tmp_path):
+        p = tmp_path / "bad.pimg"
+        p.write_bytes(psb.MAGIC + b"\x03\x00\x00\x00" + b"\x00" * 32)
+
+        orch = Orchestrator(default_registry())
+        result = orch.unpack(p, tmp_path / "out")
+        assert result.total == 0
+        assert result.warnings
+
+
+# --------------------------------------------------------------------------
+# 真实样本（千恋万花 pimg）；样本不在时跳过
+# --------------------------------------------------------------------------
+REAL_SAMPLE = Path(
+    os.environ.get(
+        "UNIGAL_SAMPLE_PIMG",
+        r"D:\UniGal-samples\pimg\ev204_a.pimg",
+    )
+)
+
+
+@pytest.mark.skipif(not REAL_SAMPLE.exists(), reason="缺少真实 pimg 样本")
+class TestRealSample:
+    def test_header(self):
+        data = REAL_SAMPLE.read_bytes()
+        index = psb.parse_psb(data)
+        assert index.header.version == 3
+        assert index.chunks
+
+    def test_chunks_cover_data_area_exactly(self):
+        data = REAL_SAMPLE.read_bytes()
+        index = psb.parse_psb(data)
+        base = index.header.field("chunk_data")
+        assert sum(c.length for c in index.chunks) == len(data) - base
+        assert index.chunks[-1].end == len(data)
+
+    def test_decode_to_png(self):
+        data = REAL_SAMPLE.read_bytes()
+        images = pimg_mod.decode_pimg(data)
+        assert images and all(im.ok for im in images)
+        for im in images:
+            assert im.kind in ("tlg0", "tlg5", "tlg6")
+            assert im.png.startswith(PNG_MAGIC)
+            assert im.width and im.height
+
+    def test_unpack_end_to_end(self, tmp_path):
+        orch = Orchestrator(default_registry())
+        result = orch.unpack(REAL_SAMPLE, tmp_path / "out")
+        assert result.total == 1
+        png = Path(result.items[0].path)
+        assert png.suffix == ".png"
+        assert png.read_bytes()[:8] == PNG_MAGIC

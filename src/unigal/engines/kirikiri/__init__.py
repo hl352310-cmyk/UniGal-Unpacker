@@ -27,6 +27,8 @@ from unigal.core.reader import open_archive
 
 from . import classify as _classify
 from . import cxdec as _cxdec
+from . import pimg as _pimg
+from . import psb as _psb
 from . import xp3 as _xp3
 
 
@@ -35,20 +37,24 @@ class KirikiriAdapter(EngineAdapter):
 
     engine_id = "kirikiri"
     display_name = "Kirikiri"
-    extensions = (".xp3",)
+    #: .xp3 是封包；.pimg 是 PSB 图片容器（解包时自动转 PNG）
+    extensions = (".xp3", ".pimg")
     capabilities = frozenset(
         {Capability.ENCRYPTION, Capability.SELECTIVE_EXTRACTION}
     )
 
     def can_handle(self, path: Path) -> bool:
-        """通过文件头 magic 判断是否为 XP3 封包。"""
-        if path.suffix.lower() != ".xp3":
-            return False
+        """按文件头 magic 判断：XP3 封包或 PSB 图片容器。"""
+        suffix = path.suffix.lower()
         try:
             with open(path, "rb") as f:
-                return f.read(len(_xp3.MAGIC)) == _xp3.MAGIC
+                if suffix == ".xp3":
+                    return f.read(len(_xp3.MAGIC)) == _xp3.MAGIC
+                if suffix == ".pimg":
+                    return f.read(len(_psb.MAGIC)) == _psb.MAGIC
         except OSError:
             return False
+        return False
 
     def _resolve_cxdec(self, key) -> _cxdec.Cxdec | None:
         """从 key 参数解析出 Cxdec 实例。
@@ -98,7 +104,10 @@ class KirikiriAdapter(EngineAdapter):
         return cx, entries, data_start
 
     def list_entries(self, archive_path: Path, *, key=None) -> list[ArchiveEntry]:
-        """只解析 XP3 索引，列出文件，不解包。"""
+        """列出内容：``.xp3`` 列归档条目，``.pimg`` 列图像块。"""
+        if archive_path.suffix.lower() == ".pimg":
+            return self._list_pimg_entries(archive_path)
+
         probe = UnpackResult(archive_path=archive_path, engine_name=self.display_name)
         with open_archive(archive_path) as data:
             _cx, entries, _start = self._load_entries(data, key, probe)
@@ -116,6 +125,36 @@ class KirikiriAdapter(EngineAdapter):
             for e in entries
         ]
 
+    def _list_pimg_entries(self, archive_path: Path) -> list[ArchiveEntry]:
+        """把 pimg 的资源块当作条目列出（名称为解码后将产生的 PNG 名）。"""
+        with open_archive(archive_path) as data:
+            try:
+                index = _psb.parse_psb(data)
+            except _psb.PsbFormatError as e:
+                raise ValueError(str(e)) from e
+
+        stem = archive_path.stem
+        multi = len(index.chunks) > 1
+        out: list[ArchiveEntry] = []
+        for chunk in index.chunks:
+            label = chunk.name or str(chunk.index)
+            name = f"{stem}_{label}.png" if multi else f"{stem}.png"
+            out.append(
+                ArchiveEntry(
+                    name=name,
+                    size=chunk.length,
+                    uncompressed_size=chunk.length,
+                    compressed=True,
+                    metadata={
+                        "container": "psb",
+                        "chunk": chunk.index,
+                        "chunk_name": chunk.name,
+                        "offset": chunk.offset,
+                    },
+                )
+            )
+        return out
+
     def unpack(
         self,
         archive_path: Path,
@@ -128,6 +167,12 @@ class KirikiriAdapter(EngineAdapter):
     ) -> UnpackResult:
         result = UnpackResult(archive_path=archive_path, engine_name=self.display_name)
 
+        # .pimg 不是归档，而是 PSB 图片容器：直接解成 PNG
+        if archive_path.suffix.lower() == ".pimg":
+            return self._unpack_pimg(
+                archive_path, output_dir, result, classify, progress, filters
+            )
+
         # mmap 映射而非整包读入内存：GB 级封包也不会撑爆内存
         with open_archive(archive_path) as data:
             cx, entries, _data_start = self._load_entries(data, key, result)
@@ -136,6 +181,84 @@ class KirikiriAdapter(EngineAdapter):
             self._extract_all(
                 data, cx, entries, output_dir, result, classify, progress, filters
             )
+        return result
+
+    def _unpack_pimg(
+        self,
+        archive_path: Path,
+        output_dir: Path,
+        result: UnpackResult,
+        classify: bool,
+        progress,
+        filters,
+    ) -> UnpackResult:
+        """把单个 ``.pimg`` 解成 PNG。
+
+        多块容器（分层 CG）会输出 ``<stem>_<块名>.png``，
+        单块则直接 ``<stem>.png``。
+        """
+        with open_archive(archive_path) as data:
+            try:
+                images = _pimg.decode_pimg(data)
+            except _psb.PsbFormatError as e:
+                result.warnings.append(f"PSB 解析失败: {e}")
+                return result
+
+        if not images:
+            result.warnings.append("pimg 内没有资源块")
+            return result
+
+        total = len(images)
+        multi = total > 1
+        stem = archive_path.stem
+        alloc = PathAllocator(output_dir)
+
+        for i, im in enumerate(images):
+            label = im.name or str(im.index)
+            out_name = (
+                f"{stem}_{label}.png" if multi else f"{stem}.png"
+            )
+            if im.kind == "jpeg":
+                out_name = out_name[:-4] + ".jpg"
+
+            if filters is not None and not filters.keep(out_name):
+                result.skipped += 1
+                if progress:
+                    progress(i + 1, total)
+                continue
+
+            if not im.ok:
+                result.warnings.append(f"块 {label} 解码失败: {im.error}")
+                if progress:
+                    progress(i + 1, total)
+                continue
+
+            out_path = alloc.allocate(out_name)
+            out_path.parent.mkdir(parents=True, exist_ok=True)
+            out_path.write_bytes(im.png)
+
+            item = ResourceItem(
+                original_name=out_name,
+                path=out_path,
+                size=im.payload_size,
+                uncompressed_size=len(im.png),
+                compressed=im.kind.startswith("tlg"),
+                metadata={
+                    "container": "psb",
+                    "chunk": im.index,
+                    "chunk_name": im.name,
+                    "format": im.kind,
+                    "width": im.width,
+                    "height": im.height,
+                },
+            )
+            if classify:
+                item.kind = _classify.classify(out_name)
+            result.items.append(item)
+
+            if progress:
+                progress(i + 1, total)
+
         return result
 
     def _extract_all(
@@ -191,6 +314,11 @@ class KirikiriAdapter(EngineAdapter):
                 decoded_png = self._try_decode_tlg(content, out_path, result)
                 if decoded_png is not None:
                     metadata["decoded_png"] = str(decoded_png)
+            elif ext == "pimg":
+                # PSB 容器：拆块解码，多块时输出 <名>_<块名>.png
+                decoded = self._try_decode_pimg(content, out_path, result)
+                if decoded:
+                    metadata["decoded_png"] = [str(p) for p in decoded]
 
             item = ResourceItem(
                 original_name=rel_name,
@@ -221,6 +349,33 @@ class KirikiriAdapter(EngineAdapter):
         except Exception as e:
             result.warnings.append(f"TLG 解码失败 {tlg_path.name}: {e}")
             return None
+
+    @staticmethod
+    def _try_decode_pimg(content: bytes, pimg_path, result) -> list[Path]:
+        """把 PSB 容器拆块解码成 PNG，返回写出的路径列表（不抛异常）。"""
+        try:
+            images = _pimg.decode_pimg(content)
+        except (_psb.PsbFormatError, ValueError) as e:
+            result.warnings.append(f"PSB 解析失败 {pimg_path.name}: {e}")
+            return []
+
+        multi = len(images) > 1
+        written: list[Path] = []
+        for im in images:
+            if not im.ok:
+                result.warnings.append(
+                    f"pimg 块 {im.name or im.index} 解码失败 {pimg_path.name}: {im.error}"
+                )
+                continue
+            ext = ".jpg" if im.kind == "jpeg" else ".png"
+            label = im.name or str(im.index)
+            name = (
+                f"{pimg_path.stem}_{label}{ext}" if multi else f"{pimg_path.stem}{ext}"
+            )
+            out = pimg_path.with_name(name)
+            out.write_bytes(im.png)
+            written.append(out)
+        return written
 
     def _parse_encrypted(self, data, cx, result) -> tuple[list, int]:
         """尝试用 Cxdec 解密索引。
