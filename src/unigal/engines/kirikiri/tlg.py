@@ -140,6 +140,20 @@ class LzssDecompressor:
         self._dict_np = _np.zeros(4096, dtype=_np.uint8) if _HAS_NUMBA else None  # noqa: E501
         self._dict_off = 0
 
+    def set_dictionary(self, data: bytes, offset: int = 0) -> None:
+        """设置滑动窗口初始内容与写指针。
+
+        TLG6 的 filter_types 段用一份非零字典初始化；JIT 与纯 Python
+        路径必须同步，否则两条路径解出的 filter_types 会不一致。
+        """
+        if len(data) != 4096:
+            raise ValueError("dictionary must be 4096 bytes")
+        self.dictionary[:] = data
+        self.offset = offset
+        if self._dict_np is not None:
+            self._dict_np[:] = _np.frombuffer(data, dtype=_np.uint8)
+            self._dict_off = offset
+
     def decompress(self, input_buf: bytes, output_size: int) -> bytearray:
         if _JIT_FN is not None:
             out, _produced, new_off = _JIT_FN(
@@ -366,18 +380,29 @@ def _build_golomb_bit_length_table():
 GOLOMB_BIT_LENGTH_TABLE = _build_golomb_bit_length_table()
 
 
+def _read_u32(buf, index):
+    """按小端读 4 字节；bit_pool 已在尾部保留 4 字节哨兵。"""
+    return int.from_bytes(buf[index:index + 4], "little")
+
+
 def _decode_golomb(pixel_buf, start_index, pixel_count, bit_pool):
-    """Golomb 解码。"""
-    bit_pool_index = 0
+    """Golomb 解码，逐行对齐 arc_unpacker 的 decode_golomb_values。
+
+    注意 ``bit_pool`` 必须已经在有效数据后补了至少 4 个零字节：参考实现
+    用 ``reinterpret_cast<u32*>()`` 读位，越界读到的字节不参与解码，但
+    不能触发访问违规；Python 端切片若不补齐会在位池尾部读到错误的值。
+    """
+    limit = pixel_count * 4
     pixel_buf_index = start_index
+    bit_pool_index = 0
     n = TVP_TLG6_GOLOMB_N_COUNT - 1
     a = 0
     bit_pos = 1
     zero = (bit_pool[0] & 1) == 0
 
-    while pixel_buf_index < pixel_count * 4:
-        # 前导零
-        t = int.from_bytes(bit_pool[bit_pool_index:bit_pool_index + 4], "little") >> bit_pos
+    while pixel_buf_index < limit:
+        # 读游程长度
+        t = _read_u32(bit_pool, bit_pool_index) >> bit_pos
         b = LEADING_ZERO_TABLE[t & (LEADING_ZERO_TABLE_SIZE - 1)]
         bit_count = b
         while not b:
@@ -385,7 +410,7 @@ def _decode_golomb(pixel_buf, start_index, pixel_count, bit_pool):
             bit_pos += LEADING_ZERO_TABLE_BITS
             bit_pool_index += bit_pos >> 3
             bit_pos &= 7
-            t = int.from_bytes(bit_pool[bit_pool_index:bit_pool_index + 4], "little") >> bit_pos
+            t = _read_u32(bit_pool, bit_pool_index) >> bit_pos
             b = LEADING_ZERO_TABLE[t & (LEADING_ZERO_TABLE_SIZE - 1)]
             bit_count += b
         bit_pos += b
@@ -394,7 +419,7 @@ def _decode_golomb(pixel_buf, start_index, pixel_count, bit_pool):
 
         bit_count -= 1
         count = 1 << bit_count
-        t = int.from_bytes(bit_pool[bit_pool_index:bit_pool_index + 4], "little")
+        t = _read_u32(bit_pool, bit_pool_index)
         count += (t >> bit_pos) & (count - 1)
         bit_pos += bit_count
         bit_pool_index += bit_pos >> 3
@@ -405,12 +430,11 @@ def _decode_golomb(pixel_buf, start_index, pixel_count, bit_pool):
                 pixel_buf[pixel_buf_index] = 0
                 pixel_buf_index += 4
                 count -= 1
-                if count <= 0:
+                if count <= 0 or pixel_buf_index >= limit:
                     break
         else:
             while True:
-                bit_count = 0
-                t = int.from_bytes(bit_pool[bit_pool_index:bit_pool_index + 4], "little") >> bit_pos
+                t = _read_u32(bit_pool, bit_pool_index) >> bit_pos
                 if t:
                     b = LEADING_ZERO_TABLE[t & (LEADING_ZERO_TABLE_SIZE - 1)]
                     bit_count = b
@@ -419,7 +443,7 @@ def _decode_golomb(pixel_buf, start_index, pixel_count, bit_pool):
                         bit_pos += LEADING_ZERO_TABLE_BITS
                         bit_pool_index += bit_pos >> 3
                         bit_pos &= 7
-                        t = int.from_bytes(bit_pool[bit_pool_index:bit_pool_index + 4], "little") >> bit_pos
+                        t = _read_u32(bit_pool, bit_pool_index) >> bit_pos
                         b = LEADING_ZERO_TABLE[t & (LEADING_ZERO_TABLE_SIZE - 1)]
                         bit_count += b
                     bit_count -= 1
@@ -427,16 +451,22 @@ def _decode_golomb(pixel_buf, start_index, pixel_count, bit_pool):
                     bit_pool_index += 5
                     bit_count = bit_pool[bit_pool_index - 1]
                     bit_pos = 0
+                    t = _read_u32(bit_pool, bit_pool_index)
+                    b = 0
 
-                t = int.from_bytes(bit_pool[bit_pool_index:bit_pool_index + 4], "little")
+                if a >= len(GOLOMB_BIT_LENGTH_TABLE):
+                    a = 0
+                if n >= TVP_TLG6_GOLOMB_N_COUNT:
+                    n = 0
                 k = GOLOMB_BIT_LENGTH_TABLE[a][n]
-                v = (bit_count << k) + ((t >> 0) & ((1 << k) - 1))
+                # t 已按 bit_pos 右移，b 是前导零个数，载荷从 t 的第 b 位开始。
+                v = (bit_count << k) + ((t >> b) & ((1 << k) - 1))
                 sign = (v & 1) - 1
                 v >>= 1
                 a += v
                 pixel_buf[pixel_buf_index] = ((v ^ sign) + sign + 1) & 0xFF
                 pixel_buf_index += 4
-                bit_pos += k
+                bit_pos += b + k
                 bit_pool_index += bit_pos >> 3
                 bit_pos &= 7
                 n -= 1
@@ -444,7 +474,7 @@ def _decode_golomb(pixel_buf, start_index, pixel_count, bit_pool):
                     a >>= 1
                     n = TVP_TLG6_GOLOMB_N_COUNT - 1
                 count -= 1
-                if count <= 0:
+                if count <= 0 or pixel_buf_index >= limit:
                     break
         zero = not zero
 
@@ -486,7 +516,11 @@ def _decode_line(
     filter_types, skip_block_bytes, input_buf, initialp, odd_skip,
     direction, channel_count,
 ):
-    """解码一行像素（参考 TVPTLG6DecodeLine）。"""
+    """解码一行像素（逐行对齐 arc_unpacker 的 decode_line）。
+
+    内部缓冲按 BGRA 字节序保存（低位字节 = B），与 Golomb 通道
+    c=0/1/2/3 对应的 B/G/R/A 一致；写出最终 RGBA 时再交换 R/B。
+    """
     p = 0
     up = 0
     prev_line_index = 0
@@ -496,8 +530,8 @@ def _decode_line(
     if start_block:
         prev_line_index += start_block * W_BLOCK_SIZE
         cur_line_index += start_block * W_BLOCK_SIZE
-        up = prev_line[prev_line_index - 1]
-        p = cur_line[cur_line_index - 1]
+        up = _read_u32(prev_line, prev_line_index - 4)
+        p = _read_u32(cur_line, cur_line_index - 4)
     else:
         p = up = initialp
 
@@ -514,19 +548,20 @@ def _decode_line(
         if i & 1:
             input_buf_index += (odd_skip * ww) * 4
 
-        use_avg = (filter_types[i] & 1) == 0
-        transformer = _transformer(filter_types[i] >> 1)
+        filt = filter_types[i]
+        use_avg = (filt & 1) != 0          # arc_unpacker: bit 0 -> avg, else med
+        transformer = _transformer(filt >> 1)
 
         while True:
-            a = input_buf[input_buf_index + 3]
-            r = input_buf[input_buf_index + 2]
-            g = input_buf[input_buf_index + 1]
-            b = input_buf[input_buf_index]
+            packed = _read_u32(input_buf, input_buf_index)
+            r = (packed >> 16) & 0xFF
+            g = (packed >> 8) & 0xFF
+            b = packed & 0xFF
+            a = (packed >> 24) & 0xFF
             r, g, b = transformer(r, g, b)
+            v = b | (g << 8) | (r << 16) | (a << 24)
 
-            u = prev_line[prev_line_index]
-            v = (0xFF0000 & (b << 16)) + (0xFF00 & (g << 8)) + (0xFF & r) + (a << 24)
-
+            u = _read_u32(prev_line, prev_line_index)
             if use_avg:
                 p = _packed_bytes_add(
                     (p & u) + (((p ^ u) & 0xFEFEFEFE) >> 1) + ((p ^ u) & 0x01010101),
@@ -539,22 +574,19 @@ def _decode_line(
                 bb = ab ^ u
                 a_mask = _gt_mask(aa, up)
                 b_mask = _gt_mask(up, bb)
-                m = ~(a_mask | b_mask)
+                m = ~(a_mask | b_mask) & 0xFFFFFFFF
                 p = _packed_bytes_add(
                     (b_mask & aa) | (a_mask & bb) | ((bb & m) - (up & m) + (aa & m)),
                     v,
                 ) & 0xFFFFFFFF
 
             if channel_count == 3:
-                p |= 0xFF000000
+                p = (p & 0x00FFFFFF) | 0xFF000000
 
             up = u
-            cur_line[cur_line_index] = p & 0xFF
-            cur_line[cur_line_index + 1] = (p >> 8) & 0xFF
-            cur_line[cur_line_index + 2] = (p >> 16) & 0xFF
-            cur_line[cur_line_index + 3] = (p >> 24) & 0xFF
-            cur_line_index += 4
+            cur_line[cur_line_index:cur_line_index + 4] = p.to_bytes(4, "little")
             prev_line_index += 4
+            cur_line_index += 4
             input_buf_index += step * 4
             w -= 1
             if w <= 0:
@@ -563,6 +595,17 @@ def _decode_line(
         input_buf_index += (skip_block_bytes + (-ww if step == 1 else 1)) * 4
         if i & 1:
             input_buf_index -= (odd_skip * ww) * 4
+
+
+def _bgra_line_to_rgba(line):
+    """内部 BGRA 行 -> 对外 RGBA 行。"""
+    out = bytearray(len(line))
+    for i in range(0, len(line), 4):
+        out[i] = line[i + 2]
+        out[i + 1] = line[i + 1]
+        out[i + 2] = line[i]
+        out[i + 3] = line[i + 3]
+    return out
 
 
 def _decode_tlg6(data: bytes) -> TlgImage:
@@ -583,6 +626,8 @@ def _decode_tlg6(data: bytes) -> TlgImage:
 
     if external_golomb:
         raise TlgDecodeError("不支持 external Golomb 位长表")
+    if colors not in (3, 4):
+        raise TlgDecodeError(f"不支持的 colors: {colors}")
 
     x_block_count = (width - 1) // W_BLOCK_SIZE + 1
     y_block_count = (height - 1) // H_BLOCK_SIZE + 1
@@ -595,19 +640,19 @@ def _decode_tlg6(data: bytes) -> TlgImage:
     ft_compressed = data[pos:pos + ft_size]
     pos += ft_size
 
-    ft_output = bytearray(x_block_count * y_block_count)
     ft_state = LzssDecompressor()
     # 初始化字典（参考 krkrz：0..31 和 0..15 交错）
+    dict_bytes = bytearray(4096)
     idx = 0
     for i in range(32):
         for j in range(16):
             for _ in range(4):
-                ft_state.dictionary[idx] = i
+                dict_bytes[idx] = i
                 idx += 1
             for _ in range(4):
-                ft_state.dictionary[idx] = j
+                dict_bytes[idx] = j
                 idx += 1
-    ft_state.offset = 0
+    ft_state.set_dictionary(bytes(dict_bytes), 0)
     filter_types = ft_state.decompress(ft_compressed, x_block_count * y_block_count)
 
     # 解码每个 line
@@ -625,7 +670,8 @@ def _decode_tlg6(data: bytes) -> TlgImage:
             method = (length >> 30) & 3
             length &= 0x3FFFFFFF
             bit_pool_size = (length + H_BLOCK_SIZE - 1) // H_BLOCK_SIZE
-            bit_pool = data[pos:pos + bit_pool_size]
+            # arc_unpacker 在有效位之后补 4 字节，避免 u32 越界读；这里同样补齐。
+            bit_pool = data[pos:pos + bit_pool_size] + b"\x00" * 4
             pos += bit_pool_size
 
             if method != 0:
@@ -659,7 +705,7 @@ def _decode_tlg6(data: bytes) -> TlgImage:
                     0xFF000000 if colors == 3 else 0, odd_skip, direction, colors,
                 )
 
-            pixels[yy * width * 4:(yy + 1) * width * 4] = cur_line
+            pixels[yy * width * 4:(yy + 1) * width * 4] = _bgra_line_to_rgba(cur_line)
             prev_line = cur_line
 
     return TlgImage(width, height, bytes(pixels))

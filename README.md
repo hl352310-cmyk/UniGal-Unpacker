@@ -37,7 +37,7 @@
 | 格式 | 说明 | 状态 |
 |------|------|------|
 | TLG5 | Kirikiri 快速无损压缩 | ✅ 可用（已逐像素验证）|
-| TLG6 | Kirikiri 高压缩率 | ⚠️ 实现有缺陷，见「已知限制」|
+| TLG6 | Kirikiri 高压缩率 | 🔧 已按参考实现重写，待真实样本验收 |
 | TLG0 | SDS 封装（内含 TLG5/TLG6）| ✅ 可用 |
 | Pimg (PSB v3) | M2 容器，柚子社图片格式 | ✅ 可用（含多层拆分）|
 
@@ -342,14 +342,14 @@ pip install -e ".[dev]"
 python -m pytest -q
 ```
 
-测试覆盖（共 238 项）：
+测试覆盖（共 240 项）：
 
 | 文件 | 覆盖内容 |
 |------|----------|
 | `test_yuris.py` | YPF 索引解析、压缩提取、资源分类 |
 | `test_kirikiri.py` | XP3 索引解析、分段提取、资源分类 |
 | `test_cxdec.py` | MurmurHash64B、xcode VM 指令语义、密钥块加载 |
-| `test_tlg.py` | TLG5/TLG6/TLG0 解码、LZSS、PNG 编码 |
+| `test_tlg.py` | TLG5/TLG6/TLG0 解码、TLG6 参考位流端到端、LZSS、PNG 编码 |
 | `test_paths.py` | 路径穿越防御、非法字符、保留设备名、重名分配 |
 | `test_reader.py` | mmap 映射语义、空文件回退、解包峰值内存上限 |
 | `test_filters.py` | `--only`/`--exclude` 通配符、子串、优先级 |
@@ -368,24 +368,21 @@ python -m pytest -q
 
 ## 已知限制
 
-### TLG6 解码（未修复）
+### TLG6 解码（已按参考实现重写，待真实样本验收）
 
-TLG6 的解码器目前**只能通过合成测试，真实样本上会解同步**：
+旧实现在真实样本（`缘之空/patch.xp3` 的 101 个 `.tlg`）上会解同步。
+对照 arc_unpacker 的 `src/dec/kirikiri/tlg/tlg6_decoder.cc` 与 FreeMote 的
+`TlgImageConverter.cs`，定位并修正了 6 处移植偏差：
 
-- 实测样本：`缘之空/patch.xp3` 的 101 个 `.tlg`（TLG0 封装内的 TLG6）
-- 症状：`GOLOMB_BIT_LENGTH_TABLE` 索引越界，说明 Golomb 位流读偏了
-- 已排除的方向：不是冷门变体——参数都是最常见的
-  `colors=4/3, data_flag=0, color_type=0, external_golomb=0`
-- 定位到的位置：每个通道的数据段边界对不上。把「位长度」换算成字节时，
-  `(bits+7)//8` 和当前的 `(bits+H-1)//H` 两种公式都**无法恰好读到文件尾**，
-  说明 header 之后（filter_types 段之后）的字段布局理解有误，不是一两个字节的偏差
+1. Golomb 非零值的载荷应取 `(t >> b)`（先按 `bit_pos` 右移，再跳过前导零），旧代码用了 `(t >> 0)`
+2. `filter_types[i] & 1` 应选 avg 滤波，旧实现反了
+3. 预测器读的是完整 BGRA 像素（4 字节），旧代码只读了 1 个字节
+4. Golomb 通道 0..3 对应 B/G/R/A，内部按 BGRA 打包，写出 RGBA 时才交换 R/B
+5. 位池尾部缺 4 字节哨兵：参考实现用 u32 读位，越界字节不参与解码，但 Python 切片会读到错误值
+6. numba 路径忽略了手工初始化的 filter_types 字典，JIT 与纯 Python 两条路径结果不一致
 
-**影响范围**：101 / 17,623 张图（0.57%），集中在同一个封包，均为小尺寸帧图。
-
-**当前处理**：解包时照常写出原始 `.tlg`（数据完整），只是不生成 `.png`，
-并在 `unigal-report.json` 里记录警告。图片本身没有丢失。
-
-**修复需要什么**：一份可对照的参考实现（arc_unpacker 的 `tlg6.cc`、
-FreeMote 的 `TlgDecoder.cs` 或 GARbro 的 `ImageTLG.cs`），
-最好再配一对已知正确的 TLG6 源文件 + PNG，用来做逐像素验收。
-没有基准就只能盲猜，而「解出来看着像但像素不对」比不转更糟。
+现在 `tests/test_tlg.py` 有按参考位流逐位推导的端到端回归，240 项测试全部通过，
+JIT 与纯 Python 两条路径都验证过。**但仍未用真实游戏样本做逐像素验收**：
+需要一对已知正确的 TLG6 源文件 + PNG（上面那个 `patch.xp3` 里任意一张即可），
+验收通过后才能把状态从「待验证」改成「可用」。在那之前解包照常写出原始 `.tlg`
+（数据完整）并在 `unigal-report.json` 里记录警告。

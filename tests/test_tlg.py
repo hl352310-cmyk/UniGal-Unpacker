@@ -125,3 +125,50 @@ class TestPngEncoding:
         assert b"IHDR" in png
         assert b"IDAT" in png
         assert b"IEND" in png
+
+
+class TestTlg6Decode:
+    """按 arc_unpacker 的 TLG6 位流格式构造最小样本做端到端回归。
+
+    这里不用「编码器照着解码器写」的自洽方式：位模式是按参考实现的
+    Golomb 码逐位推导出来的（游程 + 前缀 + 载荷），断言的是已知像素。
+    """
+
+    @staticmethod
+    def _build_tlg6():
+        width = height = 8
+        data = bytearray(tlg_mod.TLG6_MAGIC)
+        data += bytes([4, 0, 0, 0])                 # colors/data_flag/color_type/external
+        data += struct.pack("<III", width, height, 0)
+
+        # filter_types[0] = 0x01 -> avg 滤波 + transformer0；
+        # LZSS 用纯字面量流写出一个 0x01。
+        data += struct.pack("<I", 2)
+        data += bytes([0x00, 0x01])
+
+        # 通道 0(B)：pixel0 残差 1，其余 63 个 0。
+        # bit0=1(非零游程), bit1=1(count=1), bit2=0 + bit3=1(前缀 L=1),
+        # bit4..8=00000 + bit9=1 + bit10..14=11111(count=63)
+        data += struct.pack("<I", 15) + bytes([0x0B, 0x7E])
+        # 通道 1/2/3：bit0=0(零游程)，6 个前导零 + 1 + 6 位 0 载荷 = 64 个零
+        for _ in range(3):
+            data += struct.pack("<I", 14) + bytes([0x80, 0x00])
+
+        return bytes(data)
+
+    def test_decode_known_pixels(self):
+        img = decode_tlg(self._build_tlg6())
+        assert (img.width, img.height) == (8, 8)
+        # avg 预测器的实现是「向上取整的平均」：B 通道 pixel0 的残差 1
+        # 会沿行传播到整行，并在下一行经 top 预测继续传播。
+        assert set(img.pixels[2::4]) == {1}   # 所有 B 分量
+        assert set(img.pixels[0::4]) == {0}   # R
+        assert set(img.pixels[1::4]) == {0}   # G
+        assert set(img.pixels[3::4]) == {0}   # A
+
+    def test_golomb_tail_padding(self):
+        """位池末尾的 u32 越界读必须靠 4 字节哨兵，不能读到后续通道数据。"""
+        pixel_buf = bytearray(4 * 8)
+        # 有效数据只有 1 字节，后面 4 字节必须是补出来的零。
+        tlg_mod._decode_golomb(pixel_buf, 0, 1, bytearray([0x80]) + b"\x00" * 4)
+        assert set(pixel_buf) == {0}
