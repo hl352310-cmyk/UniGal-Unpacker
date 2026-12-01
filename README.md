@@ -371,7 +371,7 @@ pip install -e ".[dev]"
 python -m pytest -q --cov=unigal --cov-report=term-missing
 ```
 
-测试覆盖（共 267 项）：
+测试覆盖（共 273 项）：
 
 | 文件 | 覆盖内容 |
 |------|----------|
@@ -388,7 +388,20 @@ python -m pytest -q --cov=unigal --cov-report=term-missing
 | `test_reallive.py` | NSA 头部/记录/相对偏移、适配器提取、list、分类 |
 | `test_layer_snapshot.py` | 50 个真实 pimg 图层几何快照回放、异常结构退回散图 |
 | `test_sample_manifest.py` | 23 个真实封包 hash + 索引重解析 + 产物抽样校验 |
+| `test_public_api.py` | 冻结 API 的导出、签名、结果字段守门 |
 | `test_gui.py` | 窗口状态机、后台线程信号、取消（offscreen 无头运行） |
+
+## 发布与 API 稳定性
+
+- `docs/API-STABILITY.md` — 0.1.x 冻结的公共 API、版本策略、从早期版本迁移
+- `examples/` — 两个可直接运行的脚本：
+  - `batch_unpack.py`：批量解包 + 分类汇总
+  - `inspect_before_unpack.py`：先 `list_entries()` 预览，再选择性解包
+
+```bash
+python examples/batch_unpack.py D:/GAL_1 ./out
+python examples/inspect_before_unpack.py game/data.xp3 ./out
+```
 
 ## 许可证
 

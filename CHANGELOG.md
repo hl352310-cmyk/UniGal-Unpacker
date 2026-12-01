@@ -4,6 +4,9 @@
 
 ### 新增
 
+- 发布工程：冻结公共 API（`docs/API-STABILITY.md`）、两个可运行示例
+  （`examples/batch_unpack.py` / `inspect_before_unpack.py`）、API 守门测试；
+  SPDX license 元数据、完整 Python 版本 classifiers；sdist/wheel 构建验证通过
 - 真实样本回归集：50 个 pimg 图层几何快照 + 23 个封包的 hash/索引回放，
   **只存校验值不含版权素材**；异常层结构测试确认退回散图而非静默拼错
   （`tools/gen_layer_snapshot.py` / `tools/gen_sample_manifest.py`）

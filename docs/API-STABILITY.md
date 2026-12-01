@@ -1,0 +1,74 @@
+# API 稳定性与迁移指南
+
+## 0.1.x 的 API 承诺
+
+0.1.x 是 Alpha。核心 API 已**冻结**，可以从 0.1.0 起放心依赖：
+
+### 冻结的公共 API
+
+从 `unigal` 顶层导入的这些名字，在 0.1.x 内不会删除或改签名：
+
+```python
+from unigal import (
+    Orchestrator, default_registry, EngineRegistry, EngineAdapter,
+    ArchiveEntry, ResourceItem, ResourceKind, UnpackResult,
+    Capability, UnpackerError, UnknownEngineError,
+    KirikiriAdapter, YuRisAdapter, RenPyAdapter, RealLiveAdapter,
+    __version__,
+)
+```
+
+`Orchestrator` 的方法签名：
+
+```python
+orch.unpack(archive_path, output_dir=None, *, classify=True, progress=None,
+            key=None, report=False, engine=None, include=None, exclude=None,
+            debug_layers=False, debug_boxes=False) -> UnpackResult
+
+orch.unpack_many(archive_paths, output_base=None, *, classify=True,
+                 progress=None, key=None, report=False, engine=None,
+                 include=None, exclude=None) -> list[UnpackResult]
+
+orch.list_entries(archive_path, *, engine=None, key=None) -> list[ArchiveEntry]
+
+orch.resolve_adapter(path, engine=None) -> EngineAdapter
+```
+
+注意 `include` / `exclude` 这里是通配符模式列表（字符串），
+和底层的 `FilterSpec` 对象不是一回事——传 `FilterSpec` 给引擎适配器的
+`unpack(filters=...)`，传字符串列表给编排器。
+
+`EngineAdapter` 子类接口（`unpack` / `can_handle` / `list_entries`）稳定。
+自定义适配器继续按 README「如何添加新引擎」实现即可。
+
+`UnpackResult` 的字段：`archive_path` / `engine_name` / `items` / `output_dir`
+/ `warnings` / `skipped` / `failed` / `layers_debug`，以及 `total` /
+`count_by_kind()` / `to_dict()`。
+
+### 不承诺稳定的部分
+
+- `unigal.engines.*` 子模块的内部函数（`psb.parse_tree` / `tlg.decode_tlg6` /
+  `nsa.parse_nsa` 等）——这些是引擎实现细节，可能随格式理解深化而调整
+- CLI 的 `--debug-*` 参数是调试用途，不保证跨版本兼容
+- GUI 的内部控件对象名
+- `ResourceKind` 枚举会**增加**新值，但不会删除或改名（调用方用 `is` 判断时要注意用 `in` 兼容新值）
+
+## 从 0.0.x 迁移到 0.1.0
+
+如果你用过更早的内部版本：
+
+| 旧写法 | 新写法 |
+|---|---|
+| `from unigal.core import UnpackResult` | `from unigal import UnpackResult`（仍可用，但推荐顶层）|
+| `orch.unpack(path, out, debug=True)` | `orch.unpack(path, out, debug_layers=True, debug_boxes=True)` |
+| 自己遍历 `Path.rglob("*.xp3")` 逐个解 | `orch.unpack_many(...)`，自带单封包容错 |
+| 直接读 `result.items` 猜分类 | `result.count_by_kind()` 或 `item.kind` |
+| 手工拼接报告 JSON | `report=True` 自动写 `unigal-report.json` |
+
+## 版本策略
+
+- **0.1.x**：修 bug、补样本、加可选引擎，不改冻结 API
+- **0.2.0**：新增加密支持与新引擎；如必须改 API，会先发 0.1.x 迁移警告
+- **1.0.0**：API 冻结升级为 SemVer 承诺，破坏性变更只在大版本发生
+
+当前版本见 `unigal.__version__` 与 `CHANGELOG.md`。

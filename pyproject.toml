@@ -8,16 +8,24 @@ version = "0.1.0"
 description = "A cross-engine visual novel unpacker orchestrator."
 readme = "README.md"
 requires-python = ">=3.9"
-license = { text = "MIT" }
+license = "MIT"
 authors = [
     { name = "UniGal-Unpacker Contributors" },
 ]
-keywords = ["visual-novel", "unpacker", "galgame", "yu-ris", "kirikiri", "renpy", "reverse-engineering"]
+keywords = [
+    "visual-novel", "unpacker", "galgame",
+    "yu-ris", "kirikiri", "renpy", "reallive",
+    "reverse-engineering",
+]
 classifiers = [
     "Development Status :: 3 - Alpha",
     "Intended Audience :: Developers",
-    "License :: OSI Approved :: MIT License",
     "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.9",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
     "Topic :: Games/Entertainment",
     "Topic :: Software Development :: Libraries",
 ]
