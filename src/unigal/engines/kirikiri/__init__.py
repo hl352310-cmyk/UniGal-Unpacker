@@ -203,9 +203,10 @@ class KirikiriAdapter(EngineAdapter):
         多块容器（分层 CG）会输出 ``<stem>_<块名>.png``，
         单块则直接 ``<stem>.png``。
         """
+        layout = None
         with open_archive(archive_path) as data:
             try:
-                images = _pimg.decode_pimg(data)
+                images, layout = _pimg.decode_pimg_all(data)
             except _psb.PsbFormatError as e:
                 result.warnings.append(f"PSB 解析失败: {e}")
                 return result
@@ -265,10 +266,10 @@ class KirikiriAdapter(EngineAdapter):
             if progress:
                 progress(i + 1, total)
 
-        # 若值树里带分层信息，额外合成完整图
+        # 若值树里带分层信息，额外合成完整图（复用上面解好的图层）
         self._write_composites(
             archive_path, output_dir, result, classify,
-            debug_layers=debug_layers, debug_boxes=debug_boxes,
+            layout=layout, debug_layers=debug_layers, debug_boxes=debug_boxes,
         )
 
         return result
@@ -280,16 +281,11 @@ class KirikiriAdapter(EngineAdapter):
         result: UnpackResult,
         classify: bool,
         *,
+        layout=None,
         debug_layers: bool = False,
         debug_boxes: bool = False,
     ) -> None:
         """按分层信息把散图拼成完整 CG，输出 ``<名>_composed[_<组>].png``。"""
-        try:
-            with open_archive(archive_path) as data:
-                layout = _pimg.decode_layers(bytes(data))
-        except (ValueError, IndexError, MemoryError) as e:
-            result.warnings.append(f"分层信息解析失败: {e}")
-            return
         if layout is None:
             return
 
