@@ -45,3 +45,5 @@
 - 冻结公共 API（`docs/API-STABILITY.md`）、两个可运行示例
   （`examples/batch_unpack.py` / `inspect_before_unpack.py`）、API 守门测试
 - SPDX license 元数据、完整 Python 版本 classifiers；sdist/wheel 构建验证通过
+- **已发布 PyPI**：https://pypi.org/project/unigal-unpacker/0.1.0/ ，
+  隔离 venv 安装后 API / CLI / 真实解包端到端验证通过

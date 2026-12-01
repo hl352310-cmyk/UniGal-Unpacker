@@ -1,7 +1,11 @@
 # 发布操作手册（v0.1.0）
 
-本文件记录 0.1.0 的发布准备状态与待执行的外部动作。
-2026-12-01 已完成所有本地准备；外部动作因网络/凭据阻塞，留待手动执行。
+本文件记录 0.1.0 的发布状态。
+
+**PyPI 已发布**：https://pypi.org/project/unigal-unpacker/0.1.0/
+已用隔离 venv 从 PyPI 安装验证：API / CLI / 真实解包端到端全部通过。
+
+**仍待执行**：GitHub push 与 Release（代理 502 导致 github.com 不可达）。
 
 ## 已完成（本地）
 
@@ -13,6 +17,27 @@
 | twine 校验 | ✅ | 两个产物均 PASSED |
 | 测试 | ✅ | 273 passed，覆盖率 80.54% |
 | 冻结 API / 示例 / 迁移指南 | ✅ | `docs/API-STABILITY.md`、`examples/` |
+
+## PyPI 上传（✅ 已完成 2026-12-01）
+
+```bash
+TWINE_USERNAME=__token__ TWINE_PASSWORD=<token> python -m twine upload dist/*
+```
+
+上传结果：两个产物均成功，页面 `https://pypi.org/project/unigal-unpacker/0.1.0/`。
+
+端到端验证（隔离 venv，从 PyPI 安装）：
+
+```
+unigal.__version__        = 0.1.0
+default_registry().all()  = yu-ris, kirikiri, renpy, reallive
+unigal.exe list-engines   = 4 个引擎全部列出
+unigal unpack ev204_a.pimg -> 1 个 PNG，0 失败
+```
+
+注意：本机 pip 默认走代理，索引同步滞后导致首次安装失败；
+用 `--index-url https://pypi.org/simple` 直连即可正常安装。这是代理缓存问题，
+不影响包本身——PyPI API 查询返回 200 且元数据完整。
 
 ## 待执行（外部动作，需网络/凭据）
 
@@ -40,26 +65,6 @@ git push origin v0.1.0
 - 标题填 `v0.1.0`
 - 正文直接复制 `CHANGELOG.md` 的 `[0.1.0]` 段落
 - 上传 `dist/` 下两个文件作为附件（可选）
-
-### 3. 上传 PyPI
-
-PyPI 网络可达（`curl https://pypi.org` 返回 200），但需要 API token：
-
-```bash
-# 用环境变量传 token，不落盘
-TWINE_USERNAME=__token__ TWINE_PASSWORD=<你的 PyPI token> \
-  python -m twine upload dist/*
-```
-
-测试环境可先传 TestPyPI：
-
-```bash
-TWINE_USERNAME=__token__ TWINE_PASSWORD=<TestPyPI token> \
-  python -m twine upload --repository testpypi dist/*
-```
-
-**注意**：`0.1.0` 是首次发布。若 PyPI 上已有同名包且属于他人，
-需要先确认命名空间归属，不要贸然上传。
 
 ## 版本检查清单（执行前）
 

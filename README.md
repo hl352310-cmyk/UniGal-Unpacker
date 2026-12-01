@@ -156,11 +156,14 @@ unigal unpack ev113_mm.pimg -o out --debug-layers --debug-boxes
 ## 安装
 
 ```bash
+# 从 PyPI 安装
+pip install unigal-unpacker
+
 # 从源码安装（开发模式）
 pip install -e .
 
-# 安装 GUI 依赖（可选）
-pip install -e ".[gui]"
+# 可选依赖：GUI / 加速（numba，无需 C 编译器）
+pip install -e ".[gui,fast]"
 ```
 
 ## 快速开始
