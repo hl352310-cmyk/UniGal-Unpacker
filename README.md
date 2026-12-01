@@ -4,7 +4,7 @@
 
 一个跨引擎的视觉小说（Galgame）解包编排器。目标是为不同游戏引擎（YU-RIS、Kirikiri、Ren'Py 等）提供**统一的解包入口**，屏蔽底层格式差异，支持资源自动分类和批量流水线处理。
 
-> ⚠️ 项目处于早期开发阶段（Alpha）。已内置 YU-RIS 与 Kirikiri 两个引擎。
+> ⚠️ 项目处于早期开发阶段（Alpha）。已内置 YU-RIS、Kirikiri、Ren'Py 三个引擎。
 
 ## 特性
 
@@ -26,7 +26,7 @@
 |------|---------|----------|----------|------|
 | YU-RIS | `yu-ris` | `.ypf` | 否 | ✅ 可用 |
 | Kirikiri / KrKrZ | `kirikiri` | `.xp3` | Cxdec（需密钥块）| 🚧 未加密可用，Cxdec 框架已就绪 |
-| Ren'Py | `renpy` | `.rpa` | - | 📋 规划 |
+| Ren'Py | `renpy` | `.rpa` | 无（RPA-2.0/3.0/3.2）| ✅ 可用 |
 
 > 部分加密游戏（如千恋万花）的索引 hash 需要运行时从游戏进程获取，
 > 纯静态解密无法完整覆盖。框架已预留 `key` 通道，后续可接入运行时 dump。
@@ -167,6 +167,11 @@ print(json.dumps(result.to_dict(include_items=False), ensure_ascii=False, indent
 
 同一归档内若两个原名清洗后撞成同一路径，第二个自动加 `(1)` 后缀，不会互相覆盖。
 
+还有一处不可信输入：**Ren'Py 的 RPA 索引是 pickle**。pickle 反序列化可以执行任意代码，
+所以这里不用 `pickle.loads`，而是走白名单 `Unpickler`——只放行 `list`/`tuple`/`dict`/
+`str`/`bytes`/`int` 等纯数据类型，遇到 `os.system` 之类的全局引用直接拒绝。
+正常 RPA 索引只用到这些类型，白名单不会误伤（`test_renpy.py::TestPickleSafety` 覆盖）。
+
 ## 架构
 
 ```
@@ -184,11 +189,14 @@ src/unigal/
 │   ├── yuris/          # YU-RIS 引擎适配器
 │   │   ├── ypf.py      #   YPF 格式解析
 │   │   └── classify.py #   资源分类
-│   └── kirikiri/       # Kirikiri / KrKrZ 引擎适配器
-│       ├── xp3.py      #   XP3 索引解析与提取
-│       ├── cxdec.py    #   Cxdec 解密（xcode VM）
-│       ├── murmurhash.py # 文件名 hash
-│       ├── tlg.py      #   TLG5/TLG6/TLG0 解码 + 内建 PNG 编码
+│   ├── kirikiri/       # Kirikiri / KrKrZ 引擎适配器
+│   │   ├── xp3.py      #   XP3 索引解析与提取
+│   │   ├── cxdec.py    #   Cxdec 解密（xcode VM）
+│   │   ├── murmurhash.py # 文件名 hash
+│   │   ├── tlg.py      #   TLG5/TLG6/TLG0 解码 + 内建 PNG 编码
+│   │   └── classify.py #   资源分类
+│   └── renpy/          # Ren'Py 引擎适配器
+│       ├── rpa.py      #   RPA 头部/索引解析（pickle 白名单）
 │       └── classify.py #   资源分类
 ├── cli/                # 命令行入口（unpack / detect / list-engines）
 └── gui/                # PySide6 图形界面
@@ -242,7 +250,7 @@ pip install -e ".[dev]"
 python -m pytest -q
 ```
 
-测试覆盖（共 134 项）：
+测试覆盖（共 168 项）：
 
 | 文件 | 覆盖内容 |
 |------|----------|
@@ -254,6 +262,7 @@ python -m pytest -q
 | `test_reader.py` | mmap 映射语义、空文件回退、解包峰值内存上限 |
 | `test_filters.py` | `--only`/`--exclude` 通配符、子串、优先级 |
 | `test_orchestrator.py` | 引擎识别/强制指定、报告、批量容错、内容列举、CLI 端到端 |
+| `test_renpy.py` | RPA-2.0/3.0/3.2 头部与索引、XOR 还原、pickle 安全、分类 |
 | `test_gui.py` | 窗口状态机、后台线程信号、取消（offscreen 无头运行） |
 
 ## 许可证

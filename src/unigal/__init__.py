@@ -14,7 +14,7 @@ from .core import (
     UnpackerError,
     UnknownEngineError,
 )
-from .engines import KirikiriAdapter, YuRisAdapter
+from .engines import KirikiriAdapter, RenPyAdapter, YuRisAdapter
 
 __version__ = "0.1.0"
 
@@ -25,6 +25,7 @@ __all__ = [
     "EngineRegistry",
     "KirikiriAdapter",
     "Orchestrator",
+    "RenPyAdapter",
     "ResourceItem",
     "ResourceKind",
     "UnpackResult",
@@ -41,4 +42,5 @@ def default_registry() -> EngineRegistry:
     registry = EngineRegistry()
     registry.register(YuRisAdapter())
     registry.register(KirikiriAdapter())
+    registry.register(RenPyAdapter())
     return registry

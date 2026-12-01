@@ -12,7 +12,7 @@ license = { text = "MIT" }
 authors = [
     { name = "UniGal-Unpacker Contributors" },
 ]
-keywords = ["visual-novel", "unpacker", "galgame", "yu-ris", "kirikiri", "reverse-engineering"]
+keywords = ["visual-novel", "unpacker", "galgame", "yu-ris", "kirikiri", "renpy", "reverse-engineering"]
 classifiers = [
     "Development Status :: 3 - Alpha",
     "Intended Audience :: Developers",
