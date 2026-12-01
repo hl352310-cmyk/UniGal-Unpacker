@@ -118,6 +118,27 @@ pip install -e ".[fast]"      # numpy + numba
 > 两条路径（JIT / 纯 Python）都有测试守着逐像素一致。
 > 现在的瓶颈是 PNG 编码与文件写入，不再是解码。
 
+### 真实样本回归集
+
+仓库里保存了两份**只含校验值、不含版权素材**的回归清单：
+
+- `tests/data/layer_snapshot.json` — 50 个真实 pimg 的图层几何（坐标/尺寸/层序/透明度）+ SHA256
+- `tests/data/sample_manifest.json` — 23 个真实封包的 SHA256、条目数、前 20 条索引、产物抽样 hash
+
+对应测试 `test_layer_snapshot.py` / `test_sample_manifest.py` 在本机有样本时自动运行，
+没有则跳过（CI 不依赖 7.5 GB 的游戏文件）。改了图层推断或索引解析后，
+回放会精确报出哪个文件的哪一层/哪一条索引变了。
+
+样本更新后可重新生成：
+
+```bash
+python tools/gen_layer_snapshot.py "D:/GAL/<游戏>/unencrypted" tests/data/layer_snapshot.json
+python tools/gen_sample_manifest.py D:/GAL_1 tests/data/sample_manifest.json
+```
+
+> `output_hashes` 记录的是生成清单那一刻磁盘上的产物。改动解码器后应先重新解包，
+> 再重生成清单；生成器只写 hash，不复制任何图像/音频内容。
+
 ### 调试
 
 ```bash
@@ -350,7 +371,7 @@ pip install -e ".[dev]"
 python -m pytest -q --cov=unigal --cov-report=term-missing
 ```
 
-测试覆盖（共 241 项）：
+测试覆盖（共 267 项）：
 
 | 文件 | 覆盖内容 |
 |------|----------|
@@ -365,6 +386,8 @@ python -m pytest -q --cov=unigal --cov-report=term-missing
 | `test_psb.py` | PSB 整数编码、块表、值树、pimg 解码、图层合成、真实样本端到端 |
 | `test_renpy.py` | RPA-2.0/3.0/3.2 头部与索引、XOR 还原、pickle 安全、分类 |
 | `test_reallive.py` | NSA 头部/记录/相对偏移、适配器提取、list、分类 |
+| `test_layer_snapshot.py` | 50 个真实 pimg 图层几何快照回放、异常结构退回散图 |
+| `test_sample_manifest.py` | 23 个真实封包 hash + 索引重解析 + 产物抽样校验 |
 | `test_gui.py` | 窗口状态机、后台线程信号、取消（offscreen 无头运行） |
 
 ## 许可证

@@ -2,6 +2,12 @@
 
 ## [Unreleased]
 
+### 新增
+
+- 真实样本回归集：50 个 pimg 图层几何快照 + 23 个封包的 hash/索引回放，
+  **只存校验值不含版权素材**；异常层结构测试确认退回散图而非静默拼错
+  （`tools/gen_layer_snapshot.py` / `tools/gen_sample_manifest.py`）
+
 ### 验收
 
 - TLG6 真实样本验收：重跑 `缘之空/patch.xp3`，101 个此前失败的 TLG6 全部转为 PNG，
