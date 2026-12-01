@@ -4,7 +4,7 @@
 
 一个跨引擎的视觉小说（Galgame）解包编排器。目标是为不同游戏引擎（YU-RIS、Kirikiri、Ren'Py 等）提供**统一的解包入口**，屏蔽底层格式差异，支持资源自动分类和批量流水线处理。
 
-> ⚠️ 项目处于早期开发阶段（Alpha）。已内置 YU-RIS、Kirikiri、Ren'Py 三个引擎。
+> ⚠️ 项目处于早期开发阶段（Alpha）。已内置 YU-RIS、Kirikiri、Ren'Py、RealLive 四个引擎。
 
 ## 特性
 
@@ -28,6 +28,7 @@
 | YU-RIS | `yu-ris` | `.ypf` | 否 | ✅ 可用 |
 | Kirikiri / KrKrZ | `kirikiri` | `.xp3`、`.pimg` | Cxdec（需密钥块）| 🚧 未加密可用；`.pimg` 自动转 PNG |
 | Ren'Py | `renpy` | `.rpa` | 无（RPA-2.0/3.0/3.2）| ✅ 可用 |
+| RealLive / NScripter | `reallive` | `.nsa` | 无 | ✅ 可用（clannad 实测）|
 
 > 部分加密游戏（如千恋万花）的索引 hash 需要运行时从游戏进程获取，
 > 纯静态解密无法完整覆盖。框架已预留 `key` 通道：本地 `xp3filter.tjs`
@@ -291,8 +292,11 @@ src/unigal/
 │   │   ├── psb.py      #   PSB v3 容器骨架（头部/块表）
 │   │   ├── pimg.py     #   pimg -> 逐块 PNG
 │   │   └── classify.py #   资源分类
-│   └── renpy/          # Ren'Py 引擎适配器
-│       ├── rpa.py      #   RPA 头部/索引解析（pickle 白名单）
+│   ├── renpy/          # Ren'Py 引擎适配器
+│   │   ├── rpa.py      #   RPA 头部/索引解析（pickle 白名单）
+│   │   └── classify.py #   资源分类
+│   └── reallive/       # RealLive / NScripter 引擎适配器
+│       ├── nsa.py      #   NSA 头部/索引解析
 │       └── classify.py #   资源分类
 ├── cli/                # 命令行入口（unpack / detect / list-engines）
 └── gui/                # PySide6 图形界面
@@ -360,6 +364,7 @@ python -m pytest -q --cov=unigal --cov-report=term-missing
 | `test_orchestrator.py` | 引擎识别/强制指定、报告、批量容错、内容列举、CLI 端到端 |
 | `test_psb.py` | PSB 整数编码、块表、值树、pimg 解码、图层合成、真实样本端到端 |
 | `test_renpy.py` | RPA-2.0/3.0/3.2 头部与索引、XOR 还原、pickle 安全、分类 |
+| `test_reallive.py` | NSA 头部/记录/相对偏移、适配器提取、list、分类 |
 | `test_gui.py` | 窗口状态机、后台线程信号、取消（offscreen 无头运行） |
 
 ## 许可证
