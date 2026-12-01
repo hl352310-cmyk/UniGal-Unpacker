@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+（暂无）
+
+## [0.5.0] - 2026-12-01
+
 ### 新增
 - Key 社 PAK 引擎（`keypak`）：Kanon / Harmonia Full HD Edition 实测
   52/52 归档解包成功，支持带名字表与数字名两种索引
@@ -10,6 +14,14 @@
   `--key-file drip_program.json` 可直接解包 HXV4 加密 XP3；
   Sanoba Witch `data.xp3` 4088 条目实测 0 失败，解出有效 TJS2100 脚本
 - `load_key_file` 支持 `.json`（HXV4 drip program）路径透传
+- SenrenCxCrypt 文件名表恢复（`senren_names`）：千恋万花 data.xp3
+  实测恢复 1113 条 hash→文件名映射
+
+### 研究结论
+- 千恋万花使用 SenrenCxCrypt（非 HXV4）；内容解密器为实验性，
+  未达可用精度，见 `docs/SENREN_CXCRYPT.md`
+- G00 type3 为高熵强加密（7.998 bits/byte），无已知明文/公开实现，
+  硬解不可行，见 `docs/G00_TYPE3.md`
 
 ## [0.4.0] - 2026-12-01
 
