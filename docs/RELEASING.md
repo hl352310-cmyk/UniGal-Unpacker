@@ -8,7 +8,7 @@
 | 步骤 | 状态 | 产物 |
 |---|---|---|
 | CHANGELOG 整理 | ✅ | `a041682` |
-| 本地 tag | ✅ | `v0.1.0`（ annotated，指向 `a041682`）|
+| 本地 tag | ✅ | `v0.1.0`（annotated，指向 `252cadd`，即当前 HEAD）|
 | sdist / wheel 构建 | ✅ | `dist/unigal_unpacker-0.1.0.tar.gz`、`*.whl` |
 | twine 校验 | ✅ | 两个产物均 PASSED |
 | 测试 | ✅ | 273 passed，覆盖率 80.54% |
@@ -27,7 +27,9 @@ git push origin v0.1.0
 **2026-12-01 阻塞原因**：代理返回 502，`https://github.com` 不可达
 （`curl` 测试 `CONNECT tunnel failed, response 502`）。
 凭据 helper 为 `manager`，但非交互环境无法弹出登录窗。
-恢复网络后重跑即可，本地状态已就绪（main ahead 9 个提交 + tag）。
+恢复网络后重跑即可，本地状态已就绪（main 含全部发布提交 + `v0.1.0` tag 指向 HEAD）。
+由于远程查询在此环境同样受阻，无法确认此前的 push 是否已经落地；
+网络恢复后先跑 `git status -sb` 与 `git ls-remote --tags origin` 核对，再决定是否重推。
 
 ### 2. 创建 GitHub Release
 
