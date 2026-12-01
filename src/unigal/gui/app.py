@@ -218,7 +218,7 @@ class MainWindow(QMainWindow):
 
     def _choose_key(self):
         path, _ = QFileDialog.getOpenFileName(
-            self, "选择密钥块文件", "", "密钥块 (*.bin *.dat);;所有文件 (*)"
+            self, "选择密钥块文件", "", "密钥块 (*.bin *.dat *.tjs);;所有文件 (*)"
         )
         if not path:
             return

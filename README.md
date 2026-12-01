@@ -30,7 +30,8 @@
 | Ren'Py | `renpy` | `.rpa` | 无（RPA-2.0/3.0/3.2）| ✅ 可用 |
 
 > 部分加密游戏（如千恋万花）的索引 hash 需要运行时从游戏进程获取，
-> 纯静态解密无法完整覆盖。框架已预留 `key` 通道，后续可接入运行时 dump。
+> 纯静态解密无法完整覆盖。框架已预留 `key` 通道：本地 `xp3filter.tjs`
+> 里的密钥块可直接用 `--key-file` 加载；运行时 dump 的密钥块同样适用。
 
 ## 图像格式支持
 
@@ -166,6 +167,9 @@ unigal unpack weird.xp3 --engine kirikiri
 
 # 带密钥块解包 Cxdec 加密的 XP3（4KB / 1024 个 u32）
 unigal unpack data.xp3 --key-file ecb.bin
+
+# 也可以直接喂游戏的 xp3filter.tjs（自动提取 tempBlock 数组）
+unigal unpack data.xp3 --key-file xp3filter.tjs
 
 # 写入 JSON 报告到输出目录
 unigal unpack data.xp3 --report
@@ -342,7 +346,7 @@ pip install -e ".[dev]"
 python -m pytest -q
 ```
 
-测试覆盖（共 240 项）：
+测试覆盖（共 241 项）：
 
 | 文件 | 覆盖内容 |
 |------|----------|
@@ -381,7 +385,7 @@ python -m pytest -q
 5. 位池尾部缺 4 字节哨兵：参考实现用 u32 读位，越界字节不参与解码，但 Python 切片会读到错误值
 6. numba 路径忽略了手工初始化的 filter_types 字典，JIT 与纯 Python 两条路径结果不一致
 
-现在 `tests/test_tlg.py` 有按参考位流逐位推导的端到端回归，240 项测试全部通过，
+现在 `tests/test_tlg.py` 有按参考位流逐位推导的端到端回归，241 项测试全部通过，
 JIT 与纯 Python 两条路径都验证过。**但仍未用真实游戏样本做逐像素验收**：
 需要一对已知正确的 TLG6 源文件 + PNG（上面那个 `patch.xp3` 里任意一张即可），
 验收通过后才能把状态从「待验证」改成「可用」。在那之前解包照常写出原始 `.tlg`

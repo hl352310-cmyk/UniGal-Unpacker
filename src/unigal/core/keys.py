@@ -11,10 +11,11 @@
 
 from __future__ import annotations
 
+import re
 import struct
 from pathlib import Path
 
-__all__ = ["CXDEC_BLOCK_SIZE", "load_key_file"]
+__all__ = ["CXDEC_BLOCK_SIZE", "load_key_file", "load_tjs_key_file"]
 
 #: Cxdec 密钥块字节数（1024 个 u32）
 CXDEC_BLOCK_SIZE = 4096
@@ -26,7 +27,7 @@ def load_key_file(path: str | Path) -> list[int]:
     参数
     ----
     path:
-        二进制密钥块文件。
+        二进制密钥块文件，或包含 ``tempBlock`` 数组的 ``xp3filter.tjs``。
 
     异常
     ----
@@ -36,6 +37,8 @@ def load_key_file(path: str | Path) -> list[int]:
         文件无法读取。
     """
     path = Path(path)
+    if path.suffix.lower() in (".tjs", ".txt"):
+        return load_tjs_key_file(path)
     raw = path.read_bytes()
 
     if not raw:
@@ -49,3 +52,19 @@ def load_key_file(path: str | Path) -> list[int]:
 
     count = len(raw) // 4
     return list(struct.unpack(f"<{count}I", raw))
+
+
+def load_tjs_key_file(path: str | Path) -> list[int]:
+    """从 ``xp3filter.tjs`` 里的 ``tempBlock`` 数组提取密钥块。
+
+    这样不需要对游戏进程做运行时 dump：大多数带 Cxdec 的发行版会把
+    4096 字节密钥块以十六进制数组的形式留在脚本里。
+    """
+    text = Path(path).read_text(encoding="utf-8", errors="replace")
+    match = re.search(r"var tempBlock = \[(.*?)\];", text, re.DOTALL)
+    if not match:
+        raise ValueError("未找到 tempBlock 数组")
+    block = bytes(int(x, 16) for x in re.findall(r"0x([0-9A-Fa-f]{2})", match.group(1)))
+    if len(block) != CXDEC_BLOCK_SIZE:
+        raise ValueError(f"密钥块大小错误: {len(block)}（应为 {CXDEC_BLOCK_SIZE}）")
+    return list(struct.unpack(f"<{CXDEC_BLOCK_SIZE // 4}I", block))

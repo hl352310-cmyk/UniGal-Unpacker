@@ -18,8 +18,7 @@
 
 from __future__ import annotations
 
-import re
-import struct
+from unigal.core.keys import load_tjs_key_file as load_encryption_control_block
 
 # op 常量
 OP_MOV_VAL = 0      # reg = imm
@@ -280,19 +279,3 @@ class Cxdec:
             )
 
         return bytes(buf)
-
-
-# -- 密钥块加载 ------------------------------------------------------
-
-def load_encryption_control_block(tjs_path: str) -> list[int]:
-    """从 xp3filter.tjs 提取 4096 字节密钥块，转为 1024 个 u32。"""
-    with open(tjs_path, "r", encoding="utf-8", errors="replace") as f:
-        txt = f.read()
-    m = re.search(r"var tempBlock = \[(.*?)\];", txt, re.DOTALL)
-    if not m:
-        raise ValueError("未找到 tempBlock 数组")
-    vals = re.findall(r"0x([0-9A-Fa-f]{2})", m.group(1))
-    block = bytes(int(x, 16) for x in vals)
-    if len(block) != 4096:
-        raise ValueError(f"密钥块大小错误: {len(block)}（应为 4096）")
-    return list(struct.unpack("<1024I", block))

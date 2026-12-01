@@ -85,3 +85,15 @@ class TestLoadEcb:
     def test_missing_file(self):
         with pytest.raises(FileNotFoundError):
             cxdec.load_encryption_control_block("nonexistent.tjs")
+
+    def test_load_key_file_accepts_tjs(self, tmp_path):
+        from unigal.core.keys import load_key_file
+
+        vals = _fake_ecb()
+        raw = b"".join(v.to_bytes(4, "little") for v in vals)
+        text = "var tempBlock = [" + ",".join(f"0x{b:02X}" for b in raw) + "];"
+        path = tmp_path / "xp3filter.tjs"
+        path.write_text(text, encoding="utf-8")
+        assert load_key_file(path) == vals
+        # 旧入口保持兼容
+        assert cxdec.load_encryption_control_block(str(path)) == vals
