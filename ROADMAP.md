@@ -20,8 +20,11 @@
 - [x] KCAP 压缩头两种约定（`packed_hdr == length` / `length - 8`），修复 6/23 包
 - [x] Erewhon YPF 验证：6 个真 YPF 4020 文件 0 失败；伪装 `.ypf` 的 MPEG-PS 正确拒绝
 - [x] PAK 专项回归清单（23 包，只存校验值）+ 回放测试
-- [ ] HXV4 文件内容解密：需从游戏 EXE 现场生成 `drip_program.json`
-      （PE 资源 → ChaCha8 → bootstrap DLL → DripValue VM → XChaCha20-Poly1305）
+- [x] HXV4 静态恢复链路验证（Sanoba Witch 全链路跑通，`drip_program.json`
+      生成 + XP3 解密验证通过；流程见 `docs/HXV4.md`）
+- [x] HXV4 检测与明确提示（避免误用 Cxdec 密钥块）
+- [ ] HXV4 解密能力内嵌到 unigal（当前依赖外部工具链：
+      hktkqj/cxdec-hxv4-static-analysis + .NET 8 x86）
 - [ ] LAC0 PAK：本地无样本，待补
 - [ ] GAMi DAT：现有 `.dat` 实为配置/密钥文件，非归档；待确认真正的归档格式
 - [x] G00 type 0/1/2 位图解码（SPRB 8375 文件已覆盖）

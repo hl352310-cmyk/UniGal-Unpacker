@@ -10,6 +10,13 @@
 ### 已知限制
 - G00 type 3（SPRB 汉化组加密变体，388 文件）暂无公开实现，跳过并提示
 
+### HXV4 静态恢复打通（工具链验证）
+- Sanoba Witch `SabbatOfTheWitch.exe` 全链路跑通：PE 资源 → salt → ChaCha8
+  解密 STARTUP/BOOTSTRAP → bootstrap.dll → FilterManagerDerive(x86) →
+  `drip_program.json`；steam.xp3 3/3、data.xp3 20/20 解密验证通过，
+  解出有效 `TJS2100` 脚本。流程见 `docs/HXV4.md`
+- KirikiriAdapter 新增 HXV4 检测，给出明确提示（Cxdec 密钥块对 HXV4 无效）
+
 ## [0.3.0] - 2026-12-01
 
 ### 新增

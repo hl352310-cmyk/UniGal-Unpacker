@@ -27,6 +27,7 @@ from unigal.core.reader import open_archive
 
 from . import classify as _classify
 from . import cxdec as _cxdec
+from . import hxv4 as _hxv4
 from . import pimg as _pimg
 from . import psb as _psb
 from . import xp3 as _xp3
@@ -139,6 +140,14 @@ class KirikiriAdapter(EngineAdapter):
         提供（mmap），本方法不负责文件生命周期。
         """
         cx = self._resolve_cxdec(key)
+
+        # HXV4 与 Cxdec 是两套机制：检测到 Hxv4 chunk 时明确提示，
+        # 避免误用 xp3filter.tjs 密钥块（那对 HXV4 无效）。
+        if _hxv4.detect_hxv4(data):
+            result.warnings.append(
+                "HXV4 加密 XP3：索引可读但文件内容需 drip_program.json 解密；"
+                "Cxdec 密钥块无效。参见 docs/HXV4.md 使用静态恢复工具链。"
+            )
 
         try:
             entries, data_start = _xp3.parse_xp3(data)
