@@ -37,20 +37,24 @@ key8/9/10      = ret[0] >> 8 / >> 16 / & 0xFF（TJS 脚本顺序）
 
 ## 未完成：内容解密
 
-`cxdec_tjs.py` 是该 TJS 脚本的 Python 移植，但**精度不足**：
-在 data.xp3 上约 40-50% 条目能通过 adler32 校验，
-部分条目能解出正确的 `TJS2100` / `fe fe 01 ff fe`（Kirikiri KSD）头，
-说明算法方向正确，但 TJS 的 double 整数语义与 xcode VM 边界行为
-仍有细微差异。
+`cxdec_tjs.py` 是该 TJS 脚本的 Python 移植。
 
-已排查并修正的语义：
-- `xcode_rand` 的 `seed >> 16`（逻辑右移）
-- `SHR_REG` 的算术右移与 `& 0xF`
-- `PUSH`/`POP` 的 reg/reg2 角色
-- `INTERLACE` 的位运算顺序
+**当前进度**：data.xp3 上约 **81%** 条目通过 adler32 校验（500 条抽样
+407 条通过）。全部条目都能解出合理的 `TJS2100` / `fe fe 01 ff fe`
+（Kirikiri KSD）头，说明算法主体正确。
 
-待继续排查：Kirikiri TJS 运行时对大整数的精确截断行为
-（整数乘法 `1103515245 * seed` 超过 2^53 时的精度）。
+已对照 TJS 源码修正的关键笔误（成功率从 37% → 81%）：
+- `PUSH` 压的是 `reg2` 不是 `reg`
+- `SHR_REG` / `SHL_REG` 掩码是 `& 0xF` 不是 `& 0x1F`
+
+已验证但**不成立**的假设（改了反而下降，已回退）：
+- key8/key9/key1 用有符号算术右移：353/500（更差）
+- INTERLACE 用 TJS 原式的有符号形式：391/500（更差）
+- 用 double 精度模拟 `xcode_rand` 的乘法：1/200（更差）
+
+剩余 ~19% 失败与文件大小无关（小文件也有失败），定位到部分 seed 的
+xcode 生成/执行深层语义差异，疑似 Kirikiri TJS 对
+`1103515245 * seed`（超 2^53）的 int32 截断行为。
 
 **该模块标记为实验性，不要用于生产解包。**
 

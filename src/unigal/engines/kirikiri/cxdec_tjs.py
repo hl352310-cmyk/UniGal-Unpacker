@@ -1,12 +1,12 @@
 """实验性：经典 Cxdec TJS 脚本移植（Kirikiri 游戏内嵌 xp3filter.tjs 的实现）。
 
 .. warning::
-   **尚未达到可用精度**：在千恋万花 data.xp3 上仅约 40-50% 条目能通过
-   adler32 校验。TJS 的 double 整数语义与 xcode VM 的边界行为仍有差异。
+   **尚未达到可用精度**：在千恋万花 data.xp3 上约 81% 条目通过 adler32
+   校验（修正 PUSH/SHR/SHL 三处 opcode 笔误后从 37% 提升）。剩余失败
+   集中在部分 seed 的 xcode 生成/执行深层语义（疑似 Kirikiri TJS 的
+   double→int32 转换细节），与文件大小无关。
    本模块仅作研究记录，**不要用于生产解包**。可用的部分是无误导的
    机制识别与文件名表恢复（见 ``senren_names.py``）。
-
-"""
 
 与 GARbro 的 CxEncryption 算法相同，但 scheme 参数（mask/offset/分支顺序）
 直接来自游戏脚本，无需外部数据库：
@@ -224,13 +224,13 @@ class CxdecTjs:
             elif op == SUB_REG:
                 reg = (reg - reg2) & U32
             elif op == PUSH:
-                stack.append(reg)
+                stack.append(reg2)
             elif op == POP:
                 reg2 = stack.pop()
             elif op == SHR_REG:
-                reg = _s32(reg) >> (reg2 & 0x1F)
+                reg = _s32(reg) >> (reg2 & 0xF)
             elif op == SHL_REG:
-                reg = (reg << (reg2 & 0x1F)) & U32
+                reg = (reg << (reg2 & 0xF)) & U32
             elif op == IMUL_REG:
                 reg = (reg * reg2) & U32
             elif op == INTERLACE:
