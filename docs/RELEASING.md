@@ -5,7 +5,9 @@
 **PyPI 已发布**：https://pypi.org/project/unigal-unpacker/0.1.0/
 已用隔离 venv 从 PyPI 安装验证：API / CLI / 真实解包端到端全部通过。
 
-**仍待执行**：GitHub push 与 Release（代理 502 导致 github.com 不可达）。
+**GitHub**：提交与 `v0.1.0` tag 已成功推送（远程 tag 指向 `73d296d`）；
+Release 由用户手动创建（2026-12-01）。未认证的 API 查询返回 404，
+推测仓库为私有或代理限制，不影响 git 推送结果。
 
 ## 已完成（本地）
 
@@ -39,32 +41,26 @@ unigal unpack ev204_a.pimg -> 1 个 PNG，0 失败
 用 `--index-url https://pypi.org/simple` 直连即可正常安装。这是代理缓存问题，
 不影响包本身——PyPI API 查询返回 200 且元数据完整。
 
-## 待执行（外部动作，需网络/凭据）
-
-### 1. 推送提交与 tag
+## GitHub 推送与 Release（✅ 已完成 2026-12-01）
 
 ```bash
 cd D:/GitHub/UniGal-Unpacker
 git push origin main
-git push origin v0.1.0
+git push origin v0.1.0 --force    # 因 tag 重新对齐过，需强制更新
 ```
 
-**2026-12-01 阻塞原因**：代理返回 502，`https://github.com` 不可达
-（`curl` 测试 `CONNECT tunnel failed, response 502`）。
-凭据 helper 为 `manager`，但非交互环境无法弹出登录窗。
-恢复网络后重跑即可，本地状态已就绪（main 含全部发布提交 + `v0.1.0` tag 指向 HEAD）。
-由于远程查询在此环境同样受阻，无法确认此前的 push 是否已经落地；
-网络恢复后先跑 `git status -sb` 与 `git ls-remote --tags origin` 核对，再决定是否重推。
+网络恢复后已完成推送：远程 tag `v0.1.0` 指向提交 `73d296d`，与本地一致。
+Release 由用户手动在网页创建。
 
-### 2. 创建 GitHub Release
+<details>
+<summary>过程中的网络问题（已解决）</summary>
 
-无 `gh` CLI。可网页操作：
+期间代理曾返回 502 导致 `github.com` 不可达，`git push` 卡住；
+终止卡住的进程后，网络恢复即推送成功。
+未认证 API 对仓库返回 404（根端点与用户页正常 200），
+推测仓库为私有；这不影响已完成的 git 推送。
 
-- 打开 `https://github.com/hl352310-cmyk/UniGal-Unpacker/releases/new`
-- 选择 tag `v0.1.0`
-- 标题填 `v0.1.0`
-- 正文直接复制 `CHANGELOG.md` 的 `[0.1.0]` 段落
-- 上传 `dist/` 下两个文件作为附件（可选）
+</details>
 
 ## 版本检查清单（执行前）
 
