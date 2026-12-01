@@ -17,13 +17,15 @@ def _utf16le(s: str) -> bytes:
     return s.encode("utf-16-le") + b"\x00\x00"
 
 
-def _build_xp3(files):
-    """构造一个未加密 XP3 字节流。
+def _build_xp3(files, *, compress_index: bool = True):
+    """构造一个未加密 XP3 字节流（真实布局）。
 
     files: list of (name, content, compressed)
 
-    采用迭代收敛法：offset 影响索引字节，索引字节又影响压缩长度，
-    进而影响数据区起始 offset。迭代直到稳定（通常 2-3 轮收敛）。
+    真实布局::
+
+        magic(11) + u64 索引偏移 + 文件数据 + 索引包装 + chunk 流
+        File chunk 内部再嵌 info / segm / adlr / time
     """
     entries = [
         {
@@ -35,51 +37,48 @@ def _build_xp3(files):
         for name, content, compressed in files
     ]
 
-    # 预计算每个文件在数据区内的相对偏移（数据区内部不受外部 offset 影响）
     data = bytearray()
     for e in entries:
         e["rel_offset"] = len(data)
         data += e["comp_content"]
 
-    def build_index(data_start: int) -> bytes:
-        index = bytearray()
-        for e in entries:
-            name_bytes = _utf16le(e["name"])
-            index += _chunk(xp3.CHUNK_FILE, name_bytes)
+    index = bytearray()
+    for e in entries:
+        name_bytes = _utf16le(e["name"])
 
-            info_data = struct.pack("<I", 0)
-            info_data += struct.pack("<Q", len(e["content"]))
-            info_data += struct.pack("<Q", len(e["comp_content"]))
-            info_data += name_bytes
-            index += _chunk(xp3.CHUNK_INFO, info_data)
+        info = struct.pack("<I", 0)
+        info += struct.pack("<Q", len(e["content"]))
+        info += struct.pack("<Q", len(e["comp_content"]))
+        info += struct.pack("<H", len(e["name"]))      # 字符数
+        info += name_bytes
 
-            segm_data = struct.pack("<I", 1 if e["compressed"] else 0)
-            segm_data += struct.pack("<Q", data_start + e["rel_offset"])
-            segm_data += struct.pack("<Q", len(e["content"]))
-            segm_data += struct.pack("<Q", len(e["comp_content"]))
-            index += _chunk(xp3.CHUNK_SEGM, segm_data)
+        body = _chunk(xp3.CHUNK_INFO, info)
 
-            adlr = zlib.adler32(e["content"]) & 0xFFFFFFFF
-            index += _chunk(xp3.CHUNK_ADLR, struct.pack("<I", adlr))
-            index += _chunk(xp3.CHUNK_TIME, struct.pack("<Q", 0))
-        return bytes(index)
+        segm = struct.pack("<I", 1 if e["compressed"] else 0)
+        segm += struct.pack("<Q", xp3.HEADER_SIZE + e["rel_offset"])
+        segm += struct.pack("<Q", len(e["content"]))
+        segm += struct.pack("<Q", len(e["comp_content"]))
+        body += _chunk(xp3.CHUNK_SEGM, segm)
 
-    # 迭代收敛
-    data_start = 16  # 8(magic) + 8(index_size字段)
-    for _ in range(10):
-        index = build_index(data_start)
-        index_comp = zlib.compress(index)
-        new_start = 16 + len(index_comp)
-        if new_start == data_start:
-            break
-        data_start = new_start
+        adlr = zlib.adler32(e["content"]) & 0xFFFFFFFF
+        body += _chunk(xp3.CHUNK_ADLR, struct.pack("<I", adlr))
+        body += _chunk(xp3.CHUNK_TIME, struct.pack("<Q", 0))
 
-    header = bytearray()
-    header += xp3.MAGIC
-    header += struct.pack("<Q", len(index_comp))
-    header += index_comp
+        index += _chunk(xp3.CHUNK_FILE, body)
 
-    return bytes(header) + bytes(data)
+    index_offset = xp3.HEADER_SIZE + len(data)
+    if compress_index:
+        comp = zlib.compress(bytes(index))
+        wrapper = (
+            b"\x01"
+            + struct.pack("<Q", len(comp))
+            + struct.pack("<Q", len(index))
+            + comp
+        )
+    else:
+        wrapper = b"\x00" + struct.pack("<Q", len(index)) + bytes(index)
+
+    return xp3.MAGIC + struct.pack("<Q", index_offset) + bytes(data) + wrapper
 
 
 class TestXp3Parse:

@@ -37,48 +37,66 @@ def _utf16le(s: str) -> bytes:
     return s.encode("utf-16-le") + b"\x00\x00"
 
 
-def build_xp3(files: list[tuple[str, bytes]]) -> bytes:
-    """files: [(name, content)]，全部不压缩存储。"""
+def build_xp3(
+    files: list[tuple[str, bytes]], *, compress_index: bool = True
+) -> bytes:
+    """构造真实布局的 XP3。
+
+    布局::
+
+        magic(11) + u64 索引偏移
+        文件数据...
+        索引包装: u8 flag + u64 长度 [+ u64 原长] + chunk 流
+        File chunk 内部再嵌 info / segm / adlr / time
+
+    早期版本写的是「magic(8) + 索引大小 + 平铺索引」，那套格式真实封包里不存在，
+    测试等于在自证一个错误的假设。
+    """
     data = bytearray()
     rel = []
     for _name, content in files:
         rel.append(len(data))
         data += content
 
-    def build_index(data_start: int) -> bytes:
-        index = bytearray()
-        for (name, content), off in zip(files, rel):
-            nb = _utf16le(name)
-            index += _chunk(xp3.CHUNK_FILE, nb)
+    def chunk(magic: bytes, body: bytes) -> bytes:
+        return magic + struct.pack("<Q", len(body)) + body
 
-            info = struct.pack("<I", 0)
-            info += struct.pack("<Q", len(content))
-            info += struct.pack("<Q", len(content))
-            info += nb
-            index += _chunk(xp3.CHUNK_INFO, info)
+    index = bytearray()
+    for (name, content), off in zip(files, rel):
+        nb = _utf16le(name)
+        info = struct.pack("<I", 0)                      # flags
+        info += struct.pack("<Q", len(content))          # 原始大小
+        info += struct.pack("<Q", len(content))          # 存储大小
+        info += struct.pack("<H", len(name))             # 字符数（真实封包如此）
+        info += nb
 
-            segm = struct.pack("<I", 0)
-            segm += struct.pack("<Q", data_start + off)
-            segm += struct.pack("<Q", len(content))
-            segm += struct.pack("<Q", len(content))
-            index += _chunk(xp3.CHUNK_SEGM, segm)
+        body = chunk(xp3.CHUNK_INFO, info)
+        segm = struct.pack("<I", 0)                      # 未压缩
+        segm += struct.pack("<Q", xp3.HEADER_SIZE + off)
+        segm += struct.pack("<Q", len(content))
+        segm += struct.pack("<Q", len(content))
+        body += chunk(xp3.CHUNK_SEGM, segm)
+        body += chunk(
+            xp3.CHUNK_ADLR, struct.pack("<I", zlib.adler32(content) & 0xFFFFFFFF)
+        )
+        body += chunk(xp3.CHUNK_TIME, struct.pack("<Q", 0))
+        index += chunk(xp3.CHUNK_FILE, body)
 
-            index += _chunk(
-                xp3.CHUNK_ADLR, struct.pack("<I", zlib.adler32(content) & 0xFFFFFFFF)
-            )
-            index += _chunk(xp3.CHUNK_TIME, struct.pack("<Q", 0))
-        return bytes(index)
+    index_offset = xp3.HEADER_SIZE + len(data)
+    if compress_index:
+        comp = zlib.compress(bytes(index))
+        wrapper = (
+            b"\x01"
+            + struct.pack("<Q", len(comp))
+            + struct.pack("<Q", len(index))
+            + comp
+        )
+    else:
+        wrapper = b"\x00" + struct.pack("<Q", len(index)) + bytes(index)
 
-    data_start = 16
-    for _ in range(10):
-        index = build_index(data_start)
-        index_comp = zlib.compress(index)
-        new_start = 16 + len(index_comp)
-        if new_start == data_start:
-            break
-        data_start = new_start
-
-    return xp3.MAGIC + struct.pack("<Q", len(index_comp)) + index_comp + bytes(data)
+    return (
+        xp3.MAGIC + struct.pack("<Q", index_offset) + bytes(data) + wrapper
+    )
 
 
 @pytest.fixture

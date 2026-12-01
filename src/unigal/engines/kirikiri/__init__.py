@@ -32,6 +32,58 @@ from . import psb as _psb
 from . import xp3 as _xp3
 
 
+#: 常见图片格式 magic -> 正确扩展名
+_IMAGE_SIGS = (
+    (b"\x89PNG\r\n\x1a\n", ".png"),
+    (b"\xff\xd8\xff", ".jpg"),
+    (b"GIF87a", ".gif"),
+    (b"GIF89a", ".gif"),
+    (b"BM", ".bmp"),
+)
+
+
+def sniff_image_ext(data: bytes) -> str | None:
+    """按文件头判断真实图片格式，返回扩展名；不是常见图片则返回 None。
+
+    真实游戏里扩展名经常说谎：缘之空的 ``.tlg`` 全是 WebP。
+    按内容纠正扩展名，用户才拿得到能直接打开的文件。
+    """
+    for magic, ext in _IMAGE_SIGS:
+        if data.startswith(magic):
+            return ext
+    if data[:4] == b"RIFF" and data[8:12] == b"WEBP":
+        return ".webp"
+    if data[:4] in (b"II*\x00", b"MM\x00*"):
+        return ".tif"
+    return None
+
+
+#: 常见图片格式 magic -> 正确扩展名
+_IMAGE_SIGS = (
+    (b"\x89PNG\r\n\x1a\n", ".png"),
+    (b"\xff\xd8\xff", ".jpg"),
+    (b"GIF87a", ".gif"),
+    (b"GIF89a", ".gif"),
+    (b"BM", ".bmp"),
+)
+
+
+def sniff_image_ext(data: bytes) -> str | None:
+    """按文件头判断真实图片格式，返回扩展名；不是常见图片则返回 None。
+
+    真实游戏里扩展名经常说谎：缘之空的 ``.tlg`` 全是 WebP。
+    按内容纠正扩展名，用户才拿得到能直接打开的文件。
+    """
+    for magic, ext in _IMAGE_SIGS:
+        if data.startswith(magic):
+            return ext
+    if data[:4] == b"RIFF" and data[8:12] == b"WEBP":
+        return ".webp"
+    if data[:4] in (b"II*\x00", b"MM\x00*"):
+        return ".tif"
+    return None
+
+
 class KirikiriAdapter(EngineAdapter):
     """Kirikiri / KrKrZ 引擎适配器。"""
 
@@ -381,6 +433,28 @@ class KirikiriAdapter(EngineAdapter):
                 "segments": len(entry.segments),
                 "extension": ext,
             }
+
+            # 扩展名与内容不符时按内容纠正（例：缘之空的 .tlg 其实是 WebP）
+            real_ext = sniff_image_ext(content)
+            if real_ext is not None and real_ext.lstrip(".") != ext:
+                corrected = rel_name.rsplit(".", 1)[0] + real_ext if "." in rel_name else rel_name + real_ext
+                out_path = alloc.allocate(corrected)
+                out_path.parent.mkdir(parents=True, exist_ok=True)
+                out_path.write_bytes(content)
+                metadata["declared_ext"] = ext
+                metadata["corrected_ext"] = real_ext
+                ext = real_ext.lstrip(".")
+
+            # 扩展名与内容不符时按内容纠正（例：缘之空的 .tlg 其实是 WebP）
+            real_ext = sniff_image_ext(content)
+            if real_ext is not None and real_ext.lstrip(".") != ext:
+                corrected = rel_name.rsplit(".", 1)[0] + real_ext if "." in rel_name else rel_name + real_ext
+                out_path = alloc.allocate(corrected)
+                out_path.parent.mkdir(parents=True, exist_ok=True)
+                out_path.write_bytes(content)
+                metadata["declared_ext"] = ext
+                metadata["corrected_ext"] = real_ext
+                ext = real_ext.lstrip(".")
 
             # 若为 TLG 图像，尝试解码为 PNG（便于直接查看）
             if ext == "tlg":

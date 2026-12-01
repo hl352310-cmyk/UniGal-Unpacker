@@ -1,9 +1,13 @@
 """Kirikiri XP3 封包格式解析器（未加密版）。
 
 XP3 格式（未加密）：
-    头部: magic(11) + index_size(u64 LE)
-    索引: zlib 压缩的 chunk 序列
-    数据: 文件内容按索引偏移存放
+    头部: magic(11) + index_offset(u64 LE)
+    索引: 位于 index_offset，前置一层包装 ``u8 flag + u64 长度 [+ u64 原长]``；
+          flag=0 为裸 chunk 流，flag=1 为 zlib 压缩
+    数据: 文件内容按索引里的分段偏移存放
+
+⚠️ 早期版本把头部当成 ``magic(8) + index_size``，导致索引偏移整体读错，
+真实封包一律被误判为「加密」。23 个真实样本证明格式是上面这样。
 
 索引 chunk 结构（每个 chunk）：
     magic(4) + chunk_size(u64 LE) + 数据(chunk_size 字节)
@@ -24,8 +28,11 @@ import zlib
 from dataclasses import dataclass, field
 from pathlib import Path
 
-#: XP3 文件头 magic（8 字节）
-MAGIC = b"XP3\r\n \n\x1a"
+#: XP3 文件头 magic（11 字节）；后面紧跟 u64 索引偏移
+MAGIC = b"XP3\r\n \n\x1a\x8b\x67\x01"
+
+#: 头部长度 = magic(11) + 索引偏移(8)
+HEADER_SIZE = len(MAGIC) + 8
 
 #: chunk magic 常量
 CHUNK_FILE = b"File"
@@ -77,70 +84,95 @@ def _read_utf16le(data: bytes, offset: int) -> tuple[str, int]:
     return raw.decode("utf-16-le", errors="replace"), end + 2
 
 
-def _parse_index(index_data: bytes) -> list[Xp3Entry]:
-    """解析解压后的索引数据，返回文件条目列表。"""
-    entries: list[Xp3Entry] = []
-    current: Xp3Entry | None = None
+def _decode_name(chunk: bytes, offset: int, name_len: int) -> str:
+    """解析文件名。
+
+    XP3 的 ``name_len`` 字段单位不统一：krkrz 写的是**字符数**（要 ×2 才是字节），
+    但也有实现写字节数。用「×2 是否放得下」来判定。
+    """
+    room = len(chunk) - offset
+    if name_len <= 0 or room <= 0:
+        return ""
+    nbytes = name_len * 2 if name_len * 2 <= room else name_len
+    raw = chunk[offset:offset + nbytes]
+    return raw.decode("utf-16-le", errors="replace").rstrip("\x00")
+
+
+def _fill_entry(entry: Xp3Entry, body: bytes) -> None:
+    """解析 ``File`` chunk 的内部 chunk 流，填充条目信息。"""
     pos = 0
-    size = len(index_data)
+    parsed_any = False
+    while pos + 12 <= len(body):
+        magic = body[pos:pos + 4]
+        chunk_size = struct.unpack_from("<Q", body, pos + 4)[0]
+        data = body[pos + 12:pos + 12 + chunk_size]
+        pos += 12 + chunk_size
+        parsed_any = True
 
-    while pos + 8 <= size:
-        magic = index_data[pos:pos + 4]
-        chunk_size = struct.unpack("<Q", index_data[pos + 4:pos + 12])[0]
-        pos += 12
-        chunk_data = index_data[pos:pos + chunk_size]
-        pos += chunk_size
-
-        if magic == CHUNK_FILE:
-            # 新文件开始：文件名
-            name, _ = _read_utf16le(chunk_data, 0)
-            if current is not None:
-                entries.append(current)
-            current = Xp3Entry(name=name)
-
-        elif magic == CHUNK_INFO:
-            # flags(4) + orig_size(8) + comp_size(8) + 文件名
-            if len(chunk_data) >= 20:
-                flags = struct.unpack("<I", chunk_data[0:4])[0]
-                orig_size = struct.unpack("<Q", chunk_data[4:12])[0]
-                comp_size = struct.unpack("<Q", chunk_data[12:20])[0]
-                name, _ = _read_utf16le(chunk_data, 20)
-                if current is None:
-                    current = Xp3Entry(name=name)
-                elif name:
-                    current.name = name
+        if magic == CHUNK_INFO:
+            if len(data) >= 22:
+                flags = struct.unpack_from("<I", data, 0)[0]
+                name_len = struct.unpack_from("<H", data, 20)[0]
+                entry.name = _decode_name(data, 22, name_len)
+                entry.flags = flags
+            else:
+                entry.name, _ = _read_utf16le(data, 0)
 
         elif magic == CHUNK_SEGM:
-            # bZlib(4) + offset(8) + orig_size(8) + comp_size(8)，可多个
             seg_pos = 0
-            while seg_pos + 28 <= len(chunk_data):
-                bzlib = struct.unpack("<I", chunk_data[seg_pos:seg_pos + 4])[0]
-                offset = struct.unpack("<Q", chunk_data[seg_pos + 4:seg_pos + 12])[0]
-                orig_size = struct.unpack("<Q", chunk_data[seg_pos + 12:seg_pos + 20])[0]
-                comp_size = struct.unpack("<Q", chunk_data[seg_pos + 20:seg_pos + 28])[0]
-                if current is not None:
-                    current.segments.append(
-                        Xp3Segment(
-                            offset=offset,
-                            orig_size=orig_size,
-                            comp_size=comp_size,
-                            compressed=(bzlib & 0x7) == 1,
-                        )
+            while seg_pos + 28 <= len(data):
+                bzlib = struct.unpack_from("<I", data, seg_pos)[0]
+                offset = struct.unpack_from("<Q", data, seg_pos + 4)[0]
+                orig_size = struct.unpack_from("<Q", data, seg_pos + 12)[0]
+                comp_size = struct.unpack_from("<Q", data, seg_pos + 20)[0]
+                entry.segments.append(
+                    Xp3Segment(
+                        offset=offset,
+                        orig_size=orig_size,
+                        comp_size=comp_size,
+                        compressed=(bzlib & 0x7) == 1,
                     )
+                )
                 seg_pos += 28
 
         elif magic == CHUNK_ADLR:
-            if len(chunk_data) >= 4 and current is not None:
-                current.adler32 = struct.unpack("<I", chunk_data[0:4])[0]
+            if len(data) >= 4:
+                entry.adler32 = struct.unpack_from("<I", data, 0)[0]
 
         elif magic == CHUNK_TIME:
-            if len(chunk_data) >= 8 and current is not None:
-                current.timestamp = struct.unpack("<Q", chunk_data[0:8])[0]
+            if len(data) >= 8:
+                entry.timestamp = struct.unpack_from("<Q", data, 0)[0]
 
-        # 未知 chunk 跳过
+    # 兼容简化变体：File chunk 里直接放文件名，没有内层 chunk
+    if not parsed_any or not entry.name:
+        name, _ = _read_utf16le(body, 0)
+        if name:
+            entry.name = name
 
-    if current is not None:
-        entries.append(current)
+
+def _parse_index(index_data: bytes) -> list[Xp3Entry]:
+    """解析索引 chunk 流，返回文件条目列表。
+
+    顶层是若干 ``File`` chunk，每个内部再嵌 ``info`` / ``segm`` / ``adlr`` / ``time``。
+    """
+    entries: list[Xp3Entry] = []
+    pos = 0
+    size = len(index_data)
+
+    while pos + 12 <= size:
+        magic = index_data[pos:pos + 4]
+        chunk_size = struct.unpack_from("<Q", index_data, pos + 4)[0]
+        body = index_data[pos + 12:pos + 12 + chunk_size]
+        pos += 12 + chunk_size
+
+        if magic == CHUNK_FILE:
+            entry = Xp3Entry(name="")
+            _fill_entry(entry, body)
+            entries.append(entry)
+        # 顶层其他 chunk（info/segm 平铺的旧变体）单独处理
+        elif magic in (CHUNK_INFO, CHUNK_SEGM):
+            if entries:
+                _fill_entry(entries[-1], magic + struct.pack("<Q", chunk_size) + body)
 
     return entries
 
@@ -152,19 +184,35 @@ def parse_xp3(data: bytes) -> tuple[list[Xp3Entry], int]:
     """
     if not is_xp3(data):
         raise ValueError("不是有效的 XP3 文件")
+    if len(data) < HEADER_SIZE:
+        raise ValueError("XP3 头部不完整")
 
-    index_size = struct.unpack("<Q", data[8:16])[0]
-    index_comp = data[16:16 + index_size]
+    index_offset = struct.unpack_from("<Q", data, len(MAGIC))[0]
+    if not 0 < index_offset < len(data):
+        raise ValueError(f"XP3 索引偏移非法: {index_offset}（文件 {len(data)} 字节）")
 
-    # 索引为 zlib 压缩
-    try:
-        index_data = zlib.decompress(index_comp)
-    except zlib.error as e:
-        raise ValueError(f"XP3 索引解压失败（可能已加密）: {e}") from e
+    flag = data[index_offset]
+    if flag not in (0, 1):
+        raise ValueError(
+            f"XP3 索引标志异常: 0x{flag:02x}（可能已加密，需密钥）"
+        )
+
+    length = struct.unpack_from("<Q", data, index_offset + 1)[0]
+    pos = index_offset + 9
+
+    if flag == 0:
+        # 裸 chunk 流
+        index_data = bytes(data[pos:pos + length])
+    else:
+        # zlib 压缩，前面还有一个 u64 原始长度
+        pos += 8
+        try:
+            index_data = zlib.decompress(bytes(data[pos:pos + length]))
+        except zlib.error as e:
+            raise ValueError(f"XP3 索引解压失败（可能已加密）: {e}") from e
 
     entries = _parse_index(index_data)
-    data_start = 16 + index_size
-    return entries, data_start
+    return entries, HEADER_SIZE
 
 
 def extract_entry(data: bytes, entry: Xp3Entry) -> bytes:
