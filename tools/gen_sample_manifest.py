@@ -74,9 +74,11 @@ def main(argv: list[str]) -> int:
     registry = default_registry()
     orch = Orchestrator(registry)
 
+    # 纳入所有已支持引擎的封包扩展名；can_handle 会进一步按 magic 过滤
+    archive_exts = (".xp3", ".nsa", ".ypf", ".pak", ".arc")
     archives = sorted(
         p for p in root.rglob("*")
-        if p.is_file() and p.suffix.lower() in (".xp3", ".nsa")
+        if p.is_file() and p.suffix.lower() in archive_exts
         and "Unpack_Output" not in p.parts
     )
 
@@ -89,9 +91,13 @@ def main(argv: list[str]) -> int:
             "sha256": file_sha256(arc),
         }
 
-        # 只解析索引，不解包（list_entries 对 NSA/XP3 都很快）
+        # 只解析索引，不解包（list_entries 对各引擎都很快）
         try:
             adapter = next(a for a in registry.all() if a.can_handle(arc))
+        except StopIteration:
+            # 扩展名对但 magic 不匹配的（如伪装成 .ypf 的 MPEG-PS）跳过
+            continue
+        try:
             entries = adapter.list_entries(arc)
             rec["entry_count"] = len(entries)
             # 索引层校验：前 20 个条目名字+大小（避免清单过大）

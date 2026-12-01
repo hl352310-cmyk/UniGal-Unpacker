@@ -104,10 +104,13 @@ def parse_pak(data) -> PakArchive:
         if flag == 1:
             if length < 8:
                 continue
-            # 压缩头：第一个 u32 = 压缩流长度（= 索引 length），
-            # 第二个 u32 = 解压后大小
+            # 压缩头：第一个 u32 = LZSS 流长度，第二个 u32 = 解压后大小。
+            # 白色相簿2 存在两种索引约定：
+            #   - packed_hdr == length        （length 只算 LZSS 流，头在流之前）
+            #   - packed_hdr == length - 8    （length 含 8 字节压缩头）
+            # 两种情况下数据区都是 data[off:off+length]，解压时跳过前 8 字节。
             packed_hdr, original_size = struct.unpack_from("<II", data, off)
-            if original_size == 0 or packed_hdr != length:
+            if original_size == 0 or packed_hdr not in (length, length - 8):
                 continue
             packed_size = length
         else:

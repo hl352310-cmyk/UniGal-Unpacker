@@ -102,6 +102,17 @@ class TestPakParsing:
         assert arc.entries[0].original_size == 3
         assert arc.entries[0].packed_size == 11
 
+    def test_compressed_header_length_includes_8(self):
+        """白色相簿2 变体：packed_hdr = length - 8（length 含压缩头）。"""
+        data = bytearray(build_pak([("a.tga", b"ABC")], compressed=True))
+        # 生成器 packed_hdr = len(payload) = length；改为 length-8 模拟变体
+        entry_off = 16 + 44
+        length = struct.unpack_from("<I", data, 16 + 40)[0]
+        struct.pack_into("<I", data, entry_off, length - 8)
+        arc = pak.parse_pak(bytes(data))
+        assert len(arc.entries) == 1
+        assert arc.entries[0].compressed
+
     def test_compressed_bad_header_skipped(self):
         data = bytearray(build_pak([("a.tga", b"ABC")], compressed=True))
         # 压缩头第一个 u32 改成错误值
