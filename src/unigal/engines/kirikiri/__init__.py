@@ -164,13 +164,16 @@ class KirikiriAdapter(EngineAdapter):
         progress=None,
         key=None,
         filters=None,
+        debug_layers: bool = False,
+        debug_boxes: bool = False,
     ) -> UnpackResult:
         result = UnpackResult(archive_path=archive_path, engine_name=self.display_name)
 
         # .pimg 不是归档，而是 PSB 图片容器：直接解成 PNG
         if archive_path.suffix.lower() == ".pimg":
             return self._unpack_pimg(
-                archive_path, output_dir, result, classify, progress, filters
+                archive_path, output_dir, result, classify, progress, filters,
+                debug_layers=debug_layers, debug_boxes=debug_boxes,
             )
 
         # mmap 映射而非整包读入内存：GB 级封包也不会撑爆内存
@@ -191,6 +194,9 @@ class KirikiriAdapter(EngineAdapter):
         classify: bool,
         progress,
         filters,
+        *,
+        debug_layers: bool = False,
+        debug_boxes: bool = False,
     ) -> UnpackResult:
         """把单个 ``.pimg`` 解成 PNG。
 
@@ -260,12 +266,22 @@ class KirikiriAdapter(EngineAdapter):
                 progress(i + 1, total)
 
         # 若值树里带分层信息，额外合成完整图
-        self._write_composites(archive_path, output_dir, result, classify)
+        self._write_composites(
+            archive_path, output_dir, result, classify,
+            debug_layers=debug_layers, debug_boxes=debug_boxes,
+        )
 
         return result
 
     def _write_composites(
-        self, archive_path: Path, output_dir: Path, result: UnpackResult, classify: bool
+        self,
+        archive_path: Path,
+        output_dir: Path,
+        result: UnpackResult,
+        classify: bool,
+        *,
+        debug_layers: bool = False,
+        debug_boxes: bool = False,
     ) -> None:
         """按分层信息把散图拼成完整 CG，输出 ``<名>_composed[_<组>].png``。"""
         try:
@@ -283,6 +299,15 @@ class KirikiriAdapter(EngineAdapter):
             result.warnings.append(f"图层合成失败: {e}")
             return
 
+        if debug_layers:
+            result.layers_debug = _pimg.describe_layers(layout)
+            import json as _json
+
+            (output_dir / f"{archive_path.stem}_layers.json").write_text(
+                _json.dumps(result.layers_debug, ensure_ascii=False, indent=2),
+                encoding="utf-8",
+            )
+
         stem = archive_path.stem
         single = len(rendered) == 1
         for set_name, png in rendered.items():
@@ -290,6 +315,12 @@ class KirikiriAdapter(EngineAdapter):
             name = f"{stem}_composed{suffix}.png"
             out_path = output_dir / name
             out_path.write_bytes(png)
+
+            if debug_boxes:
+                items = layout.sets()[set_name]
+                (output_dir / f"{stem}_debug{suffix}.png").write_bytes(
+                    _pimg.composite_png(layout, items, boxes=True)
+                )
 
             item = ResourceItem(
                 original_name=name,

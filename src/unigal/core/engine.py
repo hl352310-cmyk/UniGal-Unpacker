@@ -51,6 +51,8 @@ class EngineAdapter(abc.ABC):
         progress=None,
         key: Any = None,
         filters: Any = None,
+        debug_layers: bool = False,
+        debug_boxes: bool = False,
     ) -> UnpackResult:
         """解包归档文件到输出目录。
 
@@ -71,6 +73,10 @@ class EngineAdapter(abc.ABC):
             可选的 :class:`unigal.core.filters.FilterSpec`，
             通过 ``filters.keep(归档内路径)`` 决定某文件是否解包。
             ``None`` 表示全部解包。
+        debug_layers:
+            输出分层解析明细（坐标/层序/尺寸），写入 ``result.layers_debug``。
+        debug_boxes:
+            在合成图上给每个图层画红框，便于定位贴错的零件。
         """
 
     # -- 能力查询 -----------------------------------------------------

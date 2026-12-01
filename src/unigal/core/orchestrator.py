@@ -46,6 +46,8 @@ class Orchestrator:
         engine: str | None = None,
         include=None,
         exclude=None,
+        debug_layers: bool = False,
+        debug_boxes: bool = False,
     ) -> UnpackResult:
         """解包单个归档文件。
 
@@ -96,6 +98,8 @@ class Orchestrator:
             progress=progress,
             key=key,
             filters=spec if spec.active else None,
+            debug_layers=debug_layers,
+            debug_boxes=debug_boxes,
         )
         result.archive_path = archive_path
         result.engine_name = adapter.display_name

@@ -25,6 +25,8 @@ from .tlg import TlgDecodeError, TlgImage, decode_tlg, to_png_bytes
 
 __all__ = [
     "PimgImage",
+    "composite_rgba",
+    "describe_layers",
     "PimgLayer",
     "PimgLayout",
     "composite_png",
@@ -173,19 +175,33 @@ class PimgLayout:
     layers: list[PimgLayer] = field(default_factory=list)
 
     def sets(self) -> dict[str, list[PimgLayer]]:
-        """按块名首字母分组（``Aa/Ab/Ac`` 为一组，``Ba/Bb/Bc`` 为另一组）。
+        """把图层切成若干「版本」，每个版本能独立合成一张完整图。
 
-        实测：同一文件里的多组是**同一张 CG 的不同版本**（如差分/分辨率），
-        每组都能独立合成出一张完整的图，不能混在一起叠。
+        切分依据是**层序 + 满画布底图**：一个文件里可能有多张 CG 的不同版本
+        （差分/分辨率），每张都以一层铺满画布的底图收尾，按层序升序排列。
+        所以「遇到满画布层就结束当前版本」即可正确切分。
+
+        早期版本按块名首字母分组，遇到中文块名（如「背」）或非字母命名就会
+        把底图和差分拆到不同组，合成出半张图——已废弃。
+
+        组名取该版本底图的块名，便于对照散图。
         """
+        ordered = sorted(self.layers, key=lambda L: (L.depth, L.index))
         groups: dict[str, list[PimgLayer]] = {}
-        for layer in self.layers:
-            key = "all"
-            if layer.chunk_name:
-                key = layer.chunk_name[0].upper()
-            groups.setdefault(key, []).append(layer)
+        current: list[PimgLayer] = []
+        seq = 0
+        for layer in ordered:
+            current.append(layer)
+            if layer.width >= self.width and layer.height >= self.height:
+                name = layer.chunk_name or f"set{seq}"
+                groups[name] = current
+                current = []
+                seq += 1
+        if current:
+            # 尾部没有满画布底图：仍单独成组，交给上层决定如何呈现
+            groups[f"set{seq}"] = current
+
         for items in groups.values():
-            # depth 越大越靠后（实测底图 depth=2 在最底层），所以按 -depth 绘制
             items.sort(key=lambda L: (-L.depth, L.index))
         return groups
 
@@ -222,9 +238,12 @@ def _find_layers(data, chunks: Sequence[tuple[str, TlgImage]]) -> PimgLayout | N
     ints = sorted((v for v in tree.values() if isinstance(v, int)), reverse=True)
     canvas_w, canvas_h = (ints[0], ints[1]) if len(ints) >= 2 else (0, 0)
 
-    dims = {(im.width, im.height) for _, im in chunks}
+    # 尺寸 -> 候选块下标。多数情况下尺寸唯一，直接就能定块；
+    # 只有同尺寸多块（如 A/B 两个版本的同一层）时才需要块号帮忙消歧。
+    by_size: dict[tuple[int, int], list[int]] = {}
+    for i, (_, im) in enumerate(chunks):
+        by_size.setdefault((im.width, im.height), []).append(i)
 
-    # 「块号 -> 块下标」的偏移量按尺寸匹配投票得出（不同游戏可能差 1 或 2）
     raw_objs = []
     for off in offsets:
         try:
@@ -236,26 +255,34 @@ def _find_layers(data, chunks: Sequence[tuple[str, TlgImage]]) -> PimgLayout | N
             return None
         raw_objs.append(tuple(vals))
 
-    best_shift, best_score = 1, -1
-    for shift in (1, 2, 3):
-        score = 0
-        for vals in raw_objs:
-            idx = vals[_F_CHUNK] - shift
-            if 0 <= idx < len(chunks):
-                im = chunks[idx][1]
-                if (im.width, im.height) == (vals[_F_W], vals[_F_H]):
-                    score += 1
-        if score > best_score:
-            best_shift, best_score = shift, score
-
-    if best_score <= 0:
-        return None
-
+    # 层与块的对应关系：**块下标 = 块总数 - 1 - 层序号**。
+    #
+    # 三个真实文件都成立（ev113_mm 6 层、ev117a 15 层、ev112a 81 层）：
+    # 块是按「版本倒序 + 组内字母倒序」存的，而层对象按正序排列，两边正好相反。
+    #
+    # 曾经用层里的「块号」字段换算（块号 - 常数），但块号会跳号
+    # （ev112a 从 75 直接跳到 73），据此定位会把相邻层的图贴错。
+    total_chunks = len(chunks)
+    used: set[int] = set()
     layers: list[PimgLayer] = []
+
     for i, vals in enumerate(raw_objs):
-        idx = vals[_F_CHUNK] - best_shift
-        if not 0 <= idx < len(chunks):
-            continue
+        want = (vals[_F_W], vals[_F_H])
+        idx = total_chunks - 1 - i
+
+        ok = (
+            0 <= idx < total_chunks
+            and idx not in used
+            and (chunks[idx][1].width, chunks[idx][1].height) == want
+        )
+        if not ok:
+            # 兜底：同尺寸且尚未使用的块里，挑离「倒序期望位置」最近的那个
+            spare = [c for c in by_size.get(want, []) if c not in used]
+            if not spare:
+                continue
+            idx = min(spare, key=lambda c: abs(c - (total_chunks - 1 - i)))
+
+        used.add(idx)
         name, image = chunks[idx]
         layers.append(
             PimgLayer(
@@ -271,7 +298,9 @@ def _find_layers(data, chunks: Sequence[tuple[str, TlgImage]]) -> PimgLayout | N
             )
         )
 
-    if not layers:
+    # 只有一层时没有「合成」可言，输出散图就够了；
+    # 也避免把单图封包里那段凑巧像层对象的字节误当成分层信息。
+    if len(layers) < 2:
         return None
 
     if not canvas_w or not canvas_h:
@@ -340,17 +369,75 @@ def _blend_into(canvas: bytearray, cw: int, ch: int, layer: PimgLayer) -> None:
             di += 4
 
 
-def composite_png(layout: PimgLayout, layers: Sequence[PimgLayer] | None = None) -> bytes:
-    """把图层按顺序合成为 PNG 字节。"""
+def _draw_box(canvas: bytearray, cw: int, ch: int, layer: PimgLayer, thickness: int = 2) -> None:
+    """在画布上沿图层包围盒画红框（debug 用）。"""
+    x0, y0 = layer.left, layer.top
+    x1, y1 = x0 + layer.width - 1, y0 + layer.height - 1
+    for t in range(thickness):
+        for x in range(max(0, x0), min(cw, x1 + 1)):
+            for y in (y0 + t, y1 - t):
+                if 0 <= y < ch:
+                    i = (y * cw + x) * 4
+                    canvas[i:i + 4] = b"\xff\x00\x00\xff"
+        for y in range(max(0, y0), min(ch, y1 + 1)):
+            for x in (x0 + t, x1 - t):
+                if 0 <= x < cw:
+                    i = (y * cw + x) * 4
+                    canvas[i:i + 4] = b"\xff\x00\x00\xff"
+
+
+def composite_rgba(
+    layout: PimgLayout, layers: Sequence[PimgLayer] | None = None
+) -> tuple[int, int, bytearray]:
+    """按层序合成，返回 ``(宽, 高, RGBA 缓冲)``。"""
     items = list(layers if layers is not None else layout.layers)
     # 从后往前画：depth 大的先落到底层
     items.sort(key=lambda L: (-L.depth, L.index))
     canvas = bytearray(layout.width * layout.height * 4)
     for layer in items:
         _blend_into(canvas, layout.width, layout.height, layer)
-    return to_png_bytes(
-        TlgImage(width=layout.width, height=layout.height, pixels=bytes(canvas))
-    )
+    return layout.width, layout.height, canvas
+
+
+def composite_png(
+    layout: PimgLayout,
+    layers: Sequence[PimgLayer] | None = None,
+    *,
+    boxes: bool = False,
+) -> bytes:
+    """把图层按顺序合成为 PNG 字节。
+
+    ``boxes=True`` 时在每层包围盒上画红框，用于肉眼定位「哪一块贴错了」。
+    """
+    items = list(layers if layers is not None else layout.layers)
+    width, height, canvas = composite_rgba(layout, items)
+    if boxes:
+        for layer in sorted(items, key=lambda L: (L.depth, L.index)):
+            _draw_box(canvas, width, height, layer)
+    return to_png_bytes(TlgImage(width=width, height=height, pixels=bytes(canvas)))
+
+
+def describe_layers(layout: PimgLayout) -> list[dict]:
+    """把图层信息整理成可打印/可序列化的表格数据（debug 用）。"""
+    rows = []
+    for group_name, items in layout.sets().items():
+        # 绘制顺序是 -depth，这里按该顺序给出，方便对照叠加结果
+        for draw_order, L in enumerate(items):
+            rows.append(
+                {
+                    "set": group_name,
+                    "draw_order": draw_order,
+                    "index": L.index,
+                    "chunk": L.chunk_name,
+                    "size": [L.width, L.height],
+                    "left": L.left,
+                    "top": L.top,
+                    "depth": L.depth,
+                    "opacity": L.opacity,
+                    "type": L.layer_type,
+                }
+            )
+    return rows
 
 
 def render_sets(layout: PimgLayout) -> dict[str, bytes]:

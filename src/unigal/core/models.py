@@ -96,6 +96,8 @@ class UnpackResult:
     warnings: list[str] = field(default_factory=list)
     # 被筛选规则跳过、未解包的文件数
     skipped: int = 0
+    # 调试信息：分层解析出的图层表（--debug-layers 时填充）
+    layers_debug: list[dict] = field(default_factory=list)
 
     @property
     def total(self) -> int:

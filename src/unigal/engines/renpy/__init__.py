@@ -97,6 +97,8 @@ class RenPyAdapter(EngineAdapter):
         progress=None,
         key=None,
         filters=None,
+        debug_layers: bool = False,
+        debug_boxes: bool = False,
     ) -> UnpackResult:
         result = UnpackResult(archive_path=archive_path, engine_name=self.display_name)
 

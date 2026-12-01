@@ -66,6 +66,18 @@ def build_parser() -> argparse.ArgumentParser:
         help="跳过匹配的文件（可多次指定）",
     )
     p_unpack.add_argument(
+        "--debug-layers",
+        action="store_true",
+        dest="debug_layers",
+        help="输出分层明细（坐标/尺寸/层序），并写 <名>_layers.json",
+    )
+    p_unpack.add_argument(
+        "--debug-boxes",
+        action="store_true",
+        dest="debug_boxes",
+        help="在合成图上给每个图层画红框，便于定位贴错的零件",
+    )
+    p_unpack.add_argument(
         "--json", action="store_true", help="以 JSON 输出结果（便于脚本处理）"
     )
 
@@ -153,6 +165,8 @@ def cmd_unpack(args: argparse.Namespace) -> int:
                 engine=args.engine,
                 include=args.only,
                 exclude=args.exclude,
+                debug_layers=args.debug_layers,
+                debug_boxes=args.debug_boxes,
             )
         except UnpackerError as e:
             if args.json:
@@ -173,6 +187,16 @@ def cmd_unpack(args: argparse.Namespace) -> int:
         print(f"  引擎: {result.engine_name}")
         print(f"  输出: {result.output_dir}")
         print(f"  文件数: {result.total}")
+        if result.layers_debug:
+            print("  分层明细:")
+            print(f"    {'版本':10s} {'序':>2s} {'块名':8s} {'尺寸':>11s} {'位置':>13s} {'层序':>4s} {'透明':>4s}")
+            for row in result.layers_debug:
+                w, h = row["size"]
+                print(
+                    f"    {row['set']:10s} {row['draw_order']:>2d} {str(row['chunk']):8s}"
+                    f" {f'{w}x{h}':>11s} ({row['left']:>4d},{row['top']:>4d})"
+                    f" {row['depth']:>4d} {row['opacity']:>4d}"
+                )
         if result.skipped:
             print(f"  已跳过: {result.skipped}（被 --only / --exclude 过滤）")
         if classify and result.total:

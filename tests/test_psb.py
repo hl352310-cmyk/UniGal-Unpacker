@@ -494,3 +494,137 @@ class TestLayerExtraction:
 
         data = build_psb([("AA", PNG_MAGIC + b"x")])
         assert decode_layers(data) is None
+
+
+class TestGrouping:
+    """分组与层-块对应关系的回归测试（都踩过坑）。"""
+
+    def _layer(self, name, w, h, depth, left=0, top=0):
+        from unigal.engines.kirikiri.pimg import PimgLayer
+
+        return PimgLayer(
+            index=depth, image=_solid(w, h, (0, 0, 0, 255)),
+            chunk_name=name, left=left, top=top, depth=depth,
+        )
+
+    def test_sets_split_on_full_canvas_layer(self):
+        """每个版本以一层满画布底图收尾，据此切分——不依赖块名。"""
+        from unigal.engines.kirikiri.pimg import PimgLayout
+
+        layers = [
+            self._layer("Aa", 10, 10, 0),
+            self._layer("Ab", 100, 100, 1),   # A 版底图
+            self._layer("背", 10, 10, 2),     # 中文块名也要能分对
+            self._layer("背景", 100, 100, 3), # B 版底图
+        ]
+        layout = PimgLayout(100, 100, layers)
+        groups = layout.sets()
+        assert len(groups) == 2
+        sizes = sorted(len(g) for g in groups.values())
+        assert sizes == [2, 2]
+
+    def test_trailing_layers_without_base_still_grouped(self):
+        from unigal.engines.kirikiri.pimg import PimgLayout
+
+        layout = PimgLayout(100, 100, [self._layer("Aa", 10, 10, 0)])
+        groups = layout.sets()
+        assert len(groups) == 1
+        assert len(next(iter(groups.values()))) == 1
+
+    def test_draw_order_is_far_to_near(self):
+        from unigal.engines.kirikiri.pimg import PimgLayout
+
+        layout = PimgLayout(
+            100, 100,
+            [self._layer("Aa", 10, 10, 0), self._layer("Ab", 100, 100, 1)],
+        )
+        items = next(iter(layout.sets().values()))
+        assert [L.depth for L in items] == [1, 0]   # 底图先画
+
+    @pytest.mark.skipif(not REAL_LAYERED.exists(), reason="缺少分层样本")
+    def test_layer_chunk_mapping_is_one_to_one(self):
+        """层与块必须一一对应，早期用块号换算会撞车导致同一块被贴两次。"""
+        from unigal.engines.kirikiri.pimg import decode_layers
+
+        layout = decode_layers(REAL_LAYERED.read_bytes())
+        names = [L.chunk_name for L in layout.layers]
+        assert len(names) == len(set(names)), f"块被重复使用: {names}"
+
+    @pytest.mark.skipif(not REAL_LAYERED.exists(), reason="缺少分层样本")
+    def test_every_group_has_exactly_one_base(self):
+        from unigal.engines.kirikiri.pimg import decode_layers
+
+        layout = decode_layers(REAL_LAYERED.read_bytes())
+        for name, items in layout.sets().items():
+            bases = [
+                L for L in items
+                if L.width >= layout.width and L.height >= layout.height
+            ]
+            assert len(bases) == 1, f"{name} 组底图数 {len(bases)}"
+
+
+class TestGrouping:
+    """分组与层-块对应关系的回归测试（都踩过坑）。"""
+
+    def _layer(self, name, w, h, depth, left=0, top=0):
+        from unigal.engines.kirikiri.pimg import PimgLayer
+
+        return PimgLayer(
+            index=depth, image=_solid(w, h, (0, 0, 0, 255)),
+            chunk_name=name, left=left, top=top, depth=depth,
+        )
+
+    def test_sets_split_on_full_canvas_layer(self):
+        """每个版本以一层满画布底图收尾，据此切分——不依赖块名。"""
+        from unigal.engines.kirikiri.pimg import PimgLayout
+
+        layers = [
+            self._layer("Aa", 10, 10, 0),
+            self._layer("Ab", 100, 100, 1),   # A 版底图
+            self._layer("背", 10, 10, 2),     # 中文块名也要能分对
+            self._layer("背景", 100, 100, 3), # B 版底图
+        ]
+        layout = PimgLayout(100, 100, layers)
+        groups = layout.sets()
+        assert len(groups) == 2
+        sizes = sorted(len(g) for g in groups.values())
+        assert sizes == [2, 2]
+
+    def test_trailing_layers_without_base_still_grouped(self):
+        from unigal.engines.kirikiri.pimg import PimgLayout
+
+        layout = PimgLayout(100, 100, [self._layer("Aa", 10, 10, 0)])
+        groups = layout.sets()
+        assert len(groups) == 1
+        assert len(next(iter(groups.values()))) == 1
+
+    def test_draw_order_is_far_to_near(self):
+        from unigal.engines.kirikiri.pimg import PimgLayout
+
+        layout = PimgLayout(
+            100, 100,
+            [self._layer("Aa", 10, 10, 0), self._layer("Ab", 100, 100, 1)],
+        )
+        items = next(iter(layout.sets().values()))
+        assert [L.depth for L in items] == [1, 0]   # 底图先画
+
+    @pytest.mark.skipif(not REAL_LAYERED.exists(), reason="缺少分层样本")
+    def test_layer_chunk_mapping_is_one_to_one(self):
+        """层与块必须一一对应，早期用块号换算会撞车导致同一块被贴两次。"""
+        from unigal.engines.kirikiri.pimg import decode_layers
+
+        layout = decode_layers(REAL_LAYERED.read_bytes())
+        names = [L.chunk_name for L in layout.layers]
+        assert len(names) == len(set(names)), f"块被重复使用: {names}"
+
+    @pytest.mark.skipif(not REAL_LAYERED.exists(), reason="缺少分层样本")
+    def test_every_group_has_exactly_one_base(self):
+        from unigal.engines.kirikiri.pimg import decode_layers
+
+        layout = decode_layers(REAL_LAYERED.read_bytes())
+        for name, items in layout.sets().items():
+            bases = [
+                L for L in items
+                if L.width >= layout.width and L.height >= layout.height
+            ]
+            assert len(bases) == 1, f"{name} 组底图数 {len(bases)}"
