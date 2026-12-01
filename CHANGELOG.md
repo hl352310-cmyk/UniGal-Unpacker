@@ -3,6 +3,9 @@
 ## [Unreleased]
 
 ### 新增
+- Key 社 PAK 引擎（`keypak`）：Kanon / Harmonia Full HD Edition 实测
+  52/52 归档解包成功，支持带名字表与数字名两种索引
+- `KeyPakAdapter` 顶层导出（向后兼容新增）
 - HXV4 解密内嵌：DripValue VM + filter state + Hxv4 表 XChaCha20-Poly1305 解密。
   `--key-file drip_program.json` 可直接解包 HXV4 加密 XP3；
   Sanoba Witch `data.xp3` 4088 条目实测 0 失败，解出有效 TJS2100 脚本
