@@ -16,7 +16,7 @@ from .core import (
 )
 from .engines import KirikiriAdapter, RealLiveAdapter, RenPyAdapter, YuRisAdapter
 
-__version__ = "0.1.0"
+__version__ = "0.1.1"
 
 __all__ = [
     "ArchiveEntry",
