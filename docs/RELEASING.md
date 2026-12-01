@@ -1,13 +1,25 @@
-# 发布操作手册（v0.1.0）
+# 发布操作手册
 
-本文件记录 0.1.0 的发布状态。
+本文件记录 0.1.0 / 0.1.1 / 0.2.0 的发布状态。
 
-**PyPI 已发布**：https://pypi.org/project/unigal-unpacker/0.1.0/
-已用隔离 venv 从 PyPI 安装验证：API / CLI / 真实解包端到端全部通过。
+**PyPI 已发布**：
+- https://pypi.org/project/unigal-unpacker/0.1.0/
+- https://pypi.org/project/unigal-unpacker/0.1.1/
+- https://pypi.org/project/unigal-unpacker/0.2.0/
 
-**GitHub**：提交与 `v0.1.0` tag 已成功推送（远程 tag 指向 `73d296d`）；
-Release 由用户手动创建（2026-12-01）。未认证的 API 查询返回 404，
-推测仓库为私有或代理限制，不影响 git 推送结果。
+各版本均用隔离 venv 从 PyPI 安装验证：API / CLI / 真实解包端到端全部通过。
+
+**GitHub**：三个版本的提交与 tag 均已推送，三个 Release 均已创建（2026-12-01）：
+
+| 版本 | tag | Release | 构建产物 |
+|---|---|---|---|
+| 0.2.0 | `v0.2.0` → `c2f8c22` | ✅ 补建 | wheel + sdist |
+| 0.1.1 | `v0.1.1` → `a064ab3` | ✅ 补建 | 无（对齐版本） |
+| 0.1.0 | `v0.1.0` → `c51247e` | ✅ 用户手动创建 | wheel + sdist |
+
+其中 `v0.1.1` 与 `v0.2.0` 的 Release 是后续补建的：tag 随 `git push --tags`
+推送后不会自动生成 Release（两者是 GitHub 上的独立对象），需单独创建。
+仓库为公开仓库；早前未认证 API 返回 404 是代理/路径拼写问题，加 token 后正常。
 
 ## 已完成（本地）
 
@@ -57,17 +69,34 @@ Release 由用户手动在网页创建。
 
 期间代理曾返回 502 导致 `github.com` 不可达，`git push` 卡住；
 终止卡住的进程后，网络恢复即推送成功。
-未认证 API 对仓库返回 404（根端点与用户页正常 200），
-推测仓库为私有；这不影响已完成的 git 推送。
+未认证 API 对仓库返回 404（根端点与用户页正常 200），当时推测为私有仓库；
+实际仓库为公开，加 token 后 API 正常返回 200，不影响 git 推送。
 
 </details>
 
 ## 版本检查清单（执行前）
 
 ```bash
-python -c "import unigal; print(unigal.__version__)"   # 应为 0.1.0
-grep '^version' pyproject.toml                          # 应为 0.1.0
-git tag -l                                              # 应有 v0.1.0
+python -c "import unigal; print(unigal.__version__)"   # 应为 0.2.0
+grep '^version' pyproject.toml                          # 应为 0.2.0
+git tag -l                                              # 应有 v0.1.0 / v0.1.1 / v0.2.0
 python -m twine check dist/*                            # 两个 PASSED
-python -m pytest -q --cov=unigal --cov-fail-under=80    # 273 passed
+python -m pytest -q --cov=unigal --cov-fail-under=80    # 317 passed, 81.22%
+```
+
+## 补建 Release（如 tag 已推但 Release 缺失）
+
+`git push --tags` 只推 tag，不会创建 Release。用 GitHub API 补建：
+
+```bash
+export GH_TOKEN=<fine-grained token, Contents: read and write>
+curl -s -H "Authorization: Bearer $GH_TOKEN" \
+  -H "Accept: application/vnd.github+json" \
+  -X POST https://api.github.com/repos/hl352310-cmyk/UniGal-Unpacker/releases \
+  -d '{"tag_name":"v0.2.0","name":"v0.2.0","body":"...","draft":false,"prerelease":false}'
+# 上传产物：
+curl -s -H "Authorization: Bearer $GH_TOKEN" \
+  -H "Content-Type: application/octet-stream" \
+  --data-binary @dist/unigal_unpacker-0.2.0-py3-none-any.whl \
+  "https://uploads.github.com/repos/hl352310-cmyk/UniGal-Unpacker/releases/<id>/assets?name=unigal_unpacker-0.2.0-py3-none-any.whl"
 ```
