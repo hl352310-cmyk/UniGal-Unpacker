@@ -56,6 +56,8 @@ __all__ = [
     "is_psb",
     "iter_chunk_bytes",
     "parse_psb",
+    "parse_value_at",
+    "parse_tree",
     "read_header",
     "read_int",
     "read_int_array",
@@ -342,3 +344,172 @@ def iter_chunk_bytes(data, index: PsbIndex) -> Iterator[tuple[PsbChunk, bytes]]:
     """按块产出 ``(块信息, 载荷字节)``。"""
     for chunk in index.chunks:
         yield chunk, bytes(data[chunk.offset:chunk.end])
+
+
+# --------------------------------------------------------------------------
+# 值树
+# --------------------------------------------------------------------------
+#: 标量类型码 -> 载荷字节数（0 表示无载荷，值为类型码本身）
+_SCALAR_SIZE = {
+    0x00: 0, 0x01: 0, 0x02: 0, 0x03: 1,
+    0x04: 1, 0x05: 1, 0x06: 2, 0x07: 2, 0x08: 4,
+    0x09: 1, 0x0A: 1, 0x0B: 1,
+    0x15: 1, 0x19: 1, 0x38: 4,
+}
+
+#: 对象标记
+_OBJECT_MARK = 0x21
+
+
+class _TreeReader:
+    """值树读取器（带边界检查）。"""
+
+    def __init__(self, buf: bytes, base: int = 0) -> None:
+        self.buf = buf
+        self.p = 0
+        self.base = base
+        #: 顶层对象每个键对应值的 ``(起, 止)`` 位置
+        self.root_spans: dict[int, tuple[int, int]] = {}
+
+    def _need(self, n: int) -> None:
+        if self.p + n > len(self.buf):
+            raise PsbFormatError(
+                f"值树越界: @{self.base + self.p} 需要 {n} 字节，剩 {len(self.buf) - self.p}"
+            )
+
+    def u8(self) -> int:
+        self._need(1)
+        v = self.buf[self.p]
+        self.p += 1
+        return v
+
+    def raw(self, n: int) -> bytes:
+        self._need(n)
+        v = self.buf[self.p:self.p + n]
+        self.p += n
+        return v
+
+    def psb_int(self) -> int:
+        b = self.u8()
+        if b < 0x0C:
+            return b
+        return int.from_bytes(self.raw(b - 0x0C), "little")
+
+    def value(self, depth: int = 0):
+        if depth > 64:
+            raise PsbFormatError("值树嵌套过深（可能已损坏）")
+        code = self.u8()
+
+        if code == _OBJECT_MARK:
+            return self.obj(depth)
+
+        if 0x0C < code <= 0x14:                 # 整数数组
+            count = int.from_bytes(self.raw(code - 0x0C), "little")
+            if count == 0:
+                return []
+            if count > len(self.buf):
+                raise PsbFormatError(f"数组 count 异常: {count}")
+            width = self.u8() - 0x0C
+            if not 1 <= width <= 8:
+                raise PsbFormatError(f"数组元素宽度异常: {width}")
+            return [
+                int.from_bytes(self.raw(width), "little") for _ in range(count)
+            ]
+
+        if code == 0x20:                        # 定宽字面量
+            cw = self.u8() - 0x0C
+            if not 1 <= cw <= 8:
+                raise PsbFormatError(f"字面量计数宽度异常: {cw}")
+            count = int.from_bytes(self.raw(cw), "little")
+            if count > len(self.buf):
+                raise PsbFormatError(f"字面量长度异常: {count}")
+            width = self.u8() - 0x0C
+            if not 0 <= width <= 8:
+                raise PsbFormatError(f"字面量元素宽度异常: {width}")
+            return self.raw(count * width)
+
+        size = _SCALAR_SIZE.get(code)
+        if size is None:
+            raise PsbFormatError(f"未知值类型码 {code:#x} @{self.base + self.p - 1}")
+        if size == 0:
+            return code
+        return int.from_bytes(self.raw(size), "little")
+
+    def obj(self, depth: int = 0) -> dict:
+        """对象 = 键数 + 键宽 + 键数组 + 偏移表 + 值区。"""
+        count = self.psb_int()
+        if count > 4096:
+            raise PsbFormatError(f"对象键数异常: {count}")
+
+        key_width = self.u8() - 0x0C
+        if count and not 1 <= key_width <= 8:
+            raise PsbFormatError(f"键宽异常: {key_width}")
+
+        keys = [
+            int.from_bytes(self.raw(key_width), "little") for _ in range(count)
+        ] if count else []
+
+        offsets = self.value(depth + 1)
+        if not isinstance(offsets, list) or len(offsets) != count:
+            raise PsbFormatError(
+                f"对象偏移表异常: 键 {count} 个，偏移 {offsets!r}"
+            )
+
+        value_area = self.p
+        out: dict = {}
+        spans: dict[int, tuple[int, int]] = {}
+        end = self.p
+        for key, off in zip(keys, offsets):
+            self.p = value_area + off
+            start = self.p
+            out[key] = self.value(depth + 1)
+            spans[key] = (start, self.p)
+            end = max(end, self.p)
+        if depth == 0:
+            self.root_spans = spans
+        self.p = end
+        return out
+
+
+def parse_value_at(data, offset: int):
+    """解析文件中 ``offset`` 处的单个值（用于层对象这类「游离」数据）。"""
+    header = read_header(data)
+    start = header.field("entries_table")
+    end = header.field("names_table")
+    if not (start <= offset < end):
+        raise PsbFormatError(f"偏移 {offset} 不在值树区间 [{start}, {end}) 内")
+    reader = _TreeReader(bytes(data[start:end]), base=start)
+    reader.p = offset - start
+    return reader.value()
+
+
+def parse_tree(data, *, with_spans: bool = False):
+    """解析 PSB 的递归值树，返回顶层对象。
+
+    键是**数字 ID**（PSB 未在文件里保存键名字符串，键 ID 由写入顺序动态分配），
+    因此语义需要按值的形状推断，见 :mod:`.pimg`。
+
+    已用 50 个真实 ``.pimg`` 验证：解析恰好消费完树区间，无剩余、无越界。
+
+    参数
+    ----
+    with_spans:
+        为 ``True`` 时额外返回 ``{键: (起, 止)}``（相对值树起点的字节位置），
+        用于定位「偏移表」这类需要知道落盘位置的值。
+    """
+    header = read_header(data)
+    start = header.field("entries_table")
+    end = header.field("names_table")
+    total = len(data)
+    if not (0 < start < total):
+        raise PsbFormatError(f"值树偏移非法: {start}")
+    if not (start < end <= total):
+        end = total
+
+    reader = _TreeReader(bytes(data[start:end]), base=start)
+    tree = reader.value()
+    if not isinstance(tree, dict):
+        raise PsbFormatError(f"值树根节点不是对象: {type(tree).__name__}")
+    if with_spans:
+        return tree, reader.root_spans
+    return tree

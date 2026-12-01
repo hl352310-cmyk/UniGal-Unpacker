@@ -259,7 +259,53 @@ class KirikiriAdapter(EngineAdapter):
             if progress:
                 progress(i + 1, total)
 
+        # 若值树里带分层信息，额外合成完整图
+        self._write_composites(archive_path, output_dir, result, classify)
+
         return result
+
+    def _write_composites(
+        self, archive_path: Path, output_dir: Path, result: UnpackResult, classify: bool
+    ) -> None:
+        """按分层信息把散图拼成完整 CG，输出 ``<名>_composed[_<组>].png``。"""
+        try:
+            with open_archive(archive_path) as data:
+                layout = _pimg.decode_layers(bytes(data))
+        except (ValueError, IndexError, MemoryError) as e:
+            result.warnings.append(f"分层信息解析失败: {e}")
+            return
+        if layout is None:
+            return
+
+        try:
+            rendered = _pimg.render_sets(layout)
+        except (ValueError, IndexError, MemoryError) as e:
+            result.warnings.append(f"图层合成失败: {e}")
+            return
+
+        stem = archive_path.stem
+        single = len(rendered) == 1
+        for set_name, png in rendered.items():
+            suffix = "" if single else f"_{set_name}"
+            name = f"{stem}_composed{suffix}.png"
+            out_path = output_dir / name
+            out_path.write_bytes(png)
+
+            item = ResourceItem(
+                original_name=name,
+                path=out_path,
+                size=len(png),
+                uncompressed_size=len(png),
+                metadata={
+                    "container": "psb",
+                    "composed": True,
+                    "layers": len(layout.layers),
+                    "canvas": [layout.width, layout.height],
+                },
+            )
+            if classify:
+                item.kind = _classify.classify(name)
+            result.items.append(item)
 
     def _extract_all(
         self,

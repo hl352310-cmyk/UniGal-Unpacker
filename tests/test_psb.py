@@ -323,6 +323,14 @@ REAL_SAMPLE = Path(
     )
 )
 
+#: 带分层信息的样本（多块 + 值树里的层对象）
+REAL_LAYERED = Path(
+    os.environ.get(
+        "UNIGAL_SAMPLE_PIMG_LAYERED",
+        r"D:\GAL\(無修正ゲーム) 千恋万花 中国語版\unencrypted\ev113_mm.pimg",
+    )
+)
+
 
 @pytest.mark.skipif(not REAL_SAMPLE.exists(), reason="缺少真实 pimg 样本")
 class TestRealSample:
@@ -355,3 +363,134 @@ class TestRealSample:
         png = Path(result.items[0].path)
         assert png.suffix == ".png"
         assert png.read_bytes()[:8] == PNG_MAGIC
+
+
+# --------------------------------------------------------------------------
+# 值树与图层合成
+# --------------------------------------------------------------------------
+class TestTree:
+    def test_real_tree_parses(self):
+        if not REAL_SAMPLE.exists():
+            pytest.skip("缺少真实样本")
+        tree = psb.parse_tree(REAL_SAMPLE.read_bytes())
+        assert isinstance(tree, dict) and tree
+
+    def test_tree_has_spans(self):
+        if not REAL_SAMPLE.exists():
+            pytest.skip("缺少真实样本")
+        tree, spans = psb.parse_tree(REAL_SAMPLE.read_bytes(), with_spans=True)
+        assert set(spans) == set(tree)
+        for start, end in spans.values():
+            assert 0 <= start < end
+
+    def test_value_at_rejects_outside_range(self):
+        if not REAL_SAMPLE.exists():
+            pytest.skip("缺少真实样本")
+        data = REAL_SAMPLE.read_bytes()
+        with pytest.raises(psb.PsbFormatError):
+            psb.parse_value_at(data, 8)
+
+
+def _solid(width, height, rgba):
+    from unigal.engines.kirikiri.tlg import TlgImage
+
+    return TlgImage(width=width, height=height, pixels=bytes(rgba) * (width * height))
+
+
+class TestCompositing:
+    def test_single_layer(self):
+        from unigal.engines.kirikiri.pimg import PimgLayer, PimgLayout, composite_png
+
+        img = _solid(2, 2, (10, 20, 30, 255))
+        layout = PimgLayout(2, 2, [PimgLayer(index=0, image=img, depth=0)])
+        png = composite_png(layout)
+        assert png.startswith(b"\x89PNG")
+
+    def test_back_layer_drawn_first(self):
+        """depth 大的先画（在底层），depth 小的后画（盖在上面）。"""
+        from unigal.engines.kirikiri.pimg import PimgLayer, PimgLayout, _blend_into
+
+        back = _solid(2, 2, (255, 0, 0, 255))
+        front = _solid(2, 2, (0, 0, 255, 255))
+        layout = PimgLayout(
+            2, 2,
+            [
+                PimgLayer(index=0, image=front, depth=0),
+                PimgLayer(index=1, image=back, depth=5),
+            ],
+        )
+        canvas = bytearray(2 * 2 * 4)
+        for layer in sorted(layout.layers, key=lambda L: (-L.depth, L.index)):
+            _blend_into(canvas, 2, 2, layer)
+        assert tuple(canvas[0:4]) == (0, 0, 255, 255)
+
+    def test_offset_placement(self):
+        from unigal.engines.kirikiri.pimg import PimgLayer, PimgLayout, _blend_into
+
+        img = _solid(1, 1, (0, 255, 0, 255))
+        layout = PimgLayout(3, 1, [PimgLayer(index=0, image=img, left=2, top=0, depth=0)])
+        canvas = bytearray(3 * 4)
+        _blend_into(canvas, 3, 1, layout.layers[0])
+        assert tuple(canvas[8:12]) == (0, 255, 0, 255)   # 落在地 3 列
+        assert canvas[0:4] == bytes(4)                   # 其余保持透明
+
+    def test_clipping_outside_canvas(self):
+        from unigal.engines.kirikiri.pimg import PimgLayer, PimgLayout, _blend_into
+
+        img = _solid(2, 2, (255, 255, 255, 255))
+        layout = PimgLayout(1, 1, [PimgLayer(index=0, image=img, left=-1, top=-1, depth=0)])
+        canvas = bytearray(1 * 4)
+        _blend_into(canvas, 1, 1, layout.layers[0])       # 不应抛异常
+        assert tuple(canvas[0:4]) == (255, 255, 255, 255)
+
+    def test_opacity(self):
+        from unigal.engines.kirikiri.pimg import PimgLayer, PimgLayout, _blend_into
+
+        img = _solid(1, 1, (255, 255, 255, 255))
+        layout = PimgLayout(1, 1, [PimgLayer(index=0, image=img, opacity=128, depth=0)])
+        canvas = bytearray(4)
+        _blend_into(canvas, 1, 1, layout.layers[0])
+        assert 120 <= canvas[0] <= 135
+
+
+class TestLayerExtraction:
+    @pytest.mark.skipif(not REAL_LAYERED.exists(), reason="缺少分层样本")
+    def test_layers_have_geometry(self):
+        from unigal.engines.kirikiri.pimg import decode_layers
+
+        layout = decode_layers(REAL_LAYERED.read_bytes())
+        assert layout is not None
+        assert layout.width > 0 and layout.height > 0
+        assert layout.layers
+        for layer in layout.layers:
+            assert layer.image.width > 0
+            assert 0 <= layer.opacity <= 255
+
+    @pytest.mark.skipif(not REAL_LAYERED.exists(), reason="缺少分层样本")
+    def test_groups_by_chunk_prefix(self):
+        from unigal.engines.kirikiri.pimg import decode_layers
+
+        layout = decode_layers(REAL_LAYERED.read_bytes())
+        groups = layout.sets()
+        assert groups
+        for name, items in groups.items():
+            assert name
+            # 绘制顺序：depth 大的在前（底层）
+            depths = [L.depth for L in items]
+            assert depths == sorted(depths, reverse=True)
+
+    @pytest.mark.skipif(not REAL_LAYERED.exists(), reason="缺少分层样本")
+    def test_render_sets_produces_png(self):
+        from unigal.engines.kirikiri.pimg import decode_layers, render_sets
+
+        layout = decode_layers(REAL_LAYERED.read_bytes())
+        rendered = render_sets(layout)
+        assert rendered
+        for png in rendered.values():
+            assert png.startswith(b"\x89PNG")
+
+    def test_synthetic_without_tree_returns_none(self):
+        from unigal.engines.kirikiri.pimg import decode_layers
+
+        data = build_psb([("AA", PNG_MAGIC + b"x")])
+        assert decode_layers(data) is None
