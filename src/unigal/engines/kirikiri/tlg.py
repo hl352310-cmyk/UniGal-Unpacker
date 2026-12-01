@@ -534,6 +534,32 @@ def _decode_tlg6(data: bytes) -> TlgImage:
 # 入口
 # ============================================================================
 
+def probe_size(data: bytes) -> tuple[int, int] | None:
+    """只读头部拿到 ``(宽, 高)``，不解码像素。
+
+    分层解析需要先知道每块图的尺寸来判断哪些层铺满画布，
+    但为了这一步去解码整张 1080p 太浪费——真实样本里 81 张图要几十秒。
+    """
+    if data.startswith(TLG0_MAGIC):
+        try:
+            return probe_size(_unwrap_sds(data))
+        except (TlgDecodeError, ValueError):
+            return None
+    if data.startswith(TLG5_MAGIC):
+        pos = len(TLG5_MAGIC) + 1
+        if pos + 12 > len(data):
+            return None
+        width, height = struct.unpack_from("<II", data, pos)
+        return (width, height)
+    if data.startswith(TLG6_MAGIC):
+        pos = len(TLG6_MAGIC) + 4
+        if pos + 12 > len(data):
+            return None
+        width, height = struct.unpack_from("<II", data, pos)
+        return (width, height)
+    return None
+
+
 def decode_tlg(data: bytes) -> TlgImage:
     """解码 TLG 数据为 RGBA 图像。
 

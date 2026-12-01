@@ -628,3 +628,177 @@ class TestGrouping:
                 if L.width >= layout.width and L.height >= layout.height
             ]
             assert len(bases) == 1, f"{name} 组底图数 {len(bases)}"
+
+
+class TestCompatInference:
+    """字段布局兼容性：不依赖固定的字段位置。"""
+
+    #: ev113_mm 的 6 个层对象真实取值（高,块号,类型,left,层序,透明,top,?,?,宽）
+    REAL_OBJS = (
+        (440, 7, 6, 862, 0, 255, 474, 13, 1, 545),
+        (408, 6, 6, 864, 1, 255, 483, 13, 1, 542),
+        (1080, 5, 4, 21, 2, 255, 5, 13, 1, 1920),
+        (440, 4, 6, 862, 3, 255, 474, 13, 1, 545),
+        (408, 3, 6, 864, 4, 255, 483, 13, 1, 542),
+        (1080, 2, 4, 21, 5, 255, 5, 13, 1, 1920),
+    )
+    DIMS = {(545, 440), (542, 408), (1920, 1080)}
+
+    def test_roles_on_native_layout(self):
+        from unigal.engines.kirikiri.pimg import _infer_roles
+
+        roles = _infer_roles(self.REAL_OBJS, self.DIMS, (1920, 1080))
+        assert roles == {
+            "w": 9, "h": 0, "depth": 4, "alpha": 5, "left": 3, "top": 6,
+        }
+
+    @pytest.mark.parametrize("seed", [0, 1, 2, 7])
+    def test_roles_survive_permutation(self, seed):
+        """字段顺序被打乱后仍应还原出同样的语义——换封装工具时不至于崩。"""
+        import random
+
+        from unigal.engines.kirikiri.pimg import _infer_roles
+
+        rnd = random.Random(seed)
+        perm = list(range(10))
+        rnd.shuffle(perm)
+        shuffled = [tuple(o[p] for p in perm) for o in self.REAL_OBJS]
+
+        roles = _infer_roles(shuffled, self.DIMS, (1920, 1080))
+        assert roles is not None
+        back = {k: perm[v] for k, v in roles.items() if v is not None}
+        assert back["w"] == 9 and back["h"] == 0
+        assert back["depth"] == 4
+        assert back["left"] == 3 and back["top"] == 6
+
+    def test_inference_rejects_inconsistent_data(self):
+        from unigal.engines.kirikiri.pimg import _infer_roles
+
+        # 尺寸完全对不上任何块 -> 反推失败，交给固定布局兜底
+        assert _infer_roles(self.REAL_OBJS, {(7, 7)}, (1920, 1080)) is None
+
+
+class TestProbing:
+    """几何探测不应解码像素（81 块的样本解码要几十秒）。"""
+
+    def test_probe_does_not_decode(self, monkeypatch):
+        from unigal.engines.kirikiri import pimg
+
+        def boom(*a, **k):
+            raise AssertionError("探测阶段不应调用解码")
+
+        monkeypatch.setattr(pimg, "decode_tlg", boom)
+        if not REAL_LAYERED.exists():
+            pytest.skip("缺少分层样本")
+        layout = pimg.probe_layers(REAL_LAYERED.read_bytes())
+        assert layout is not None
+        assert all(L.image is None for L in layout.layers)
+        assert all(L.width > 0 and L.height > 0 for L in layout.layers)
+
+    @pytest.mark.skipif(not REAL_LAYERED.exists(), reason="缺少分层样本")
+    def test_probe_matches_decode(self):
+        from unigal.engines.kirikiri.pimg import decode_layers, probe_layers
+
+        data = REAL_LAYERED.read_bytes()
+        a = probe_layers(data)
+        b = decode_layers(data)
+        assert (a.width, a.height) == (b.width, b.height)
+        assert len(a.layers) == len(b.layers)
+        for x, y in zip(a.layers, b.layers):
+            assert (x.left, x.top, x.width, x.height, x.depth) == (
+                y.left, y.top, y.width, y.height, y.depth,
+            )
+
+    @pytest.mark.skipif(not REAL_LAYERED.exists(), reason="缺少分层样本")
+    def test_decode_fills_images(self):
+        from unigal.engines.kirikiri.pimg import decode_layers
+
+        layout = decode_layers(REAL_LAYERED.read_bytes())
+        assert all(L.image is not None for L in layout.layers)
+
+
+class TestCompatInference:
+    """字段布局兼容性：不依赖固定的字段位置。"""
+
+    #: ev113_mm 的 6 个层对象真实取值（高,块号,类型,left,层序,透明,top,?,?,宽）
+    REAL_OBJS = (
+        (440, 7, 6, 862, 0, 255, 474, 13, 1, 545),
+        (408, 6, 6, 864, 1, 255, 483, 13, 1, 542),
+        (1080, 5, 4, 21, 2, 255, 5, 13, 1, 1920),
+        (440, 4, 6, 862, 3, 255, 474, 13, 1, 545),
+        (408, 3, 6, 864, 4, 255, 483, 13, 1, 542),
+        (1080, 2, 4, 21, 5, 255, 5, 13, 1, 1920),
+    )
+    DIMS = {(545, 440), (542, 408), (1920, 1080)}
+
+    def test_roles_on_native_layout(self):
+        from unigal.engines.kirikiri.pimg import _infer_roles
+
+        roles = _infer_roles(self.REAL_OBJS, self.DIMS, (1920, 1080))
+        assert roles == {
+            "w": 9, "h": 0, "depth": 4, "alpha": 5, "left": 3, "top": 6,
+        }
+
+    @pytest.mark.parametrize("seed", [0, 1, 2, 7])
+    def test_roles_survive_permutation(self, seed):
+        """字段顺序被打乱后仍应还原出同样的语义——换封装工具时不至于崩。"""
+        import random
+
+        from unigal.engines.kirikiri.pimg import _infer_roles
+
+        rnd = random.Random(seed)
+        perm = list(range(10))
+        rnd.shuffle(perm)
+        shuffled = [tuple(o[p] for p in perm) for o in self.REAL_OBJS]
+
+        roles = _infer_roles(shuffled, self.DIMS, (1920, 1080))
+        assert roles is not None
+        back = {k: perm[v] for k, v in roles.items() if v is not None}
+        assert back["w"] == 9 and back["h"] == 0
+        assert back["depth"] == 4
+        assert back["left"] == 3 and back["top"] == 6
+
+    def test_inference_rejects_inconsistent_data(self):
+        from unigal.engines.kirikiri.pimg import _infer_roles
+
+        # 尺寸完全对不上任何块 -> 反推失败，交给固定布局兜底
+        assert _infer_roles(self.REAL_OBJS, {(7, 7)}, (1920, 1080)) is None
+
+
+class TestProbing:
+    """几何探测不应解码像素（81 块的样本解码要几十秒）。"""
+
+    def test_probe_does_not_decode(self, monkeypatch):
+        from unigal.engines.kirikiri import pimg
+
+        def boom(*a, **k):
+            raise AssertionError("探测阶段不应调用解码")
+
+        monkeypatch.setattr(pimg, "decode_tlg", boom)
+        if not REAL_LAYERED.exists():
+            pytest.skip("缺少分层样本")
+        layout = pimg.probe_layers(REAL_LAYERED.read_bytes())
+        assert layout is not None
+        assert all(L.image is None for L in layout.layers)
+        assert all(L.width > 0 and L.height > 0 for L in layout.layers)
+
+    @pytest.mark.skipif(not REAL_LAYERED.exists(), reason="缺少分层样本")
+    def test_probe_matches_decode(self):
+        from unigal.engines.kirikiri.pimg import decode_layers, probe_layers
+
+        data = REAL_LAYERED.read_bytes()
+        a = probe_layers(data)
+        b = decode_layers(data)
+        assert (a.width, a.height) == (b.width, b.height)
+        assert len(a.layers) == len(b.layers)
+        for x, y in zip(a.layers, b.layers):
+            assert (x.left, x.top, x.width, x.height, x.depth) == (
+                y.left, y.top, y.width, y.height, y.depth,
+            )
+
+    @pytest.mark.skipif(not REAL_LAYERED.exists(), reason="缺少分层样本")
+    def test_decode_fills_images(self):
+        from unigal.engines.kirikiri.pimg import decode_layers
+
+        layout = decode_layers(REAL_LAYERED.read_bytes())
+        assert all(L.image is not None for L in layout.layers)

@@ -21,7 +21,7 @@ from dataclasses import dataclass, field
 from typing import Sequence
 
 from . import psb
-from .tlg import TlgDecodeError, TlgImage, decode_tlg, to_png_bytes
+from .tlg import TlgDecodeError, TlgImage, decode_tlg, probe_size, to_png_bytes
 
 __all__ = [
     "PimgImage",
@@ -31,6 +31,7 @@ __all__ = [
     "PimgLayout",
     "composite_png",
     "decode_layers",
+    "probe_layers",
     "decode_pimg",
     "render_sets",
     "sniff_magic",
@@ -143,27 +144,122 @@ _F_W = 9
 _MIN_LAYER_FIELDS = 10
 
 
+def _infer_roles(
+    objs: Sequence[tuple[int, ...]],
+    chunk_dims: set[tuple[int, int]],
+    canvas: tuple[int, int],
+) -> dict | None:
+    """从数据反推每个字段的角色，而不是死记位置。
+
+    不同封装工具写出的层对象字段顺序可能不同（PSB 不存键名，只能按值判断）。
+    这里用「值的形状」认定角色，要求全部层都自洽，否则返回 None 交给固定布局兜底。
+
+    - 宽/高：某一对字段，逐层都能对上某个块的实际尺寸
+    - 层序：取值恰好是 ``0..N-1`` 的一个排列
+    - 透明度：优先取「全为 255」的常量字段
+    - 左/上：剩余字段里能让框落在画布内的那一对；铺满画布的层坐标本就可疑
+      （实测存成 (21,5) 这类伪偏移），对它们放宽边界检查
+    """
+    n = len(objs)
+    if n < 2:
+        return None
+    width = len(objs[0])
+    if any(len(o) != width for o in objs):
+        return None
+
+    canvas_w, canvas_h = canvas
+
+    # --- 宽高 ---
+    best_wh = None
+    for hi in range(width):
+        for wi in range(width):
+            if hi == wi:
+                continue
+            if all((o[wi], o[hi]) in chunk_dims for o in objs):
+                score = sum(o[wi] + o[hi] for o in objs)
+                if best_wh is None or score > best_wh[0]:
+                    best_wh = (score, wi, hi)
+    if best_wh is None:
+        return None
+    _, wi, hi = best_wh
+
+    # --- 层序 ---
+    depth_idx = None
+    for idx in range(width):
+        if idx in (wi, hi):
+            continue
+        if sorted(o[idx] for o in objs) == list(range(n)):
+            depth_idx = idx
+            break
+
+    # --- 透明度：优先「全 255」的常量字段 ---
+    alpha_idx = None
+    for idx in range(width):
+        if idx in (wi, hi, depth_idx):
+            continue
+        if all(o[idx] == 255 for o in objs):
+            alpha_idx = idx
+            break
+
+    # --- 左/上：能落在画布内的那一对，取「数值最大」的组合 ---
+    taken = {wi, hi, depth_idx, alpha_idx}
+    rest = [i for i in range(width) if i not in taken]
+    best_pos = None
+    for a in rest:
+        for b in rest:
+            if a == b:
+                continue
+            ok = True
+            for o in objs:
+                w, h = o[wi], o[hi]
+                if w < canvas_w and not (0 <= o[a] and o[a] + w <= canvas_w):
+                    ok = False
+                    break
+                if h < canvas_h and not (0 <= o[b] and o[b] + h <= canvas_h):
+                    ok = False
+                    break
+            if not ok:
+                continue
+            score = sum(o[a] + o[b] for o in objs)
+            if best_pos is None or score > best_pos[0]:
+                best_pos = (score, a, b)
+    if best_pos is None:
+        return None
+
+    return {
+        "w": wi,
+        "h": hi,
+        "depth": depth_idx,
+        "alpha": alpha_idx,
+        "left": best_pos[1],
+        "top": best_pos[2],
+    }
+
+
 @dataclass
 class PimgLayer:
-    """一个图层：一块图像 + 它在画布上的位置。"""
+    """一个图层：一块图像 + 它在画布上的位置。
+
+    ``image`` 可以为 None——只探测几何（不解码像素）时用，
+    这样兼容性校验不必把几十张 1080p 全解一遍。
+    """
 
     index: int
-    image: TlgImage
     chunk_name: str | None = None
     left: int = 0
     top: int = 0
+    width: int = 0
+    height: int = 0
     opacity: int = 255
     depth: int = 0
     layer_type: int = 0
+    image: TlgImage | None = None
     raw: tuple = ()
 
-    @property
-    def width(self) -> int:
-        return self.image.width
-
-    @property
-    def height(self) -> int:
-        return self.image.height
+    def __post_init__(self) -> None:
+        if self.image is not None and not self.width:
+            self.width = self.image.width
+            self.height = self.image.height
 
 
 @dataclass
@@ -206,7 +302,7 @@ class PimgLayout:
         return groups
 
 
-def _find_layers(data, chunks: Sequence[tuple[str, TlgImage]]) -> PimgLayout | None:
+def _find_layers(data, chunks: Sequence[tuple[str, int, int]]) -> PimgLayout | None:
     """从值树里还原图层结构；结构不符时返回 None（退化为逐块输出）。"""
     try:
         tree, spans = psb.parse_tree(data, with_spans=True)
@@ -241,8 +337,8 @@ def _find_layers(data, chunks: Sequence[tuple[str, TlgImage]]) -> PimgLayout | N
     # 尺寸 -> 候选块下标。多数情况下尺寸唯一，直接就能定块；
     # 只有同尺寸多块（如 A/B 两个版本的同一层）时才需要块号帮忙消歧。
     by_size: dict[tuple[int, int], list[int]] = {}
-    for i, (_, im) in enumerate(chunks):
-        by_size.setdefault((im.width, im.height), []).append(i)
+    for i, (_, cw, chh) in enumerate(chunks):
+        by_size.setdefault((cw, chh), []).append(i)
 
     raw_objs = []
     for off in offsets:
@@ -266,14 +362,30 @@ def _find_layers(data, chunks: Sequence[tuple[str, TlgImage]]) -> PimgLayout | N
     used: set[int] = set()
     layers: list[PimgLayer] = []
 
+    # 优先从数据反推字段角色；推不出来再退回实测的固定布局
+    roles = _infer_roles(
+        raw_objs,
+        {(cw, chh) for _, cw, chh in chunks},
+        (canvas_w or 0, canvas_h or 0),
+    )
+    if roles is not None:
+        w_i, h_i = roles["w"], roles["h"]
+        depth_i = roles["depth"] if roles["depth"] is not None else _F_DEPTH
+        alpha_i = roles["alpha"] if roles["alpha"] is not None else _F_ALPHA
+        left_i, top_i = roles["left"], roles["top"]
+    else:
+        w_i, h_i = _F_W, _F_H
+        depth_i, alpha_i = _F_DEPTH, _F_ALPHA
+        left_i, top_i = _F_LEFT, _F_TOP
+
     for i, vals in enumerate(raw_objs):
-        want = (vals[_F_W], vals[_F_H])
+        want = (vals[w_i], vals[h_i])
         idx = total_chunks - 1 - i
 
         ok = (
             0 <= idx < total_chunks
             and idx not in used
-            and (chunks[idx][1].width, chunks[idx][1].height) == want
+            and (chunks[idx][1], chunks[idx][2]) == want
         )
         if not ok:
             # 兜底：同尺寸且尚未使用的块里，挑离「倒序期望位置」最近的那个
@@ -283,17 +395,18 @@ def _find_layers(data, chunks: Sequence[tuple[str, TlgImage]]) -> PimgLayout | N
             idx = min(spare, key=lambda c: abs(c - (total_chunks - 1 - i)))
 
         used.add(idx)
-        name, image = chunks[idx]
+        name, cw, chh = chunks[idx]
         layers.append(
             PimgLayer(
                 index=i,
-                image=image,
+                width=cw,
+                height=chh,
                 chunk_name=name,
-                left=vals[_F_LEFT],
-                top=vals[_F_TOP],
-                opacity=vals[_F_ALPHA],
-                depth=vals[_F_DEPTH],
-                layer_type=vals[_F_TYPE],
+                left=vals[left_i],
+                top=vals[top_i],
+                opacity=vals[alpha_i],
+                depth=vals[depth_i],
+                layer_type=vals[_F_TYPE] if _F_TYPE < len(vals) else 0,
                 raw=vals,
             )
         )
@@ -317,18 +430,44 @@ def _find_layers(data, chunks: Sequence[tuple[str, TlgImage]]) -> PimgLayout | N
     return PimgLayout(width=canvas_w, height=canvas_h, layers=layers)
 
 
-def decode_layers(data) -> PimgLayout | None:
-    """解析出图层结构（含坐标/层序/透明度）。无分层信息时返回 None。"""
+def probe_layers(data) -> PimgLayout | None:
+    """只解析几何，不解码像素（快）。无分层信息时返回 None。"""
     index = psb.parse_psb(data)
-    chunks: list[tuple[str, TlgImage]] = []
+    meta: list[tuple[str, int, int]] = []
+    for chunk, payload in psb.iter_chunk_bytes(data, index):
+        size = probe_size(payload)
+        if size is None:
+            continue
+        meta.append((chunk.name or f"#{chunk.index}", size[0], size[1]))
+    if not meta:
+        return None
+    return _find_layers(data, meta)
+
+
+def decode_layers(data) -> PimgLayout | None:
+    """解析图层结构并解码每层像素。无分层信息时返回 None。"""
+    layout = probe_layers(data)
+    if layout is None:
+        return None
+
+    index = psb.parse_psb(data)
+    by_index: dict[int, TlgImage] = {}
     for chunk, payload in psb.iter_chunk_bytes(data, index):
         try:
-            chunks.append((chunk.name or f"#{chunk.index}", decode_tlg(payload)))
+            by_index[chunk.index] = decode_tlg(payload)
         except (TlgDecodeError, ValueError, IndexError):
             continue
-    if not chunks:
-        return None
-    return _find_layers(data, chunks)
+
+    # 层里没有保存块下标，用「名字 + 尺寸」反查（同名同尺寸只在同版本内出现）
+    for layer in layout.layers:
+        for chunk in index.chunks:
+            im = by_index.get(chunk.index)
+            if im is None or chunk.name != layer.chunk_name:
+                continue
+            if (im.width, im.height) == (layer.width, layer.height):
+                layer.image = im
+                break
+    return layout
 
 
 def _blend_into(canvas: bytearray, cw: int, ch: int, layer: PimgLayer) -> None:
