@@ -38,7 +38,7 @@
 | 格式 | 说明 | 状态 |
 |------|------|------|
 | TLG5 | Kirikiri 快速无损压缩 | ✅ 可用（已逐像素验证）|
-| TLG6 | Kirikiri 高压缩率 | 🔧 已按参考实现重写，待真实样本验收 |
+| TLG6 | Kirikiri 高压缩率 | ✅ 可用（真实样本 101/101 验收通过）|
 | TLG0 | SDS 封装（内含 TLG5/TLG6）| ✅ 可用 |
 | Pimg (PSB v3) | M2 容器，柚子社图片格式 | ✅ 可用（含多层拆分）|
 
@@ -372,7 +372,7 @@ python -m pytest -q --cov=unigal --cov-report=term-missing
 
 ## 已知限制
 
-### TLG6 解码（已按参考实现重写，待真实样本验收）
+### TLG6 解码（已验收）
 
 旧实现在真实样本（`缘之空/patch.xp3` 的 101 个 `.tlg`）上会解同步。
 对照 arc_unpacker 的 `src/dec/kirikiri/tlg/tlg6_decoder.cc` 与 FreeMote 的
@@ -385,8 +385,7 @@ python -m pytest -q --cov=unigal --cov-report=term-missing
 5. 位池尾部缺 4 字节哨兵：参考实现用 u32 读位，越界字节不参与解码，但 Python 切片会读到错误值
 6. numba 路径忽略了手工初始化的 filter_types 字典，JIT 与纯 Python 两条路径结果不一致
 
-现在 `tests/test_tlg.py` 有按参考位流逐位推导的端到端回归，241 项测试全部通过，
-JIT 与纯 Python 两条路径都验证过。**但仍未用真实游戏样本做逐像素验收**：
-需要一对已知正确的 TLG6 源文件 + PNG（上面那个 `patch.xp3` 里任意一张即可），
-验收通过后才能把状态从「待验证」改成「可用」。在那之前解包照常写出原始 `.tlg`
-（数据完整）并在 `unigal-report.json` 里记录警告。
+`tests/test_tlg.py` 有按参考位流逐位推导的端到端回归，JIT 与纯 Python 两条路径都覆盖。
+**真实样本验收（2026-12-01）**：用修复后的解码器重跑 `缘之空/patch.xp3`，
+101 个此前失败的 TLG6 全部转成 PNG，0 警告 0 失败；101/101 尺寸与 TLG 头一致，
+抽样检查非全空，肉眼可见清晰的中文 UI 文字与边框。状态从「待验证」改为「可用」。

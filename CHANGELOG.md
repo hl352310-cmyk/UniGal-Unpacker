@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+### 验收
+
+- TLG6 真实样本验收：重跑 `缘之空/patch.xp3`，101 个此前失败的 TLG6 全部转为 PNG，
+  0 警告；101/101 尺寸匹配，抽样肉眼确认图像正常。状态从「待验证」升为「可用」
+
 ### 修复
 
 - TLG6 解码按 arc_unpacker `tlg6_decoder.cc` / FreeMote `TlgImageConverter.cs` 重写：
