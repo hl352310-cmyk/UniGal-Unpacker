@@ -2,6 +2,22 @@
 
 ## [Unreleased]
 
+## [1.4.1] - 2026-12-02
+
+### 修复（真实游戏样本验证）
+
+- **Key PAK 图片无法打开**：Harmonia Full HD Edition 的 `EVENTCG.PAK`
+  内条目是 `CZ4\0` 私有压缩图片，此前原样写出成无扩展名文件，看图软件
+  打不开。新增 `keypak/cz4.py` 解码器（CZ0-CZ4，LZSS + RGB/alpha delta
+  滤波 + 零依赖 PNG 编码），Key PAK 适配器自动解码并补 `.png`。
+  参考 GARbro `ImageCZ.cs`（MIT）用 Python 重写。实测 99 张全部解码成功。
+- **XP3 内 pimg 残留**：灰色幻影扳机 vol.1 输出里出现 30 个打不开的
+  `.pimg`。原因不是没解码——解码早已实现，但成功后没删原始文件。
+  现在全块解码成功即删除原 pimg；有块失败则保留并警告，避免丢数据。
+  `ResourceItem.path` 改为指向解码后的 PNG。实测 pimg 30 → 0。
+
+测试：482 项通过（新增 13 项 CZ4 / pimg 测试）。
+
 ## [1.4.0] - 2026-12-02
 
 ### GUI 全面升级（P1 / P2 / 配色体系）
