@@ -190,12 +190,15 @@ def step_github(v: str) -> None:
             "API 推送会重写提交 SHA，导致本地与远程分叉。\n"
             "先重试 git push；确认必须走 API 时，用 --api-fallback 并知悉后果。"
         )
-    run("git", "push", "origin", f"v{v}")
-
     main_sha = git("rev-parse", "HEAD")
     api("POST", f"{API}/git/refs", {
         "ref": f"refs/tags/v{v}", "sha": main_sha,
     })
+    # tag 是 API 建的，需 fetch 后才能本地推；CI/Release 用的是远程 ref，
+    # 这里只校验远程 tag 存在即可
+    remote_tag = api("GET", f"{API}/git/ref/tags/v{v}")
+    if not remote_tag:
+        raise ReleaseError(f"远程 tag v{v} 创建失败")
     changelog = (ROOT / "CHANGELOG.md").read_text(encoding="utf-8")
     marker = f"## [{v}]"
     if marker not in changelog:
