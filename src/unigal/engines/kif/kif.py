@@ -136,7 +136,8 @@ def parse_kif(data, *, verify: bool = True) -> KifArchive:
     return KifArchive(entries=entries, encrypted=encrypted)
 
 
-# Blowfish 初始化（key schedule）很慢，按归档数据对象缓存实例
+# Blowfish 初始化（key schedule）很慢，按 seed 缓存实例。
+# 不能用 id(data)：mmap/bytes 对象释放后 id 会被复用，导致命中错误 key。
 _BF_CACHE: dict[int, Blowfish] = {}
 
 
@@ -145,10 +146,9 @@ def extract(data, entry: KifEntry, archive: KifArchive | None = None) -> bytes:
     raw = bytes(data[entry.offset:entry.offset + entry.size])
     if archive is None or not archive.encrypted:
         return raw
-    cache_key = id(data)
-    bf = _BF_CACHE.get(cache_key)
+    seed = struct.unpack_from("<I", data, 8 + NAME_FIELD + 4)[0]
+    bf = _BF_CACHE.get(seed)
     if bf is None:
-        seed = struct.unpack_from("<I", data, 8 + NAME_FIELD + 4)[0]
         bf = Blowfish(_file_key(seed))
-        _BF_CACHE[cache_key] = bf
+        _BF_CACHE[seed] = bf
     return bf.decipher_stream(raw)

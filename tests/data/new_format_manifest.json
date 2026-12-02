@@ -1,0 +1,4276 @@
+{
+ "description": "new-format regression manifest (hashes only, no copyrighted data)",
+ "root_hint": "D:\\GAL",
+ "count": 215,
+ "records": [
+  {
+   "path": "【PC】SPRB/g00/__sys_bk_bg00.g00",
+   "size": 1956911,
+   "sha256": "5df0fbc5de7319f294e49e8b5dfbe2a956c273ada391b01d52a6be861136ccfb",
+   "decoded_size": 573356,
+   "decoded_sha256": "762f19f2c4bdeb3b7250a13c363acf63d7e88b7f873a33762bc4bb32359e72fb",
+   "format": "g00"
+  },
+  {
+   "path": "【PC】SPRB/g00/__sys_ex_ch_menu_reset.g00",
+   "size": 10124,
+   "sha256": "de68d6c75e00bcccde3844aa7ef8013800760f2a5a2e96cd409ac21aa59c2f6d",
+   "decoded_size": 992,
+   "decoded_sha256": "03cfe2e9d5c1f596bd0b26735cec419a28d970a668deb08ae7ee24c4c78436eb",
+   "format": "g00"
+  },
+  {
+   "path": "【PC】SPRB/g00/__sys_extra_cg_tmb_sk13.g00",
+   "size": 131854,
+   "sha256": "df5301e31841643f581273130074ad71a20c89b67c49c7c615f4e466c7720769",
+   "decoded_size": 132769,
+   "decoded_sha256": "521850825a7a3535a403bc37209f9c5522d744c4a0c08efffea5b334048d4213",
+   "format": "g00"
+  },
+  {
+   "path": "【PC】SPRB/g00/__sys_lo_page004.g00",
+   "size": 5018,
+   "sha256": "f31b6f1c2dc4af151dd5543c7cba7af4f6d14f1163f131d3352feabd62b758a4",
+   "decoded_size": 1635,
+   "decoded_sha256": "c202c6e32ae952447a153450b9cee6246eb5ca637b81916c2fc8eb8cf72306c7",
+   "format": "g00"
+  },
+  {
+   "path": "【PC】SPRB/g00/__sys_sa_info02.g00",
+   "size": 82473,
+   "sha256": "ebbb3616b86f718602111ad2d6ea09b4612299aebc03558eafe1c1b46f9c3b35",
+   "decoded_size": 70010,
+   "decoded_sha256": "5cc003e203874a49e3dfb6572b977fa0b5dd20e32977bc38538fe7363c5c9ace",
+   "format": "g00"
+  },
+  {
+   "path": "【PC】SPRB/g00/b_bg004e.g00",
+   "size": 617007,
+   "sha256": "f9b31ff685b5b6fb4a08876345b02c04010c44ae396cb277000ea9050bc4cc98",
+   "decoded_size": 617002,
+   "decoded_sha256": "6b19e30e3101a281ce3e5a17a63d07d8fa4f8f4ad52f75d896235b7c442fd769",
+   "format": "g00"
+  },
+  {
+   "path": "【PC】SPRB/g00/bg011e.g00",
+   "size": 1747736,
+   "sha256": "2c82199a56bb09dc2d323c783796aa89991112b76c78c7777dbb4d0bb8fcfba1",
+   "decoded_size": 1747731,
+   "decoded_sha256": "8b1f8bd4852ee53e82be9a392df468047fbfcfb1d59451fa5cbad359ab31d393",
+   "format": "g00"
+  },
+  {
+   "path": "【PC】SPRB/g00/bs1_ao_f02_16.g00",
+   "size": 83995,
+   "sha256": "0d25c3af78e79fe489c89c22ff44697600c0193a8779494aa2497239c81b3cef",
+   "decoded_size": 66173,
+   "decoded_sha256": "61e73b1cf81e9dd65f0d4175e09b6d5bba4be630293325aeb575cd14c4688154",
+   "format": "g00"
+  },
+  {
+   "path": "【PC】SPRB/g00/bs1_ky_f01_01.g00",
+   "size": 86311,
+   "sha256": "6ea531c556d49ab5233ea731116a04e477dd7a12b8c3503cf188ecaec64b31b5",
+   "decoded_size": 67903,
+   "decoded_sha256": "c8520430e6d3c3eebfff3746742ac55934ff32048e5420518732cda0e1eb6803",
+   "format": "g00"
+  },
+  {
+   "path": "【PC】SPRB/g00/bs1_sc_f01_23.g00",
+   "size": 86290,
+   "sha256": "5c52e9090aa874514cbcb988dc74e6b840e3b5bf71b1583dd6f19df6a164f112",
+   "decoded_size": 68961,
+   "decoded_sha256": "78d55062daae7a1544514a63278dbb26090caeaa6be116336615e858dce0f828",
+   "format": "g00"
+  },
+  {
+   "path": "【PC】SPRB/g00/bs1_sr_f04_03.g00",
+   "size": 74245,
+   "sha256": "50f35aafddcdf5eda5dfadf240c29f9ee05495f8c8848a646954d57b5e519a62",
+   "decoded_size": 58941,
+   "decoded_sha256": "f5fe42ebd5c9c05179f4c826577d47124a7e54d7f7ac4829bc42e1ce1b410541",
+   "format": "g00"
+  },
+  {
+   "path": "【PC】SPRB/g00/bs1_tm030201.g00",
+   "size": 584455,
+   "sha256": "a85f0db6293eabf2ea8575633e06eee4f6ce10d71a965a9b61bfbef871efe602",
+   "decoded_size": 465660,
+   "decoded_sha256": "f42572de4f6752ccecdf41c734dd1551687857d598a3e85967abccda2421afa7",
+   "format": "g00"
+  },
+  {
+   "path": "【PC】SPRB/g00/bs1_um040201.g00",
+   "size": 570177,
+   "sha256": "44a5ac542cd9eae07802b20849abd6d46791d16a6500a8233915e945dd1c2a46",
+   "decoded_size": 460315,
+   "decoded_sha256": "6414557e977ed596eca7557ad659915de6a4bc86f26abee85722cb60629bbd8b",
+   "format": "g00"
+  },
+  {
+   "path": "【PC】SPRB/g00/bs2_km_f02_19.g00",
+   "size": 142676,
+   "sha256": "a12ccc4afa0d4ee68ee33b581c368c5c8bea58295ad039973017e5c3d5c80db4",
+   "decoded_size": 112727,
+   "decoded_sha256": "5a8026b2ca03591674642dc6dbadddec9b7ae72d685964dd210a208b5e69259b",
+   "format": "g00"
+  },
+  {
+   "path": "【PC】SPRB/g00/bs2_mk_f14_03.g00",
+   "size": 149172,
+   "sha256": "4ccca386c3972e02b7e2fcd6d2b04d5d787883efc05d0a918d1ffc00883b8d38",
+   "decoded_size": 117622,
+   "decoded_sha256": "9c390f82f84f08296a0ec87af53b736777d7d8b77f458800b98ed4eb5a774272",
+   "format": "g00"
+  },
+  {
+   "path": "【PC】SPRB/g00/bs2_sr022201.g00",
+   "size": 1245794,
+   "sha256": "03604056359134191b1a5837722f500e148c309849accb2f5d1aacca962ffb7a",
+   "decoded_size": 945377,
+   "decoded_sha256": "133cf1a08a289ac2836f5367001dc397aff2b16c5c557237672b16f2592e0445",
+   "format": "g00"
+  },
+  {
+   "path": "【PC】SPRB/g00/bs2_sz_f02_11.g00",
+   "size": 127377,
+   "sha256": "62bf9bc215ded3524a11107edb2c416921b86e8214547fe7a5a8eab56707062a",
+   "decoded_size": 101323,
+   "decoded_sha256": "ceb51025df798b13e1afad57f89a6c314de811a7456321bfd29094ca424de622",
+   "format": "g00"
+  },
+  {
+   "path": "【PC】SPRB/g00/bs2_tn_f07_08.g00",
+   "size": 97025,
+   "sha256": "7f08075b51ee9b77114f40bcf5f3b485f2fa8ee10a10fa398385bd749e1b5e53",
+   "decoded_size": 72528,
+   "decoded_sha256": "3868ae9e083e7876d31279460ffac9d342d80faaf1ab787d78c9b611ecdf9d8a",
+   "format": "g00"
+  },
+  {
+   "path": "【PC】SPRB/g00/bs3_km031201.g00",
+   "size": 2262123,
+   "sha256": "98555cd4ce68198401f2609de27cb7f249d8fb211a706ce3012308f677d1ee6f",
+   "decoded_size": 1778684,
+   "decoded_sha256": "d4999ffebaa4a9e248011b124a95149e4f6a6405b8d8fb336871fd29167a7119",
+   "format": "g00"
+  },
+  {
+   "path": "【PC】SPRB/g00/bs3_ky_f04_05.g00",
+   "size": 370243,
+   "sha256": "51b0b4af27e89ed77eaf638b89b179891d050ab05a718ae08ec39ca649c10ca2",
+   "decoded_size": 284806,
+   "decoded_sha256": "83359e9be7b620c7d4531a113163d2928faeb87b698db1514b59cad2efcfe439",
+   "format": "g00"
+  },
+  {
+   "path": "【PC】SPRB/g00/bs3_sk051201.g00",
+   "size": 1514066,
+   "sha256": "24820a9af2fac2f053c0806b35f72bf8bd38df0b9bf116536e619743b7994e2e",
+   "decoded_size": 1243697,
+   "decoded_sha256": "9ed30326d1e89f391046c3987f9293886865f5105acdfdf3229aa611128e47db",
+   "format": "g00"
+  },
+  {
+   "path": "【PC】SPRB/g00/bs3_sr_f06_04.g00",
+   "size": 253556,
+   "sha256": "c376c0227a1c95a45ce2f57830f333012e2d3fa5ff1a37e0789d2ca70873d704",
+   "decoded_size": 191279,
+   "decoded_sha256": "b07a449e25c797a3b0abd99e45bc846de6c1deef9119bbb4718a97c274e1cb15",
+   "format": "g00"
+  },
+  {
+   "path": "【PC】SPRB/g00/bs3_tm_f11_13.g00",
+   "size": 284952,
+   "sha256": "59f4de424a349fd62c66d94bb22893c943ff33e99cfa6f185ccae913fce252da",
+   "decoded_size": 227248,
+   "decoded_sha256": "1fbfa3b884e21594a66a22543136128b1d1e3db4a6d0290989ad65c6093d6e60",
+   "format": "g00"
+  },
+  {
+   "path": "【PC】SPRB/g00/bs3_um_f01_11.g00",
+   "size": 277080,
+   "sha256": "fdfa57f30e2b9fbb64c5d03c0270777baf335c16fb83d0f345f5d57ed1b8e0db",
+   "decoded_size": 215365,
+   "decoded_sha256": "ff7273cb413aeb296d15059de739164f1784d9c4b73aa697ddb1628eab3ade41",
+   "format": "g00"
+  },
+  {
+   "path": "【PC】SPRB/g00/CG_KM07_0101.g00",
+   "size": 3877024,
+   "sha256": "9343b82570acb3b82fdae203c7ebdaf14686ade1c8008611e509e676fdfd4eb2",
+   "decoded_size": 3502058,
+   "decoded_sha256": "38e539c4010079f409af8d9baee1370b70c1e54e361a940f2fca5c58b8326043",
+   "format": "g00"
+  },
+  {
+   "path": "【PC】SPRB/g00/cg_sk11_0201.g00",
+   "size": 89291,
+   "sha256": "4bb419d86014c6605454479495d48b51645b85dfb0958591ef10e92261d5f78a",
+   "decoded_size": 89876,
+   "decoded_sha256": "faedb799b241724eba5a5a58de10906d1f4ce1bb91c1d8b761903c57f85675c8",
+   "format": "g00"
+  },
+  {
+   "path": "【PC】SPRB/g00/cg_sz08_0206.g00",
+   "size": 26199,
+   "sha256": "532f802f1b63eba574b9794994409b587104a31e8c20014cd25cff219931513f",
+   "decoded_size": 35892,
+   "decoded_sha256": "8645a7753807cd1464f4a842285f6dfeba5649d62fa22f37f3e526bd5c092d4a",
+   "format": "g00"
+  },
+  {
+   "path": "【PC】SPRB/g00/cn__sys_extra_cg_nametag_0.g00",
+   "size": 60907,
+   "sha256": "4b435b650831ac7252c2eb9844b1170a7da4cb857f81458b896b1ff7d722ad28",
+   "decoded_size": 9663,
+   "decoded_sha256": "98451d623d5120b899ee63a939ece142fb501c18a22419a59fd64d7ef17b0585",
+   "format": "g00"
+  },
+  {
+   "path": "【PC】SPRB/g00/cn_sfight_card_0100_full.g00",
+   "size": 425465,
+   "sha256": "8b1c05453b55d466472a30388588c71f16c1926ec8ce03f89cb6ec3f97f6ca39",
+   "decoded_size": 311217,
+   "decoded_sha256": "96b79f93ae09a59e467dd895a57aaf1f24920374d54424706df6df68710e789a",
+   "format": "g00"
+  },
+  {
+   "path": "【PC】SPRB/g00/f_bs1_sk030101.g00",
+   "size": 937129,
+   "sha256": "c89e36171eb6d9672c5e229402e55687072f207aedc5df88e34917189dce8567",
+   "decoded_size": 756631,
+   "decoded_sha256": "78028520c94466534ff7c0da11f7bb0f96e4fad101efa81f4b13b9ecce510f2b",
+   "format": "g00"
+  },
+  {
+   "path": "【PC】SPRB/g00/f_bs2_ky010201.g00",
+   "size": 1561690,
+   "sha256": "9b5a51a4ce5f6f3dd65b2af99f334417fd763778410a17eeab4f021c55cedced",
+   "decoded_size": 1212010,
+   "decoded_sha256": "a59e7e3a962c65a30c22ce99c0696ff9bb8b92d63958122fb56b8d688e0658b8",
+   "format": "g00"
+  },
+  {
+   "path": "【PC】SPRB/g00/f_bs3_ao011401.g00",
+   "size": 2760742,
+   "sha256": "423556240a222b6f71d1347de00273588acc001ea160f3aae7344acd37b5e6ec",
+   "decoded_size": 2150474,
+   "decoded_sha256": "bd41fc582f930ff45fbea495f952ce7355afa5fdf84683e3a7312a58cf53a73f",
+   "format": "g00"
+  },
+  {
+   "path": "【PC】SPRB/g00/f_bs3_tm050201.g00",
+   "size": 2344001,
+   "sha256": "a89589dd09f73a69d270f53a0dfa7ba09c6db87ed72f888e856319d2de1ae2d7",
+   "decoded_size": 1817019,
+   "decoded_sha256": "5b272432d85fa5354aa9cf2c8de817a59d68534ff8b00cbc042ba21dd70304e9",
+   "format": "g00"
+  },
+  {
+   "path": "【PC】SPRB/g00/RB_table_tennis_special_effect52.g00",
+   "size": 12686392,
+   "sha256": "fecb3d0d7055f3b04cdb790aee5f25b8d26eea6c4b0764a9c269bf85b7adecdd",
+   "decoded_size": 221748,
+   "decoded_sha256": "6086e18b0ccb5456d86273e854ff1145f28bf2eb260c4479f8461aa780fda851",
+   "format": "g00"
+  },
+  {
+   "path": "【PC】SPRB/g00/sfight_card_0063_full.g00",
+   "size": 560907,
+   "sha256": "c7d1e4d549d2f600ee39fb025de123cf7b12db35f7d604dc3ccd4396538a80a1",
+   "decoded_size": 455683,
+   "decoded_sha256": "7044aac0e08af13939c594eb2b855be6c292d458cee95938fa0721a75b4fafef",
+   "format": "g00"
+  },
+  {
+   "path": "【PC】SPRB/g00/sfight_cutin_shimamon079.g00",
+   "size": 5228654,
+   "sha256": "8f21d448c2147ac2624bfbbfe9658727f74708f9d167538217726a3913344cc3",
+   "decoded_size": 3941329,
+   "decoded_sha256": "f8a31aa68881b62f112b710b59653ecfead92847c49eaade1f2adf3f746320f5",
+   "format": "g00"
+  },
+  {
+   "path": "【PC】SPRB/g00/table_tennis_tension_gauge_overlay01.g00",
+   "size": 206761,
+   "sha256": "d8e15d709ec45939badb0232b56df22d5a43376f0af85d06f3a70ccc90d4bf60",
+   "decoded_size": 38282,
+   "decoded_sha256": "fb0a2855f54537420d080e6bfcb9eea825f0a5009e526186cd9a52d6dc6fe3bd",
+   "format": "g00"
+  },
+  {
+   "path": "【PC】SPRB/补丁/汉化补丁/枫笛汉化组/sprbcn100/g00/cn_sfight_card_0031_icon.g00",
+   "size": 119225,
+   "sha256": "848866f42d51923f7f949eacd70d397371a892692364d8882d27ed9a9b0c755f",
+   "decoded_size": 93617,
+   "decoded_sha256": "0017259b3e6e18b93ad398db860815f684b3ccdf3bc1820578bf84dc0fd3c34b",
+   "format": "g00"
+  },
+  {
+   "path": "【PC】SPRB/补丁/汉化补丁/枫笛汉化组/sprbcn100/g00/table_tennis_result_bonus_number_cn.g00",
+   "size": 50249,
+   "sha256": "bed8ca8149fd8b239e621a4d2fa0a7c997ffe2af65cf07facf27a24ff067c540",
+   "decoded_size": 29012,
+   "decoded_sha256": "59dd4d0793d8728ea5a381c9ac4603ce36200af6f16d746166617c4a61958fc6",
+   "format": "g00"
+  },
+  {
+   "path": "【PC】SPRB/补丁/汉化补丁/枫笛汉化组/sprbcn104/g00/cn_sfight_card_0034_full.g00",
+   "size": 549086,
+   "sha256": "32694b41dca4d09d10fbfa98bf81f7c3fff69c00f1542385b64b79fe3d07f36b",
+   "decoded_size": 430661,
+   "decoded_sha256": "72c48105fe34ff8d86fa18f8683c63d4ea29adf63b7cfc49d547bdb903111e6a",
+   "format": "g00"
+  },
+  {
+   "path": "【PC】SPRB/g00/__sys_bk_chk00.g01",
+   "size": 89798,
+   "sha256": "225fbeab4454c66daf58a814a1c30e85900ed40f52c7d8e9b1a67ad909b532f7",
+   "decoded_size": 9778,
+   "decoded_sha256": "9c1f2b168adfc8389562d122de3833dd7ccb7b9dbd5fe00862f97a71faf7a7b8",
+   "format": "g01"
+  },
+  {
+   "path": "【PC】SPRB/g00/__sys_cf_btn30.g01",
+   "size": 20195,
+   "sha256": "e41122df5ef669e4e851df75f1f7eb57cb79970162b902da731e822cf6c9cd3c",
+   "decoded_size": 1143,
+   "decoded_sha256": "d4559622bdd538f74f3aa2e9728afc01a8f36ba28f3f8ec41c87689ff496fcef",
+   "format": "g01"
+  },
+  {
+   "path": "【PC】SPRB/g00/__sys_ex_ch_pos_f.g01",
+   "size": 18949,
+   "sha256": "898bfd24c95004ca64fcc65d64be4c1c06efef27a7ae2024af2325179e53fef2",
+   "decoded_size": 1456,
+   "decoded_sha256": "f8fa367713eadb9ee428c864e9e188e08832c08f0343e3c537f744755b130b3f",
+   "format": "g01"
+  },
+  {
+   "path": "【PC】SPRB/g00/__sys_sa_info01.g01",
+   "size": 48036,
+   "sha256": "5401e7539508fc9e7cd886acf67e1cf2d5e40dcd1b38feb5dadb2e9337e9c8ec",
+   "decoded_size": 20130,
+   "decoded_sha256": "7d1a043fe45bf9cc917a7c18d35e9d7d980ef89023bac311063461608c2b3e33",
+   "format": "g01"
+  },
+  {
+   "path": "【PC】SPRB/g00/ef_character02.g01",
+   "size": 553574,
+   "sha256": "fea7d02ca97054b8c4332b8f36959d13c0f4b5b59019bd666d4aa3b63e37ae43",
+   "decoded_size": 65764,
+   "decoded_sha256": "b212e7d4aa79698827fd9f63aea80d9e33dc9d823809298ac95077768a3b7eac",
+   "format": "g01"
+  },
+  {
+   "path": "【PC】SPRB/g00/RB_table_tennis_player_thumb_name12a.g01",
+   "size": 1336,
+   "sha256": "3a20cbab51b7e0d1bf7cad024a0d9cce89577752a35d5a42a10ea9549d83b861",
+   "decoded_size": 903,
+   "decoded_sha256": "cf468f522cbe49059151b25fb533fdb548d6e7176f86ad85b3689215c185c218",
+   "format": "g01"
+  },
+  {
+   "path": "【PC】SPRB/g00/sfight_card_0024_full.g01",
+   "size": 554896,
+   "sha256": "4da97e56271cd30b8190a8cf5d76df16e15dfd04f76bc23d0f1ec4ff3c7b63b7",
+   "decoded_size": 437606,
+   "decoded_sha256": "f3e392d5297359e66f7c9eb4fb4d73ead83bafb348a57e2c116ff9f9da263a9e",
+   "format": "g01"
+  },
+  {
+   "path": "【PC】SPRB/g00/sfight_card_0057_full.g01",
+   "size": 571429,
+   "sha256": "9a0e1448818d7d223907682d7b517510b003418f3fa11658b6e6eb3b2ead2b47",
+   "decoded_size": 465501,
+   "decoded_sha256": "c7b76c6acd6645fedb02cb16e26165bbc41ee18101644d8419bc405a863a020e",
+   "format": "g01"
+  },
+  {
+   "path": "【PC】SPRB/g00/sfight_card_0090_full.g01",
+   "size": 551857,
+   "sha256": "4579a241326f1df1dfd1fb75e8ba3fe565096fe59a6be9d72b6527c003c2430d",
+   "decoded_size": 419541,
+   "decoded_sha256": "c283458445db048e89ef5742d506f3b7bbc56b7947dc72a1c45f4ec05a3d35b3",
+   "format": "g01"
+  },
+  {
+   "path": "【PC】SPRB/g00/sfight_help05.g01",
+   "size": 1693352,
+   "sha256": "943e3818b47d3397c3c4deed8eb55fff9582c01ac0101f585cb90c9881de20cc",
+   "decoded_size": 51262,
+   "decoded_sha256": "3ccc147c3ab59f65324a59056d32d5104eb2598a601f121651c5c6abb0701d33",
+   "format": "g01"
+  },
+  {
+   "path": "【PC】SPRB/g00/table_tennis_tutorial_bg.g01",
+   "size": 8036815,
+   "sha256": "c92216ba275729089f6e32ece8f5ca9a3f117acad7ef924d9cacf3aca9391e7b",
+   "decoded_size": 1881290,
+   "decoded_sha256": "898f4544a253079ecfb9b7356c326dfe491e1f4b7a74b6321817b9e5da6cd431",
+   "format": "g01"
+  },
+  {
+   "path": "【PC】SPRB/补丁/汉化补丁/夏日纯臻汉化组1.0/g00/__sys_cf_btn29.g01",
+   "size": 19764,
+   "sha256": "20310653c0d17dbcb8e93b240ec9de759a6135ad2b575892d7b7d8eae10bf86e",
+   "decoded_size": 873,
+   "decoded_sha256": "1b1adc46dd2911833ec5f440e15087fa15996882759a0694c38bb3938a0a978c",
+   "format": "g01"
+  },
+  {
+   "path": "【PC】SPRB/补丁/汉化补丁/夏日纯臻汉化组1.0/g00/__sys_ex_ch_frame_pose.g01",
+   "size": 40640,
+   "sha256": "df1bb94febf532a6d08a72592408030d26c6c35bc5db37e0c2d52f709e9b6095",
+   "decoded_size": 5337,
+   "decoded_sha256": "0080f5fb6895ec6d710c134e36e99133952b37730f8733c87133e387613c6c93",
+   "format": "g01"
+  },
+  {
+   "path": "【PC】SPRB/补丁/汉化补丁/夏日纯臻汉化组1.0/g00/__sys_sa_chk00.g01",
+   "size": 90467,
+   "sha256": "c39dab0f0f3a7056a33e481962ba66fbd8b1d77e1b570cfa8135ec825976993b",
+   "decoded_size": 9907,
+   "decoded_sha256": "00937129331fbd7b01b6ceca81cce4ccfedc37a07a84025b1864117f41c17c1d",
+   "format": "g01"
+  },
+  {
+   "path": "【PC】SPRB/补丁/汉化补丁/夏日纯臻汉化组1.0/g00/ef_character01.g01",
+   "size": 761170,
+   "sha256": "77454ba885712b9eab896fdc348dde5e922257a1781a68535b03364e67a0b0a4",
+   "decoded_size": 74098,
+   "decoded_sha256": "a9d5d43dc032f0d0ad4f8eddf8bc9f87ab809f561ae43e059622da0e13fbcdf1",
+   "format": "g01"
+  },
+  {
+   "path": "【PC】SPRB/补丁/汉化补丁/夏日纯臻汉化组1.0/g00/RB_table_tennis_player_thumb_name12.g01",
+   "size": 2620,
+   "sha256": "f1dbc40875bd6764b8e0277373544cbb3a50b56a7410b7d093b1426417cdfcf1",
+   "decoded_size": 1755,
+   "decoded_sha256": "04a77795f4a417a61de668963b05db234720d4564a768dc3d58cf87626a722d5",
+   "format": "g01"
+  },
+  {
+   "path": "【PC】SPRB/补丁/汉化补丁/夏日纯臻汉化组1.0/g00/sfight_card_0024_full.g01",
+   "size": 554896,
+   "sha256": "4da97e56271cd30b8190a8cf5d76df16e15dfd04f76bc23d0f1ec4ff3c7b63b7",
+   "decoded_size": 437606,
+   "decoded_sha256": "f3e392d5297359e66f7c9eb4fb4d73ead83bafb348a57e2c116ff9f9da263a9e",
+   "format": "g01"
+  },
+  {
+   "path": "【PC】SPRB/补丁/汉化补丁/夏日纯臻汉化组1.0/g00/sfight_card_0057_full.g01",
+   "size": 571429,
+   "sha256": "9a0e1448818d7d223907682d7b517510b003418f3fa11658b6e6eb3b2ead2b47",
+   "decoded_size": 465501,
+   "decoded_sha256": "c7b76c6acd6645fedb02cb16e26165bbc41ee18101644d8419bc405a863a020e",
+   "format": "g01"
+  },
+  {
+   "path": "【PC】SPRB/补丁/汉化补丁/夏日纯臻汉化组1.0/g00/sfight_card_0090_full.g01",
+   "size": 551857,
+   "sha256": "4579a241326f1df1dfd1fb75e8ba3fe565096fe59a6be9d72b6527c003c2430d",
+   "decoded_size": 419541,
+   "decoded_sha256": "c283458445db048e89ef5742d506f3b7bbc56b7947dc72a1c45f4ec05a3d35b3",
+   "format": "g01"
+  },
+  {
+   "path": "【PC】SPRB/补丁/汉化补丁/夏日纯臻汉化组1.0/g00/sfight_help05.g01",
+   "size": 1693352,
+   "sha256": "943e3818b47d3397c3c4deed8eb55fff9582c01ac0101f585cb90c9881de20cc",
+   "decoded_size": 51262,
+   "decoded_sha256": "3ccc147c3ab59f65324a59056d32d5104eb2598a601f121651c5c6abb0701d33",
+   "format": "g01"
+  },
+  {
+   "path": "【PC】SPRB/补丁/汉化补丁/夏日纯臻汉化组1.0/g00/table_tennis_tutorial_bg.g01",
+   "size": 8036815,
+   "sha256": "c92216ba275729089f6e32ece8f5ca9a3f117acad7ef924d9cacf3aca9391e7b",
+   "decoded_size": 1881290,
+   "decoded_sha256": "898f4544a253079ecfb9b7356c326dfe491e1f4b7a74b6321817b9e5da6cd431",
+   "format": "g01"
+  },
+  {
+   "path": "【PC】SPRB/补丁/汉化补丁/夏日纯臻汉化组1.2/g00/__sys_cf_btn29.g01",
+   "size": 19764,
+   "sha256": "20310653c0d17dbcb8e93b240ec9de759a6135ad2b575892d7b7d8eae10bf86e",
+   "decoded_size": 873,
+   "decoded_sha256": "1b1adc46dd2911833ec5f440e15087fa15996882759a0694c38bb3938a0a978c",
+   "format": "g01"
+  },
+  {
+   "path": "【PC】SPRB/补丁/汉化补丁/夏日纯臻汉化组1.2/g00/__sys_ex_ch_frame_pose.g01",
+   "size": 40640,
+   "sha256": "df1bb94febf532a6d08a72592408030d26c6c35bc5db37e0c2d52f709e9b6095",
+   "decoded_size": 5337,
+   "decoded_sha256": "0080f5fb6895ec6d710c134e36e99133952b37730f8733c87133e387613c6c93",
+   "format": "g01"
+  },
+  {
+   "path": "【PC】SPRB/补丁/汉化补丁/夏日纯臻汉化组1.2/g00/__sys_sa_chk00.g01",
+   "size": 90467,
+   "sha256": "c39dab0f0f3a7056a33e481962ba66fbd8b1d77e1b570cfa8135ec825976993b",
+   "decoded_size": 9907,
+   "decoded_sha256": "00937129331fbd7b01b6ceca81cce4ccfedc37a07a84025b1864117f41c17c1d",
+   "format": "g01"
+  },
+  {
+   "path": "【PC】SPRB/补丁/汉化补丁/夏日纯臻汉化组1.2/g00/ef_character01.g01",
+   "size": 761170,
+   "sha256": "77454ba885712b9eab896fdc348dde5e922257a1781a68535b03364e67a0b0a4",
+   "decoded_size": 74098,
+   "decoded_sha256": "a9d5d43dc032f0d0ad4f8eddf8bc9f87ab809f561ae43e059622da0e13fbcdf1",
+   "format": "g01"
+  },
+  {
+   "path": "【PC】SPRB/补丁/汉化补丁/夏日纯臻汉化组1.2/g00/RB_table_tennis_player_thumb_name12.g01",
+   "size": 2620,
+   "sha256": "f1dbc40875bd6764b8e0277373544cbb3a50b56a7410b7d093b1426417cdfcf1",
+   "decoded_size": 1755,
+   "decoded_sha256": "04a77795f4a417a61de668963b05db234720d4564a768dc3d58cf87626a722d5",
+   "format": "g01"
+  },
+  {
+   "path": "【PC】SPRB/补丁/汉化补丁/夏日纯臻汉化组1.2/g00/sfight_card_0024_full.g01",
+   "size": 554896,
+   "sha256": "4da97e56271cd30b8190a8cf5d76df16e15dfd04f76bc23d0f1ec4ff3c7b63b7",
+   "decoded_size": 437606,
+   "decoded_sha256": "f3e392d5297359e66f7c9eb4fb4d73ead83bafb348a57e2c116ff9f9da263a9e",
+   "format": "g01"
+  },
+  {
+   "path": "【PC】SPRB/补丁/汉化补丁/夏日纯臻汉化组1.2/g00/sfight_card_0057_full.g01",
+   "size": 571429,
+   "sha256": "9a0e1448818d7d223907682d7b517510b003418f3fa11658b6e6eb3b2ead2b47",
+   "decoded_size": 465501,
+   "decoded_sha256": "c7b76c6acd6645fedb02cb16e26165bbc41ee18101644d8419bc405a863a020e",
+   "format": "g01"
+  },
+  {
+   "path": "【PC】SPRB/补丁/汉化补丁/夏日纯臻汉化组1.2/g00/sfight_card_0090_full.g01",
+   "size": 551857,
+   "sha256": "4579a241326f1df1dfd1fb75e8ba3fe565096fe59a6be9d72b6527c003c2430d",
+   "decoded_size": 419541,
+   "decoded_sha256": "c283458445db048e89ef5742d506f3b7bbc56b7947dc72a1c45f4ec05a3d35b3",
+   "format": "g01"
+  },
+  {
+   "path": "【PC】SPRB/补丁/汉化补丁/夏日纯臻汉化组1.2/g00/sfight_help05.g01",
+   "size": 1693352,
+   "sha256": "943e3818b47d3397c3c4deed8eb55fff9582c01ac0101f585cb90c9881de20cc",
+   "decoded_size": 51262,
+   "decoded_sha256": "3ccc147c3ab59f65324a59056d32d5104eb2598a601f121651c5c6abb0701d33",
+   "format": "g01"
+  },
+  {
+   "path": "【PC】SPRB/补丁/汉化补丁/夏日纯臻汉化组1.2/g00/table_tennis_tutorial_bg.g01",
+   "size": 8036815,
+   "sha256": "c92216ba275729089f6e32ece8f5ca9a3f117acad7ef924d9cacf3aca9391e7b",
+   "decoded_size": 1881290,
+   "decoded_sha256": "898f4544a253079ecfb9b7356c326dfe491e1f4b7a74b6321817b9e5da6cd431",
+   "format": "g01"
+  },
+  {
+   "path": "【PC】SPRB/补丁/汉化补丁/夏日纯臻汉化组2.0/g00/__sys_cf_btn29.g01",
+   "size": 19764,
+   "sha256": "20310653c0d17dbcb8e93b240ec9de759a6135ad2b575892d7b7d8eae10bf86e",
+   "decoded_size": 873,
+   "decoded_sha256": "1b1adc46dd2911833ec5f440e15087fa15996882759a0694c38bb3938a0a978c",
+   "format": "g01"
+  },
+  {
+   "path": "【PC】SPRB/补丁/汉化补丁/夏日纯臻汉化组2.0/g00/__sys_ex_ch_frame_pose.g01",
+   "size": 40640,
+   "sha256": "df1bb94febf532a6d08a72592408030d26c6c35bc5db37e0c2d52f709e9b6095",
+   "decoded_size": 5337,
+   "decoded_sha256": "0080f5fb6895ec6d710c134e36e99133952b37730f8733c87133e387613c6c93",
+   "format": "g01"
+  },
+  {
+   "path": "【PC】SPRB/补丁/汉化补丁/夏日纯臻汉化组2.0/g00/__sys_sa_chk00.g01",
+   "size": 90467,
+   "sha256": "c39dab0f0f3a7056a33e481962ba66fbd8b1d77e1b570cfa8135ec825976993b",
+   "decoded_size": 9907,
+   "decoded_sha256": "00937129331fbd7b01b6ceca81cce4ccfedc37a07a84025b1864117f41c17c1d",
+   "format": "g01"
+  },
+  {
+   "path": "【PC】SPRB/补丁/汉化补丁/夏日纯臻汉化组2.0/g00/ef_character01.g01",
+   "size": 761170,
+   "sha256": "77454ba885712b9eab896fdc348dde5e922257a1781a68535b03364e67a0b0a4",
+   "decoded_size": 74098,
+   "decoded_sha256": "a9d5d43dc032f0d0ad4f8eddf8bc9f87ab809f561ae43e059622da0e13fbcdf1",
+   "format": "g01"
+  },
+  {
+   "path": "【PC】SPRB/补丁/汉化补丁/夏日纯臻汉化组2.0/g00/RB_table_tennis_player_thumb_name12.g01",
+   "size": 2620,
+   "sha256": "f1dbc40875bd6764b8e0277373544cbb3a50b56a7410b7d093b1426417cdfcf1",
+   "decoded_size": 1755,
+   "decoded_sha256": "04a77795f4a417a61de668963b05db234720d4564a768dc3d58cf87626a722d5",
+   "format": "g01"
+  },
+  {
+   "path": "【PC】SPRB/补丁/汉化补丁/夏日纯臻汉化组2.0/g00/sfight_card_0023_full.g01",
+   "size": 555186,
+   "sha256": "c0628c83f7e9e354d349a08f13a334bebf76e4a0f4b333f7b108751d538992f9",
+   "decoded_size": 433742,
+   "decoded_sha256": "152fc9f3125c4ed95c09d95ef8c8b083a6c8faf4304f66a3aef1a83ec99285e5",
+   "format": "g01"
+  },
+  {
+   "path": "【PC】SPRB/补丁/汉化补丁/夏日纯臻汉化组2.0/g00/sfight_card_0056_full.g01",
+   "size": 572927,
+   "sha256": "8329b9fdac8cd4f2837517917493d01c8ca6dd131f002e0cca154c0b193ca12a",
+   "decoded_size": 462068,
+   "decoded_sha256": "b7641c3d1dc59dce7a3a47a7f782233f15d8a20bdc55dca3bea16f55893b11f7",
+   "format": "g01"
+  },
+  {
+   "path": "【PC】SPRB/补丁/汉化补丁/夏日纯臻汉化组2.0/g00/sfight_card_0089_full.g01",
+   "size": 531287,
+   "sha256": "c09d845eff6f45393c9c4bbc140fdc581db2221f62270366c9f91fc95024c7eb",
+   "decoded_size": 404937,
+   "decoded_sha256": "bb2b432ff5b7c9a9c079a77adbffbbbabc14a3cf5ce3c3b72f925a98c608c500",
+   "format": "g01"
+  },
+  {
+   "path": "【PC】SPRB/补丁/汉化补丁/夏日纯臻汉化组2.0/g00/sfight_help03.g01",
+   "size": 5819031,
+   "sha256": "e1d1650f24ba1af765fb86d0dcc3421147b14f9bbbb64aa0bdcf138b2a722b53",
+   "decoded_size": 52786,
+   "decoded_sha256": "c3973938d1e5fef161a50d97e01d6404963cba23792a18e488a03036f34e1f6b",
+   "format": "g01"
+  },
+  {
+   "path": "【PC】SPRB/fcxzzd.int",
+   "size": 1527176,
+   "sha256": "74b4f7a61c9c78f227fe0f67f4aab272e35057744085e2ba0d9cf7d0a653a9e8",
+   "error": "KifError: 不是 KIF 归档",
+   "format": "int"
+  },
+  {
+   "path": "グリザイアの果実/bgm.int",
+   "size": 136490700,
+   "sha256": "176f7de599e9e866236e86ee306e95f5ccab643abe6cd262ebc05ff905bb23cb",
+   "entry_count": 41,
+   "sample_entries": [
+    [
+     "bgm01.ogg",
+     2591810
+    ],
+    [
+     "BGM02.OGG",
+     2621589
+    ],
+    [
+     "BGM03.OGG",
+     2316687
+    ],
+    [
+     "BGM04.OGG",
+     2275511
+    ],
+    [
+     "BGM05.OGG",
+     2417307
+    ],
+    [
+     "bgm06.ogg",
+     2343904
+    ],
+    [
+     "BGM07.OGG",
+     2517171
+    ],
+    [
+     "bgm08.ogg",
+     2340923
+    ]
+   ],
+   "payload_sha256": [
+    "3c9740be91ac728a9c4578965d7e5d40e0d03862321aa4ca1fa4cc1f3b9b7e9b",
+    "e13c2728117121d7e54d9e2642c3085b27d72c9ab859b1aa73ea49a23be54825",
+    "ce6c407a5d8da3d1917332eef5c8a8c4107ff9351e6e4c33768b0b63f9b35f2f"
+   ],
+   "format": "int"
+  },
+  {
+   "path": "グリザイアの果実/config.int",
+   "size": 155325,
+   "sha256": "a9763c2837947007e92285172bd09304199747754600350dbbe21e21b3f22434",
+   "entry_count": 8,
+   "sample_entries": [
+    [
+     "nametable.csv",
+     9238
+    ],
+    [
+     "CGLIST.DAT",
+     48256
+    ],
+    [
+     "ADV.XML",
+     4107
+    ],
+    [
+     "HIST.XML",
+     1369
+    ],
+    [
+     "MESWND01.XML",
+     3314
+    ],
+    [
+     "startup.xml",
+     40083
+    ],
+    [
+     "STARTUP_MASTER.XML",
+     35350
+    ],
+    [
+     "vram.xml",
+     12376
+    ]
+   ],
+   "payload_sha256": [
+    "d02dee1e64d9df44fec686b8a9ae349d410f1cc7bd064a2d38aab82aafa44013",
+    "9702c5aa78af4144ce44208d1aac63860c01c5df37d4859520b283c11a5d7a5f",
+    "339be06998287a6c2fae3dd4da9e0cbced9015962d71416e9a5f858cbf8994c2"
+   ],
+   "format": "int"
+  },
+  {
+   "path": "グリザイアの果実/fes.int",
+   "size": 125410,
+   "sha256": "bcd9afa5d7f907c8144456cf7afad81615a44482ed74c27f8578fba05776a097",
+   "entry_count": 39,
+   "sample_entries": [
+    [
+     "activate.fes",
+     2637
+    ],
+    [
+     "ACT_DISC.FES",
+     845
+    ],
+    [
+     "AWARD.FES",
+     1843
+    ],
+    [
+     "CGMODE.FES",
+     4375
+    ],
+    [
+     "CGVIEW.FES",
+     857
+    ],
+    [
+     "conf.fes",
+     1243
+    ],
+    [
+     "CONFIG.FES",
+     3033
+    ],
+    [
+     "config_dialog.fes",
+     3442
+    ]
+   ],
+   "payload_sha256": [
+    "e367c31b82fa85aba41eb759b6cdfb0c3a125849b9489907116a3d052e150399",
+    "c0528af0ce16a234794c79724b4d9e6f7957b7a7f5d3d7d3a3bc2d7c1d7542b3",
+    "df21cdb3954b763cd9970cac21d33634bcba09ba8103fb0fff6fe608900f4994"
+   ],
+   "format": "int"
+  },
+  {
+   "path": "グリザイアの果実/image.int",
+   "size": 2808620318,
+   "skipped_large": true,
+   "format": "int"
+  },
+  {
+   "path": "グリザイアの果実/kcs.int",
+   "size": 122434,
+   "sha256": "90fc75c0743c3043072e665b79861b0c213a8aa7fb516b75a14d8785ba186a01",
+   "entry_count": 10,
+   "sample_entries": [
+    [
+     "EjcpigUpf.meu",
+     325
+    ],
+    [
+     "oTMZSQIB.WOe",
+     324
+    ],
+    [
+     "MKPYUJWN.TLb",
+     1043
+    ],
+    [
+     "wphgjl.cUk",
+     304
+    ],
+    [
+     "NBJO.LDT",
+     5214
+    ],
+    [
+     "oqxkg.meu",
+     681
+    ],
+    [
+     "fbQSU.aSi",
+     1110
+    ],
+    [
+     "Xjqjhy.phx",
+     4889
+    ]
+   ],
+   "payload_sha256": [
+    "5898ea8c1dd03612a1030862e1b16308ce78bcd799375813f92200c78171783e",
+    "2debd6c0b9681759b533bf5dd930f28cfb603600eca783b0fb7817a6fc04c011",
+    "02911d3fbfbce161522880a0fa299e9bac1e5d49e9d56f4510d7c2e3f5796d12"
+   ],
+   "format": "int"
+  },
+  {
+   "path": "グリザイアの果実/kx2.int",
+   "size": 106760,
+   "sha256": "d2d926b560893fb33ed1b3608eb523e99f20982237e08294f2f0b059df0a3f62",
+   "entry_count": 3,
+   "sample_entries": [
+    [
+     "tcuvgt_h.mz2",
+     69336
+    ],
+    [
+     "dMefQd_j.Wj2",
+     15384
+    ],
+    [
+     "aJbcNa_h.Tg2",
+     21528
+    ]
+   ],
+   "payload_sha256": [
+    "bf629ea9d04a31ab79c6d25b767a500143b14c51bf04744cf617eb9933b66d37",
+    "777508e45e047c8b72a5e19c399ef876baf58be963426e76ce20b2792b86c11e",
+    "6cef68ecaa28513e368d94f3749c590bf33fdb51215101b742d2d30d09890611"
+   ],
+   "format": "int"
+  },
+  {
+   "path": "グリザイアの果実/mot.int",
+   "size": 24311,
+   "sha256": "951936cfeaacd4bf54b7a7ac66b478e3c1b1051261004ac38ebc5c10bf2993ca",
+   "entry_count": 55,
+   "sample_entries": [
+    [
+     "fwooA.meu",
+     94
+    ],
+    [
+     "YOmdO.WOe",
+     289
+    ],
+    [
+     "VLloJMN.TLb",
+     434
+    ],
+    [
+     "eUvakh.cUk",
+     266
+    ],
+    [
+     "NDgBEF.LDT",
+     282
+    ],
+    [
+     "oeOqxg.meu",
+     279
+    ],
+    [
+     "cSFUdT.aSi",
+     310
+    ],
+    [
+     "rhVzfpj.phx",
+     309
+    ]
+   ],
+   "payload_sha256": [
+    "2b7ec1d444604406efedf5910004711bd7e750a5678a2c50c194a8f6c91224c0",
+    "c9ae0f6c227368167cf614e52c93452cdf37372247ba2036f479dfce337326f2",
+    "eda8bca2efdb3ce4c1d1b42affb3c34143e9c8404a739aa8355d643592bf85c7"
+   ],
+   "format": "int"
+  },
+  {
+   "path": "グリザイアの果実/movie.int",
+   "size": 1501349844,
+   "skipped_large": true,
+   "format": "int"
+  },
+  {
+   "path": "グリザイアの果実/pcm_a.int",
+   "size": 186865674,
+   "sha256": "c8136239e09bafbaa8392d1b05c3e93a6d1b56757141d0dda7304819ade1520f",
+   "entry_count": 3542,
+   "sample_entries": [
+    [
+     "YUM_ama_001_001.ogg",
+     29911
+    ],
+    [
+     "yum_AMA_001_002.OGG",
+     94042
+    ],
+    [
+     "yum_AMA_001_003.OGG",
+     162452
+    ],
+    [
+     "yum_AMA_001_004.OGG",
+     45283
+    ],
+    [
+     "yum_AMA_001_005.OGG",
+     61035
+    ],
+    [
+     "YUM_ama_001_006.ogg",
+     55487
+    ],
+    [
+     "yum_AMA_001_007.OGG",
+     43041
+    ],
+    [
+     "YUM_ama_001_008.ogg",
+     19856
+    ]
+   ],
+   "payload_sha256": [
+    "2d3ea0a4e51298fd5762e6a053bfbfb44b7b09f1fbca8760a6e6db7e72e28d36",
+    "68b92394d6150bd23994ac51e6244f6472cf38fd58a6a1500a63baae4da10fc1",
+    "87138dd697b05c82b6a38e1d48f726738ca2cb92de926b89a7b347efd159ab38"
+   ],
+   "format": "int"
+  },
+  {
+   "path": "グリザイアの果実/pcm_b.int",
+   "size": 405434039,
+   "skipped_large": true,
+   "format": "int"
+  },
+  {
+   "path": "グリザイアの果実/pcm_c.int",
+   "size": 368854388,
+   "skipped_large": true,
+   "format": "int"
+  },
+  {
+   "path": "グリザイアの果実/pcm_d.int",
+   "size": 314394515,
+   "skipped_large": true,
+   "format": "int"
+  },
+  {
+   "path": "グリザイアの果実/pcm_e.int",
+   "size": 343062632,
+   "skipped_large": true,
+   "format": "int"
+  },
+  {
+   "path": "グリザイアの果実/pcm_f.int",
+   "size": 54899216,
+   "sha256": "3732d1d4fbacd07c26d7d964e38ab7b7398f5d0ea3ad318e674babbfa35d3402",
+   "entry_count": 760,
+   "sample_entries": [
+    [
+     "CHI_ama_003_001.ogg",
+     144063
+    ],
+    [
+     "chi_AMA_003_002.OGG",
+     136083
+    ],
+    [
+     "chi_AMA_003_003.OGG",
+     48450
+    ],
+    [
+     "chi_AMA_003_004.OGG",
+     57938
+    ],
+    [
+     "chi_AMA_003_005.OGG",
+     17709
+    ],
+    [
+     "CHI_ama_003_006.ogg",
+     112810
+    ],
+    [
+     "chi_AMA_003_007.OGG",
+     124311
+    ],
+    [
+     "CHI_ama_003_008.ogg",
+     58482
+    ]
+   ],
+   "payload_sha256": [
+    "a080171593ca2f03c4b9d9eca7a0d8ba5829620ca55896d27365f269911fc3bc",
+    "637d7181004bfeaadce56828940f11616a955257915c2db2efe317d65e9b56f1",
+    "b57dbdc5cee06c672e82e87f73d173f54ca6a750f1a0206d1490531af6caaacf"
+   ],
+   "format": "int"
+  },
+  {
+   "path": "グリザイアの果実/pcm_g.int",
+   "size": 73604759,
+   "sha256": "dfeaf438a7d2c3a629dfb027b0b855109a59c27d9426c77d92e00f78658d615b",
+   "entry_count": 1003,
+   "sample_entries": [
+    [
+     "JB_ama_002_001.ogg",
+     24071
+    ],
+    [
+     "jb_AMA_002_002.OGG",
+     101006
+    ],
+    [
+     "jb_AMA_002_003.OGG",
+     73809
+    ],
+    [
+     "jb_AMA_002_004.OGG",
+     37209
+    ],
+    [
+     "jb_AMA_002_005.OGG",
+     54591
+    ],
+    [
+     "JB_ama_002_006.ogg",
+     103579
+    ],
+    [
+     "jb_AMA_002_007.OGG",
+     75112
+    ],
+    [
+     "JB_ama_002_008.ogg",
+     61133
+    ]
+   ],
+   "payload_sha256": [
+    "4d2aa1054be645b2220e3bc11cc553e0d959e350d34d931c79e86af49c37fd8f",
+    "d4661563ec91639cf86c481b15f7051f95b54b47033e08bb97c983622e4f818e",
+    "603569eaf12f3f8ff228a8301774d5293dc0af4adefcfc362c513ab12904ff96"
+   ],
+   "format": "int"
+  },
+  {
+   "path": "グリザイアの果実/pcm_h.int",
+   "size": 70335428,
+   "sha256": "af352fdbbb6a8e1235e87faf21b6cf73b0a17a899250d48ed2061f05c8747125",
+   "entry_count": 831,
+   "sample_entries": [
+    [
+     "KAZ_ama_old_001_001.ogg",
+     17670
+    ],
+    [
+     "kaz_AMA_OLD_001_002.OGG",
+     55186
+    ],
+    [
+     "kaz_AMA_OLD_001_003.OGG",
+     48697
+    ],
+    [
+     "kaz_AMA_OLD_001_004.OGG",
+     135396
+    ],
+    [
+     "kaz_AMA_OLD_001_005.OGG",
+     97800
+    ],
+    [
+     "KAZ_ama_old_001_006.ogg",
+     51682
+    ],
+    [
+     "kaz_AMA_OLD_001_007.OGG",
+     75404
+    ],
+    [
+     "KAZ_ama_old_001_008.ogg",
+     46218
+    ]
+   ],
+   "payload_sha256": [
+    "de97f889649bc8951b633dd28d196aa8f8f6d422f785e76c4efdc97aabc5fef6",
+    "67d92bbb93cf22b09c6618161ce287c4991b5b144b03635762b27b2cdc4477fd",
+    "f25fe922e2e86f6e86825d5f37ddf18f91409ae6c416dae787d508612a27fbb3"
+   ],
+   "format": "int"
+  },
+  {
+   "path": "グリザイアの果実/pcm_i.int",
+   "size": 246085530,
+   "sha256": "0be2d7066ef5946d6beece62b20f4d2c7fd1eba844aa3b7ea014dcf08067f617",
+   "entry_count": 3349,
+   "sample_entries": [
+    [
+     "MOB_ama_002_001.ogg",
+     50684
+    ],
+    [
+     "mob_AMA_002_002.OGG",
+     99483
+    ],
+    [
+     "mob_AMA_002_003.OGG",
+     67040
+    ],
+    [
+     "mob_AMA_004_001.OGG",
+     109431
+    ],
+    [
+     "mob_AMA_004_002.OGG",
+     153085
+    ],
+    [
+     "MOB_ama_004_003.ogg",
+     64003
+    ],
+    [
+     "mob_AMA_004_004.OGG",
+     97022
+    ],
+    [
+     "MOB_ama_004_005.ogg",
+     134530
+    ]
+   ],
+   "payload_sha256": [
+    "6a9c92df9264c40228b8c16d4be213b8a8bd3950e40c5ecee4ff4afd9876ccc5",
+    "99df87bcfee8ee4cfe5b80841fc775f8039c9043e834d822d69ff1c874aa5209",
+    "2d1efd377a199ed2997f8da59b0ff2f567a026398d3369d788675dba165375d0"
+   ],
+   "format": "int"
+  },
+  {
+   "path": "グリザイアの果実/ptcl.int",
+   "size": 13334,
+   "sha256": "ecd276773190a659b71ea32c399f5800bd11cc1161056cfb401d8b1714e36229",
+   "entry_count": 13,
+   "sample_entries": [
+    [
+     "cug.meu",
+     822
+    ],
+    [
+     "MeQ2.WOe",
+     809
+    ],
+    [
+     "KQXUN.TLb",
+     582
+    ],
+    [
+     "TmTTdW.cUk",
+     762
+    ],
+    [
+     "CVSTU01.LDT",
+     806
+    ],
+    [
+     "dwtuv02.meu",
+     814
+    ],
+    [
+     "Rkhij03.aSi",
+     842
+    ],
+    [
+     "kqfwj.phx",
+     1039
+    ]
+   ],
+   "payload_sha256": [
+    "c6f564420cbe6b0324fde93929b212e10bfe8a61950151fa5ae3ec68eca2bda6",
+    "c35b05f2d4e653fce3bea22cc2eb300a7efaa61763023b3ab0f4ecba48c5997a",
+    "217fc3f8ea97d938238953366cbfddd01aaa6510c4614a94320b0274e9dca523"
+   ],
+   "format": "int"
+  },
+  {
+   "path": "グリザイアの果実/scene.int",
+   "size": 4057385,
+   "sha256": "6fb71b3dbea3a0ad5719e38be36dd32cb2f7cca2a335648518fdfc6890d8eb2a",
+   "entry_count": 281,
+   "sample_entries": [
+    [
+     "ama01.cst",
+     32909
+    ],
+    [
+     "AMA02.CST",
+     43286
+    ],
+    [
+     "AMA03.CST",
+     8659
+    ],
+    [
+     "AMA04.CST",
+     32035
+    ],
+    [
+     "AMA05.CST",
+     39256
+    ],
+    [
+     "ama06.cst",
+     13536
+    ],
+    [
+     "AMA06A.CST",
+     50
+    ],
+    [
+     "ama06b.cst",
+     50
+    ]
+   ],
+   "payload_sha256": [
+    "ff4c9c9d5135246a2cb6ad0dea705a62fc2f0ec63e3a1ee0770fc2f296d99c3d",
+    "c0551fd195fec2ed15119d9641249e976e6f7655ae9b81a114aae5ffa4159a6e",
+    "89d120cd6c53aa87a76090b3f3aa162e832589047967db15a1b13be0308dece5"
+   ],
+   "format": "int"
+  },
+  {
+   "path": "グリザイアの果実/se.int",
+   "size": 94198604,
+   "sha256": "80f1d427ae1820cb7833470c68b053f2b7c4eb7908888623fd7df699d218aeed",
+   "entry_count": 1172,
+   "sample_entries": [
+    [
+     "se001.ogg",
+     10220
+    ],
+    [
+     "SE001B.OGG",
+     90899
+    ],
+    [
+     "SE002.OGG",
+     9663
+    ],
+    [
+     "SE003.OGG",
+     12926
+    ],
+    [
+     "SE004.OGG",
+     8599
+    ],
+    [
+     "se005.ogg",
+     9792
+    ],
+    [
+     "SE006.OGG",
+     19145
+    ],
+    [
+     "se007.ogg",
+     10131
+    ]
+   ],
+   "payload_sha256": [
+    "f68b25be36721f4cd39c5092f65f6f438a04b05278550460f96f1f32d9ee4647",
+    "9b6a1aa378d16ee0f9ea5565cc03feec34de74cacc7592879067db451c216ff1",
+    "7c746ca99b1be0d622c26f7e483eb672b199b59223921dcbd6ce86c64ae2c415"
+   ],
+   "format": "int"
+  },
+  {
+   "path": "グリザイアの果実/UPDATE00.INT",
+   "size": 29998557,
+   "sha256": "b9ea6b2afc3f1a9c21849839382685d2893285189ae800d4e1e96590cbaee348",
+   "entry_count": 406,
+   "sample_entries": [
+    [
+     "ama02.cst",
+     43301
+    ],
+    [
+     "AMA07.CST",
+     130
+    ],
+    [
+     "AMA07_02.CST",
+     253
+    ],
+    [
+     "AMA07_03.CST",
+     26483
+    ],
+    [
+     "AMANE_EDskip.CST",
+     125
+    ],
+    [
+     "ama_002b.cst",
+     23596
+    ],
+    [
+     "AMA_H.CST",
+     11550
+    ],
+    [
+     "ama_h_01.cst",
+     18565
+    ]
+   ],
+   "payload_sha256": [
+    "747c8462a897d1dbb324701aadf34bfe720a1e549f355a9c659e40837c41fe0e",
+    "998cd9a90c8c39e7b160db0a35cbae3f7c59dbf01c4dffab9402c8b892d70401",
+    "7c4e7b268cd3c95526e9b71cc142c4d1009e272be6ed187bbc24bc41cc08c88e"
+   ],
+   "format": "int"
+  },
+  {
+   "path": "グリザイアの果実/UPDATE01.INT",
+   "size": 0,
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+   "error": "KifError: 不是 KIF 归档",
+   "format": "int"
+  },
+  {
+   "path": "グリザイアの果実/汉化补丁备份/UPDATE00.INT",
+   "size": 29998557,
+   "sha256": "b9ea6b2afc3f1a9c21849839382685d2893285189ae800d4e1e96590cbaee348",
+   "entry_count": 406,
+   "sample_entries": [
+    [
+     "ama02.cst",
+     43301
+    ],
+    [
+     "AMA07.CST",
+     130
+    ],
+    [
+     "AMA07_02.CST",
+     253
+    ],
+    [
+     "AMA07_03.CST",
+     26483
+    ],
+    [
+     "AMANE_EDskip.CST",
+     125
+    ],
+    [
+     "ama_002b.cst",
+     23596
+    ],
+    [
+     "AMA_H.CST",
+     11550
+    ],
+    [
+     "ama_h_01.cst",
+     18565
+    ]
+   ],
+   "payload_sha256": [
+    "747c8462a897d1dbb324701aadf34bfe720a1e549f355a9c659e40837c41fe0e",
+    "998cd9a90c8c39e7b160db0a35cbae3f7c59dbf01c4dffab9402c8b892d70401",
+    "7c4e7b268cd3c95526e9b71cc142c4d1009e272be6ed187bbc24bc41cc08c88e"
+   ],
+   "format": "int"
+  },
+  {
+   "path": "グリザイアの果実/汉化补丁备份/UPDATE01.INT",
+   "size": 0,
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+   "error": "KifError: 不是 KIF 归档",
+   "format": "int"
+  },
+  {
+   "path": "甜蜜女友1Perfect Edition+-PC/甜蜜女友1+GPT汉化补丁/bin/scene.int",
+   "size": 2236236,
+   "sha256": "7c8e4d570369b15d14d54db90a77dbdc279b8caba2ba79337896169c5510c9eb",
+   "entry_count": 1455,
+   "sample_entries": [
+    [
+     "00_sayuki_op.cst",
+     96
+    ],
+    [
+     "00_koharu_op.cst",
+     96
+    ],
+    [
+     "00_mizuki_op.cst",
+     96
+    ],
+    [
+     "e_koh10a.cst",
+     104
+    ],
+    [
+     "e_koh10b.cst",
+     104
+    ],
+    [
+     "e_koh10c.cst",
+     104
+    ],
+    [
+     "e_koh10d.cst",
+     104
+    ],
+    [
+     "e_koh10e.cst",
+     104
+    ]
+   ],
+   "payload_sha256": [
+    "478cc66618eab8155c7277499ce1c05c76938f8d6e6a9341788af80d71128a55",
+    "74d938b2130936ca8b786f1f5804d236b3025266e165735bb9d1494ba6f8e9da",
+    "0bbdde7268d18f7631c45bfa0a248e53187af0230a65973a6879b3759b8f9965"
+   ],
+   "format": "int"
+  },
+  {
+   "path": "甜蜜女友1Perfect Edition+-PC/甜蜜女友1Perfect Edition+（GPT4.0）（pc）/bgm.int",
+   "size": 247608942,
+   "sha256": "3339ecb746b7d432a515edafcb41ad1f121921258bfafb3e21a05748e8f59b66",
+   "entry_count": 48,
+   "sample_entries": [
+    [
+     "BGM01.ogg",
+     1600026
+    ],
+    [
+     "bgm02.OGG",
+     4100611
+    ],
+    [
+     "BGM03.ogg",
+     2780179
+    ],
+    [
+     "BGM04.ogg",
+     5021880
+    ],
+    [
+     "bgm05.OGG",
+     2981280
+    ],
+    [
+     "BGM06.ogg",
+     2266956
+    ],
+    [
+     "bgm07.OGG",
+     3047258
+    ],
+    [
+     "BGM08.ogg",
+     3579000
+    ]
+   ],
+   "payload_sha256": [
+    "9e8e94185b8a13d789bcf5b6bcac27cbb7e1e957a4541b786c58c98cd932f43b",
+    "4ea47c400d8f939f22f83181b6cacf89907d9e970ccdbf1a9cbfb4663ac13fda",
+    "0012f308a432d26b530ff461422a778cbb7a11275e70f985701fadec0f87b4b4"
+   ],
+   "format": "int"
+  },
+  {
+   "path": "甜蜜女友1Perfect Edition+-PC/甜蜜女友1Perfect Edition+（GPT4.0）（pc）/bin/scene.int",
+   "size": 2236236,
+   "sha256": "7c8e4d570369b15d14d54db90a77dbdc279b8caba2ba79337896169c5510c9eb",
+   "entry_count": 1455,
+   "sample_entries": [
+    [
+     "00_sayuki_op.cst",
+     96
+    ],
+    [
+     "00_koharu_op.cst",
+     96
+    ],
+    [
+     "00_mizuki_op.cst",
+     96
+    ],
+    [
+     "e_koh10a.cst",
+     104
+    ],
+    [
+     "e_koh10b.cst",
+     104
+    ],
+    [
+     "e_koh10c.cst",
+     104
+    ],
+    [
+     "e_koh10d.cst",
+     104
+    ],
+    [
+     "e_koh10e.cst",
+     104
+    ]
+   ],
+   "payload_sha256": [
+    "478cc66618eab8155c7277499ce1c05c76938f8d6e6a9341788af80d71128a55",
+    "74d938b2130936ca8b786f1f5804d236b3025266e165735bb9d1494ba6f8e9da",
+    "0bbdde7268d18f7631c45bfa0a248e53187af0230a65973a6879b3759b8f9965"
+   ],
+   "format": "int"
+  },
+  {
+   "path": "甜蜜女友1Perfect Edition+-PC/甜蜜女友1Perfect Edition+（GPT4.0）（pc）/config.int",
+   "size": 215627,
+   "sha256": "c13fb651701b32f6ae434630d62f675227b9f773bd1e8bf2168f11266caa5052",
+   "entry_count": 15,
+   "sample_entries": [
+    [
+     "adv.xml",
+     3688
+    ],
+    [
+     "BGMLIST.XML",
+     740
+    ],
+    [
+     "mrEzyp.Emw",
+     2270
+    ],
+    [
+     "cglist.dat",
+     66000
+    ],
+    [
+     "CGLIST_N.DAT",
+     48784
+    ],
+    [
+     "cglist_i.dat",
+     48784
+    ],
+    [
+     "CURSOR.XML",
+     180
+    ],
+    [
+     "meswnd.xml",
+     2044
+    ]
+   ],
+   "payload_sha256": [
+    "242574868f01c162a91d48fb1f7d78ef41030438834b2c6a1d41b8a094e02561",
+    "486c5b12dd0c69b515b6d711289dc4deb62ed34574992a86bab7e40ab0931ffa",
+    "281fcd180d11fccd228cfb0e82939520960ce34f4528e42389eab3f1b29175b3"
+   ],
+   "format": "int"
+  },
+  {
+   "path": "甜蜜女友1Perfect Edition+-PC/甜蜜女友1Perfect Edition+（GPT4.0）（pc）/export.int",
+   "size": 45662734,
+   "sha256": "9b11212ce844fe25d1fdf429b477fd5d24a63f80cc79f600c110bbf1fb298432",
+   "entry_count": 69,
+   "sample_entries": [
+    [
+     "DA_koharu_Voice01.zt",
+     94336
+    ],
+    [
+     "da_KOHARU_vOICE02.ZT",
+     98376
+    ],
+    [
+     "DA_koharu_Voice03.zt",
+     41110
+    ],
+    [
+     "DA_koharu_Voice04.zt",
+     29732
+    ],
+    [
+     "da_KOHARU_vOICE05.ZT",
+     126663
+    ],
+    [
+     "DA_koharu_Voice06.zt",
+     40658
+    ],
+    [
+     "da_KOHARU_vOICE07.ZT",
+     103960
+    ],
+    [
+     "DA_koharu_Voice08.zt",
+     54697
+    ]
+   ],
+   "payload_sha256": [
+    "7173d250662c88397c5e8fc3eac3cef088b4ce413f01cdeedcb16d3cae9711b4",
+    "9a67ae12a21bba54c2472ca2b8a4aa3c0733e10769e22f79d89f76575b831b0c",
+    "b1256f1280e3754a5809b1e0922e54de1c8a0102d89c87a6d8d5660b6ca3f976"
+   ],
+   "format": "int"
+  },
+  {
+   "path": "甜蜜女友1Perfect Edition+-PC/甜蜜女友1Perfect Edition+（GPT4.0）（pc）/fes.int",
+   "size": 156333,
+   "sha256": "7a89ccd16a714d020eddccf038e0dcaf582765b2a1e408402769e02b8b869ff1",
+   "entry_count": 55,
+   "sample_entries": [
+    [
+     "birthday.fes",
+     2744
+    ],
+    [
+     "BIRTHDAYf.FES",
+     2755
+    ],
+    [
+     "callSelect.fes",
+     168
+    ],
+    [
+     "checkSeason.fes",
+     187
+    ],
+    [
+     "CHOICE.FES",
+     371
+    ],
+    [
+     "conf.fes",
+     2263
+    ],
+    [
+     "CONFIG.FES",
+     2998
+    ],
+    [
+     "config_basic.fes",
+     4908
+    ]
+   ],
+   "payload_sha256": [
+    "012a3340747c4d251bc07cc0c148f89c55c3617c9564f004f2b7c2bd5e8c89e5",
+    "9a7f0f31c74037a3e8cba38d759f0387a1144eceeb4a7b144558aa6ee40e6a6d",
+    "f174552434fddb75ad946e25e7198ff06e294a17fe8eb2143b4af3181316c9c2"
+   ],
+   "format": "int"
+  },
+  {
+   "path": "甜蜜女友1Perfect Edition+-PC/甜蜜女友1Perfect Edition+（GPT4.0）（pc）/image00.int",
+   "size": 1581432474,
+   "skipped_large": true,
+   "format": "int"
+  },
+  {
+   "path": "甜蜜女友1Perfect Edition+-PC/甜蜜女友1Perfect Edition+（GPT4.0）（pc）/image01.int",
+   "size": 1582123821,
+   "skipped_large": true,
+   "format": "int"
+  },
+  {
+   "path": "甜蜜女友1Perfect Edition+-PC/甜蜜女友1Perfect Edition+（GPT4.0）（pc）/kcs.int",
+   "size": 161994,
+   "sha256": "45cd85f5183c62282f45e5b7a18c9cb88065f20ac0f84ea1333de40e33b84bc6",
+   "entry_count": 14,
+   "sample_entries": [
+    [
+     "JohunlZuk.rjz",
+     324
+    ],
+    [
+     "oTMZSQIB.WOe",
+     324
+    ],
+    [
+     "omrAwlyp.vnD",
+     1043
+    ],
+    [
+     "WPHGJL.CuK",
+     304
+    ],
+    [
+     "Dhbzskjmo.fXn",
+     387
+    ],
+    [
+     "NrlNrutwy.phx",
+     273
+    ],
+    [
+     "ZNVa.XPf",
+     6761
+    ],
+    [
+     "oqxkg.meu",
+     874
+    ]
+   ],
+   "payload_sha256": [
+    "1e638ceb844e7bcb8d146327258595e266d395f6c4de51579d2c87dd603b9c91",
+    "80f9ff153af72b6c03456d688cf4c4e1da47553c2fbc757198c1e98ea0188242",
+    "1ff1b675fa8811722f97d5159804b697b3dcbb756e7afa20d92330071a412b14"
+   ],
+   "format": "int"
+  },
+  {
+   "path": "甜蜜女友1Perfect Edition+-PC/甜蜜女友1Perfect Edition+（GPT4.0）（pc）/kx2.int",
+   "size": 266672,
+   "sha256": "db8ad4b8ad9303e0a7d0758f44d54f7be47101f18aadd7c957f97cde53832420",
+   "entry_count": 4,
+   "sample_entries": [
+    [
+     "yhzAly_E.rE2",
+     15384
+    ],
+    [
+     "dMefQd_ji.Wj2",
+     81624
+    ],
+    [
+     "ClDEpC_J.vI2",
+     21528
+    ],
+    [
+     "JsKLwJ_QO.CP2",
+     147480
+    ]
+   ],
+   "payload_sha256": [
+    "777508e45e047c8b72a5e19c399ef876baf58be963426e76ce20b2792b86c11e",
+    "be226b6c7aa36ed9dcaf6c68a17da8c22056680e468917415c581a4f2bd0777f",
+    "6cef68ecaa28513e368d94f3749c590bf33fdb51215101b742d2d30d09890611"
+   ],
+   "format": "int"
+  },
+  {
+   "path": "甜蜜女友1Perfect Edition+-PC/甜蜜女友1Perfect Edition+（GPT4.0）（pc）/m2config.int",
+   "size": 92541,
+   "sha256": "a6bbdcc58e3a7fb2a917f4a614c69d8bfe275e9ae8981f132d0d3c11be316348",
+   "entry_count": 44,
+   "sample_entries": [
+    [
+     "ivkF.kpm",
+     680
+    ],
+    [
+     "Y2hUQi.OZR",
+     1417
+    ],
+    [
+     "DEVzsl01.tyn",
+     9842
+    ],
+    [
+     "KLcGzs01D.vAx",
+     725
+    ],
+    [
+     "noFjcV01g.kag",
+     950
+    ],
+    [
+     "xyPtmf01qq.ink",
+     725
+    ],
+    [
+     "fgxbUN01YY.cSY",
+     984
+    ],
+    [
+     "uvMqjc01o.fkh",
+     724
+    ]
+   ],
+   "payload_sha256": [
+    "2d851e2e93fba24acb69fb42ff7e5af307242df848e78742bab770c9a30119cf",
+    "74ba0285894ebdbb6283b9b263febb53105c24699f9c85b2a461da150f57b273",
+    "a5855b4f32a5feeb303c7b01109d1a6fab0888e4784d2bddb21c49a3f47f0a0e"
+   ],
+   "format": "int"
+  },
+  {
+   "path": "甜蜜女友1Perfect Edition+-PC/甜蜜女友1Perfect Edition+（GPT4.0）（pc）/mot.int",
+   "size": 31434,
+   "sha256": "f263659b332c22d05c78f369f95b90f0d290bd7ab6ae20aa042c9892df55d5c7",
+   "entry_count": 68,
+   "sample_entries": [
+    [
+     "kBttF.rjz",
+     94
+    ],
+    [
+     "YOmdO.WOe",
+     289
+    ],
+    [
+     "xnNQlop.vnD",
+     434
+    ],
+    [
+     "EuVAKH.CuK",
+     266
+    ],
+    [
+     "hXAVYZ.fXn",
+     325
+    ],
+    [
+     "rhRtAj.phx",
+     347
+    ],
+    [
+     "ZPZbiRfg.XPf",
+     351
+    ],
+    [
+     "oeRgpf.meu",
+     310
+    ]
+   ],
+   "payload_sha256": [
+    "2b7ec1d444604406efedf5910004711bd7e750a5678a2c50c194a8f6c91224c0",
+    "c9ae0f6c227368167cf614e52c93452cdf37372247ba2036f479dfce337326f2",
+    "eda8bca2efdb3ce4c1d1b42affb3c34143e9c8404a739aa8355d643592bf85c7"
+   ],
+   "format": "int"
+  },
+  {
+   "path": "甜蜜女友1Perfect Edition+-PC/甜蜜女友1Perfect Edition+（GPT4.0）（pc）/movie.int",
+   "size": 1211638972,
+   "skipped_large": true,
+   "format": "int"
+  },
+  {
+   "path": "甜蜜女友1Perfect Edition+-PC/甜蜜女友1Perfect Edition+（GPT4.0）（pc）/pcm_A.int",
+   "size": 244721160,
+   "sha256": "d951c04646d2977efe922cbcecb07c9c687f36d06439c72bc6198a64a0a65bf6",
+   "entry_count": 5168,
+   "sample_entries": [
+    [
+     "A_day_say_001.ogg",
+     16765
+    ],
+    [
+     "a_DAY_SAY_002.OGG",
+     16572
+    ],
+    [
+     "A_day_say_003.ogg",
+     79789
+    ],
+    [
+     "A_day_say_004.ogg",
+     39585
+    ],
+    [
+     "a_DAY_SAY_005.OGG",
+     98275
+    ],
+    [
+     "A_day_say_006.ogg",
+     131678
+    ],
+    [
+     "a_DAY_SAY_007.OGG",
+     34368
+    ],
+    [
+     "A_day_say_008.ogg",
+     123593
+    ]
+   ],
+   "payload_sha256": [
+    "ce62f5ac6b2f736b11124ffff3717b7ed6824fd9750cbe6084b825bea3cf6055",
+    "0ab4ad189da0d69b8022a2f601ddf75bc46ece6c7d3e1d3834cef7c6b447125c",
+    "f86af28d378b05fecaccda6b4d77b995c05e32a82c7a032730da00f4152ce6d5"
+   ],
+   "format": "int"
+  },
+  {
+   "path": "甜蜜女友1Perfect Edition+-PC/甜蜜女友1Perfect Edition+（GPT4.0）（pc）/pcm_B.int",
+   "size": 288768815,
+   "skipped_large": true,
+   "format": "int"
+  },
+  {
+   "path": "【PC】SPRB/koe/z0002.ovk",
+   "size": 3518418,
+   "sha256": "d30372acb257dda20ef28830c32da6d9e42bb0b20f999ec76d8b9efd9f1964b4",
+   "entry_count": 153,
+   "sample_entries": [
+    [
+     "z0002#00036.ogg",
+     41114
+    ],
+    [
+     "z0002#00047.ogg",
+     51186
+    ],
+    [
+     "z0002#00170.ogg",
+     10991
+    ],
+    [
+     "z0002#00179.ogg",
+     27483
+    ],
+    [
+     "z0002#00185.ogg",
+     29116
+    ],
+    [
+     "z0002#00192.ogg",
+     31173
+    ],
+    [
+     "z0002#00199.ogg",
+     33747
+    ],
+    [
+     "z0002#00208.ogg",
+     22164
+    ]
+   ],
+   "payload_sha256": [
+    "538a354f9203ed815928796acc6fa866b360d024a2000aee2e57a58c1aa1a17f",
+    "030f7303666f7ce977a77ccf3abad362a373e09ff3e11521c0c51fcdd89460bc",
+    "97725ca1474404a65a7967f40b8cf19142267de1bda020b79cae0c1a9ec41776"
+   ],
+   "format": "ovk"
+  },
+  {
+   "path": "【PC】SPRB/koe/z0012.ovk",
+   "size": 2287855,
+   "sha256": "b3b243c75270a501dc96f6625ecdd16f91880fce732d1d7c951b7e9cca1067a0",
+   "entry_count": 73,
+   "sample_entries": [
+    [
+     "z0012#00011.ogg",
+     21971
+    ],
+    [
+     "z0012#00014.ogg",
+     17160
+    ],
+    [
+     "z0012#00017.ogg",
+     20389
+    ],
+    [
+     "z0012#00024.ogg",
+     53896
+    ],
+    [
+     "z0012#00029.ogg",
+     56710
+    ],
+    [
+     "z0012#00038.ogg",
+     28964
+    ],
+    [
+     "z0012#00041.ogg",
+     29570
+    ],
+    [
+     "z0012#00044.ogg",
+     25297
+    ]
+   ],
+   "payload_sha256": [
+    "8647516f6e0aa75eca6b95c67ad88208d534a6345d765016c521ff8a42a3319c",
+    "44001ea5d470e13afa490f05bd3a3b23719b51c58ffaba7d7dc8ee1f31887b31",
+    "6a8f820240107a5948bfc3a8746aac799bad894716c6be11fea0237bb5744419"
+   ],
+   "format": "ovk"
+  },
+  {
+   "path": "【PC】SPRB/koe/z0023.ovk",
+   "size": 325856,
+   "sha256": "b6efdff13d12dbaf2ee4f25fd21118972856ef66640b1c0f5c443ce4d9b1421c",
+   "entry_count": 20,
+   "sample_entries": [
+    [
+     "z0023#00057.ogg",
+     6930
+    ],
+    [
+     "z0023#00061.ogg",
+     26410
+    ],
+    [
+     "z0023#00069.ogg",
+     9756
+    ],
+    [
+     "z0023#00079.ogg",
+     11404
+    ],
+    [
+     "z0023#00085.ogg",
+     9155
+    ],
+    [
+     "z0023#00089.ogg",
+     12866
+    ],
+    [
+     "z0023#00095.ogg",
+     42266
+    ],
+    [
+     "z0023#00099.ogg",
+     15532
+    ]
+   ],
+   "payload_sha256": [
+    "fc86cd27e81efe9612e1cd18305c9fd112f8e75b427a7f17fe976722ded3f140",
+    "37238b225e01309b2080a75e5a457662a88f4e030587e630c24ff5fa771acbdf",
+    "17da513a7a178d1170347b742437d9622557942f3c5b202b6e3ab3137db46e9b"
+   ],
+   "format": "ovk"
+  },
+  {
+   "path": "【PC】SPRB/koe/z0033.ovk",
+   "size": 561201,
+   "sha256": "c02f6e32bcc14e0a240cb2f997ba0972affe62782fcf8c153d2ef134fe6d6f0a",
+   "entry_count": 25,
+   "sample_entries": [
+    [
+     "z0033#00014.ogg",
+     12710
+    ],
+    [
+     "z0033#00018.ogg",
+     15997
+    ],
+    [
+     "z0033#00020.ogg",
+     16029
+    ],
+    [
+     "z0033#00026.ogg",
+     36160
+    ],
+    [
+     "z0033#00031.ogg",
+     10115
+    ],
+    [
+     "z0033#00033.ogg",
+     11187
+    ],
+    [
+     "z0033#00035.ogg",
+     12638
+    ],
+    [
+     "z0033#00037.ogg",
+     13615
+    ]
+   ],
+   "payload_sha256": [
+    "1bf3e4f88bdfe05b850a2338bae4d84e6eaa1c8222c917aa47a8da8dbdf0fdbe",
+    "79ec4e1d0b5f509bcb60b194eb5b91e8f5d8ea77507a93c0b61e88b8a285e938",
+    "ff7654a4d4cce9b1ac3b2fa1382712085bbad11b53078d11593ce7582b8aa0cb"
+   ],
+   "format": "ovk"
+  },
+  {
+   "path": "【PC】SPRB/koe/z0043.ovk",
+   "size": 3921510,
+   "sha256": "c9a3be98b8f66d23ee02deec811b038e73131d3e92370f0e0b786ce5370a06eb",
+   "entry_count": 170,
+   "sample_entries": [
+    [
+     "z0043#00014.ogg",
+     13356
+    ],
+    [
+     "z0043#00017.ogg",
+     11485
+    ],
+    [
+     "z0043#00026.ogg",
+     34017
+    ],
+    [
+     "z0043#00030.ogg",
+     36142
+    ],
+    [
+     "z0043#00033.ogg",
+     35198
+    ],
+    [
+     "z0043#00036.ogg",
+     27275
+    ],
+    [
+     "z0043#00038.ogg",
+     28824
+    ],
+    [
+     "z0043#00046.ogg",
+     48808
+    ]
+   ],
+   "payload_sha256": [
+    "c2ad8adb9d522ddd9604b9d4f704dba612e3dbc2eaacad47a795f195d02b0595",
+    "0aaaada70e204c0046e2e50f417b42405d82e35ffff78e9fb3abf8faf37a14ae",
+    "e23149a4c147f4aeb0ccb161e33780179701fa7ff6943d684237a16d1ad721e3"
+   ],
+   "format": "ovk"
+  },
+  {
+   "path": "【PC】SPRB/koe/z0054.ovk",
+   "size": 4255241,
+   "sha256": "527d8628f6f6bbc63c23d4984905bdda57eaec9331ef01252b37d9e7a81b4b0f",
+   "entry_count": 139,
+   "sample_entries": [
+    [
+     "z0054#00020.ogg",
+     10176
+    ],
+    [
+     "z0054#00027.ogg",
+     36110
+    ],
+    [
+     "z0054#00032.ogg",
+     23499
+    ],
+    [
+     "z0054#00039.ogg",
+     10643
+    ],
+    [
+     "z0054#00044.ogg",
+     24705
+    ],
+    [
+     "z0054#00047.ogg",
+     43709
+    ],
+    [
+     "z0054#00056.ogg",
+     12626
+    ],
+    [
+     "z0054#00059.ogg",
+     16015
+    ]
+   ],
+   "payload_sha256": [
+    "22091ef897f354789433debfe9583ae3976ef2e1f810ef787d2898a96af32402",
+    "f52d39a1dc6cb31252f80b025223182886360f7bb2f4471691c1ab0042ea4a28",
+    "9afe9977fd69d84bfd49fe2eccf5283d23abe9e7def1285743244337ba0956dd"
+   ],
+   "format": "ovk"
+  },
+  {
+   "path": "【PC】SPRB/koe/z0064.ovk",
+   "size": 2005739,
+   "sha256": "5d52f45508ad330dac453425ca725bf0d3d6d0ece72683e0a0de0c6a5b311a24",
+   "entry_count": 54,
+   "sample_entries": [
+    [
+     "z0064#00016.ogg",
+     35265
+    ],
+    [
+     "z0064#00021.ogg",
+     40048
+    ],
+    [
+     "z0064#00037.ogg",
+     32570
+    ],
+    [
+     "z0064#00058.ogg",
+     50896
+    ],
+    [
+     "z0064#00070.ogg",
+     60886
+    ],
+    [
+     "z0064#00074.ogg",
+     14787
+    ],
+    [
+     "z0064#00078.ogg",
+     26984
+    ],
+    [
+     "z0064#00080.ogg",
+     66598
+    ]
+   ],
+   "payload_sha256": [
+    "93e5d210286cdd0435fc4d311b4102b0907ca02ff1e6dede4f6fd33bae2dae5f",
+    "3a660e03768659974490758bb88cdc5200380123b6c6662b722f2eabc2e540d6",
+    "6e0ed109e75dab851b80cc315e6b62edae8b61e5cff1a1f7b50f99fec77431dd"
+   ],
+   "format": "ovk"
+  },
+  {
+   "path": "【PC】SPRB/koe/z0074.ovk",
+   "size": 1287216,
+   "sha256": "dbeade4dd72b49a511b7eac7e0ac2bd9cb963107df7d1cbce75dc00cde5f568d",
+   "entry_count": 38,
+   "sample_entries": [
+    [
+     "z0074#00018.ogg",
+     16467
+    ],
+    [
+     "z0074#00026.ogg",
+     59355
+    ],
+    [
+     "z0074#00034.ogg",
+     15808
+    ],
+    [
+     "z0074#00040.ogg",
+     38855
+    ],
+    [
+     "z0074#00044.ogg",
+     36695
+    ],
+    [
+     "z0074#00050.ogg",
+     11516
+    ],
+    [
+     "z0074#00054.ogg",
+     30255
+    ],
+    [
+     "z0074#00058.ogg",
+     38892
+    ]
+   ],
+   "payload_sha256": [
+    "b02716d1a8ab2cfdcee42ab426acd92b2bd0df5711775567fca2fd498e2510f0",
+    "4bf226098795b8a73b327d57518b2e4235f640b3cb9c78a508f3e79beee72d41",
+    "96f444d7dfd20a0b05979641f5630e3f067ca239b81446941599cf611acc1e36"
+   ],
+   "format": "ovk"
+  },
+  {
+   "path": "【PC】SPRB/koe/z0084.ovk",
+   "size": 1291715,
+   "sha256": "4c8dbb5135adb234a19651f848383e019f7d9305ae2afdb437ba6771e46c7f61",
+   "entry_count": 46,
+   "sample_entries": [
+    [
+     "z0084#00014.ogg",
+     12111
+    ],
+    [
+     "z0084#00019.ogg",
+     38498
+    ],
+    [
+     "z0084#00024.ogg",
+     30833
+    ],
+    [
+     "z0084#00027.ogg",
+     49071
+    ],
+    [
+     "z0084#00030.ogg",
+     22840
+    ],
+    [
+     "z0084#00033.ogg",
+     23396
+    ],
+    [
+     "z0084#00038.ogg",
+     18124
+    ],
+    [
+     "z0084#00041.ogg",
+     43339
+    ]
+   ],
+   "payload_sha256": [
+    "3dac18386beb76dc22ff0ca8cb75cd7936229cdd037789ec619ab173aa594585",
+    "b05dcbf9e6dc315d98f2a46e71156e30befd7f150a3db1864f1986eca159e552",
+    "7640651fa3d7f7e7c039660bbd9920abfd30b2260bc896d7c78f96c7a80cd25c"
+   ],
+   "format": "ovk"
+  },
+  {
+   "path": "【PC】SPRB/koe/z0095.ovk",
+   "size": 6665264,
+   "sha256": "0fd3eb7aa7b93b117aa2a63f6867c6fdb78bee865d15c18c1b511afe89998920",
+   "entry_count": 239,
+   "sample_entries": [
+    [
+     "z0095#00038.ogg",
+     24770
+    ],
+    [
+     "z0095#00040.ogg",
+     19368
+    ],
+    [
+     "z0095#00044.ogg",
+     41271
+    ],
+    [
+     "z0095#00045.ogg",
+     16213
+    ],
+    [
+     "z0095#00046.ogg",
+     40363
+    ],
+    [
+     "z0095#00048.ogg",
+     23398
+    ],
+    [
+     "z0095#00050.ogg",
+     19079
+    ],
+    [
+     "z0095#00057.ogg",
+     31082
+    ]
+   ],
+   "payload_sha256": [
+    "5b07b4895d97f3c1eb2acf521ec1c18b8c19fab741c4c9b8a8a2008a52aee465",
+    "88f2c3b3db49aed6ce776c386755fbdf8386853a35a905c5d678385c6cf5909f",
+    "5c30556c49cc94370b78ff63898c8bb9382a5ce06375cf5aa582b80a49060185"
+   ],
+   "format": "ovk"
+  },
+  {
+   "path": "【PC】SPRB/koe/z0105.ovk",
+   "size": 7638331,
+   "sha256": "112db3106913a02117cae17384bd6a05b92bd2ebdb5e321a0dae78d0b5037fdd",
+   "entry_count": 231,
+   "sample_entries": [
+    [
+     "z0105#00018.ogg",
+     17830
+    ],
+    [
+     "z0105#00021.ogg",
+     31343
+    ],
+    [
+     "z0105#00026.ogg",
+     13911
+    ],
+    [
+     "z0105#00029.ogg",
+     58413
+    ],
+    [
+     "z0105#00032.ogg",
+     47606
+    ],
+    [
+     "z0105#00037.ogg",
+     32319
+    ],
+    [
+     "z0105#00040.ogg",
+     26481
+    ],
+    [
+     "z0105#00045.ogg",
+     34454
+    ]
+   ],
+   "payload_sha256": [
+    "dc115ab1ee2594fd0aead048977b91c98e11a9721524afce35af46fda88833da",
+    "aec551b7feba223ef755cfc8f201b7e388a2364bd8d47a74d052b7a90eae4920",
+    "b1480a48052cb3610e79f21284df228f696898e591ee21497ab9138bff98ec77"
+   ],
+   "format": "ovk"
+  },
+  {
+   "path": "【PC】SPRB/koe/z0115.ovk",
+   "size": 4642855,
+   "sha256": "efcb801520717ffef6d5f901e770fd778d0cd1ae947a645b46076497e34258a1",
+   "entry_count": 143,
+   "sample_entries": [
+    [
+     "z0115#00047.ogg",
+     16908
+    ],
+    [
+     "z0115#00052.ogg",
+     31245
+    ],
+    [
+     "z0115#00061.ogg",
+     34184
+    ],
+    [
+     "z0115#00068.ogg",
+     28996
+    ],
+    [
+     "z0115#00074.ogg",
+     35934
+    ],
+    [
+     "z0115#00080.ogg",
+     44346
+    ],
+    [
+     "z0115#00085.ogg",
+     53385
+    ],
+    [
+     "z0115#00093.ogg",
+     23986
+    ]
+   ],
+   "payload_sha256": [
+    "afde550d4f12ac758e7a59ac38ecbd563b9465b175f26271fda40f6343cd71ba",
+    "2fc091fce232c1a0ebd124ccd6fd152367c25d35334179e21bb136860f8f96de",
+    "4add89fd97a90054924e5a7166c5d08a9603b9fafdaf3632b38454bfa5e2da8e"
+   ],
+   "format": "ovk"
+  },
+  {
+   "path": "【PC】SPRB/koe/z0125.ovk",
+   "size": 1499591,
+   "sha256": "62096618b6d59ba71944f159d7382873fd1206c2d71455c58305f2c7c0afbd5e",
+   "entry_count": 41,
+   "sample_entries": [
+    [
+     "z0125#00020.ogg",
+     35172
+    ],
+    [
+     "z0125#00025.ogg",
+     51065
+    ],
+    [
+     "z0125#00055.ogg",
+     22939
+    ],
+    [
+     "z0125#00060.ogg",
+     11406
+    ],
+    [
+     "z0125#00065.ogg",
+     30568
+    ],
+    [
+     "z0125#00075.ogg",
+     24864
+    ],
+    [
+     "z0125#00078.ogg",
+     7057
+    ],
+    [
+     "z0125#00081.ogg",
+     29556
+    ]
+   ],
+   "payload_sha256": [
+    "463fcb6410b58d04ff2a1beea6b9da2a01e5d7e86d10bdb19dc28b142d73fb0a",
+    "b602b3fbe958e4f470fccc54dacacbcb99ad67ca5f28ef3ba8b73ced36e4b2a5",
+    "3ff9729797bb29c43a064b54c4befc59ed42b5ce389cb37d936f197c988ae45b"
+   ],
+   "format": "ovk"
+  },
+  {
+   "path": "【PC】SPRB/koe/z0135.ovk",
+   "size": 5345419,
+   "sha256": "b8fdb7fe7d893eba58e9e49e35f532b2103dc61153a68bc77e375760bb6b0b00",
+   "entry_count": 202,
+   "sample_entries": [
+    [
+     "z0135#00025.ogg",
+     17081
+    ],
+    [
+     "z0135#00032.ogg",
+     25468
+    ],
+    [
+     "z0135#00037.ogg",
+     32054
+    ],
+    [
+     "z0135#00046.ogg",
+     25697
+    ],
+    [
+     "z0135#00068.ogg",
+     18124
+    ],
+    [
+     "z0135#00073.ogg",
+     17928
+    ],
+    [
+     "z0135#00078.ogg",
+     18457
+    ],
+    [
+     "z0135#00091.ogg",
+     20211
+    ]
+   ],
+   "payload_sha256": [
+    "611b18a7b9759cc60f26552304a72426adc4faf6253745d686cf6df72aa99013",
+    "227819166854b7523891fa2b2d433fd68b90b47711033f204493f7c992c25555",
+    "5b4c5f87e38ba6b609196be959077f6b3d3b0eab537f7f36623b2f8da53175fa"
+   ],
+   "format": "ovk"
+  },
+  {
+   "path": "【PC】SPRB/koe/z0145.ovk",
+   "size": 6812189,
+   "sha256": "2e378e4bb91b539d2227143a8ef45ccf00f0002075f8d59d06a9db62b024f9ef",
+   "entry_count": 228,
+   "sample_entries": [
+    [
+     "z0145#00022.ogg",
+     18482
+    ],
+    [
+     "z0145#00031.ogg",
+     32439
+    ],
+    [
+     "z0145#00040.ogg",
+     7619
+    ],
+    [
+     "z0145#00053.ogg",
+     9659
+    ],
+    [
+     "z0145#00072.ogg",
+     16160
+    ],
+    [
+     "z0145#00077.ogg",
+     18656
+    ],
+    [
+     "z0145#00085.ogg",
+     40606
+    ],
+    [
+     "z0145#00094.ogg",
+     10141
+    ]
+   ],
+   "payload_sha256": [
+    "a39b6fc2567763e569479cd5b18ee59631aad96a62f9877534810374aa52c979",
+    "ba78bda5aae5f715a6743c0bc29ca06cc7317f40c4dd73d2ff89db7a47a5bbd5",
+    "7335e84720643eced8c653a4e0b238ea3b9669d1cfae3757f33d6a73d52ef392"
+   ],
+   "format": "ovk"
+  },
+  {
+   "path": "【PC】SPRB/koe/z0155.ovk",
+   "size": 6779175,
+   "sha256": "75f1d76dcc9c9ab8035508ce9f3f4259a0b41812eb8f726a765412a1234d6401",
+   "entry_count": 265,
+   "sample_entries": [
+    [
+     "z0155#00048.ogg",
+     10428
+    ],
+    [
+     "z0155#00057.ogg",
+     8266
+    ],
+    [
+     "z0155#00066.ogg",
+     23918
+    ],
+    [
+     "z0155#00071.ogg",
+     25062
+    ],
+    [
+     "z0155#00074.ogg",
+     34156
+    ],
+    [
+     "z0155#00094.ogg",
+     28905
+    ],
+    [
+     "z0155#00099.ogg",
+     19805
+    ],
+    [
+     "z0155#00114.ogg",
+     6956
+    ]
+   ],
+   "payload_sha256": [
+    "b0353131a2380dcd683bd62c3cc786ee1af64feaecbae6613ea69d40050d8a18",
+    "f43727b2567d30989a594c72fef9994689cc55b934580171d01011fbdc28bb38",
+    "cd0daacd3899cd66d9f62773d142ce87efdfd3df37843af5913913d35039b446"
+   ],
+   "format": "ovk"
+  },
+  {
+   "path": "【PC】SPRB/koe/z0165.ovk",
+   "size": 10775966,
+   "sha256": "275eafd8e23a94f9e284a2ba53cdc364e516efe72381a3d305665aace33b98b2",
+   "entry_count": 384,
+   "sample_entries": [
+    [
+     "z0165#00019.ogg",
+     32373
+    ],
+    [
+     "z0165#00022.ogg",
+     23275
+    ],
+    [
+     "z0165#00024.ogg",
+     13416
+    ],
+    [
+     "z0165#00027.ogg",
+     10578
+    ],
+    [
+     "z0165#00030.ogg",
+     8191
+    ],
+    [
+     "z0165#00033.ogg",
+     25225
+    ],
+    [
+     "z0165#00036.ogg",
+     45973
+    ],
+    [
+     "z0165#00039.ogg",
+     6698
+    ]
+   ],
+   "payload_sha256": [
+    "714ccfeceebedb9a9d0f816fa6c2d367f6409afe9dc0dc7ded9d51d8066ca70e",
+    "0ad8f7f101bdc82eeb5bccfccf221e6ed1328a8ed7bee95d806455d377e83b12",
+    "96d73050ef53727f67c04262bb4e674b1d3679fb3671977b15bbdba54325d7ef"
+   ],
+   "format": "ovk"
+  },
+  {
+   "path": "【PC】SPRB/koe/z0178.ovk",
+   "size": 3332908,
+   "sha256": "da8a17a3e2d23d4b9e24891a83a5ccd0b021aa19d9fb26640a5fc352493c6657",
+   "entry_count": 95,
+   "sample_entries": [
+    [
+     "z0178#00026.ogg",
+     39966
+    ],
+    [
+     "z0178#00029.ogg",
+     38569
+    ],
+    [
+     "z0178#00042.ogg",
+     35858
+    ],
+    [
+     "z0178#00045.ogg",
+     40970
+    ],
+    [
+     "z0178#00050.ogg",
+     15577
+    ],
+    [
+     "z0178#00053.ogg",
+     51705
+    ],
+    [
+     "z0178#00060.ogg",
+     44156
+    ],
+    [
+     "z0178#00063.ogg",
+     17243
+    ]
+   ],
+   "payload_sha256": [
+    "77c94de2df0a8d25060e2f544011ba8e8485b77cdf256610bf180555ffb90721",
+    "8240f01605c8aa8b517c8baa900b55b044e393725de4820a66f098ff724af05e",
+    "26ff99179e08383b20c8a6f89440f4afd5635ed30c5e66200119d0e52e7728c1"
+   ],
+   "format": "ovk"
+  },
+  {
+   "path": "【PC】SPRB/koe/z1006.ovk",
+   "size": 1181820,
+   "sha256": "9706f958185a2d80e54aeb3b398ceb8428e753051fb04dbac0bee8ccf13111aa",
+   "entry_count": 43,
+   "sample_entries": [
+    [
+     "z1006#00016.ogg",
+     12649
+    ],
+    [
+     "z1006#00024.ogg",
+     15257
+    ],
+    [
+     "z1006#00032.ogg",
+     17684
+    ],
+    [
+     "z1006#00038.ogg",
+     19032
+    ],
+    [
+     "z1006#00046.ogg",
+     22056
+    ],
+    [
+     "z1006#00058.ogg",
+     10330
+    ],
+    [
+     "z1006#00064.ogg",
+     12965
+    ],
+    [
+     "z1006#00068.ogg",
+     35709
+    ]
+   ],
+   "payload_sha256": [
+    "ed644add555e0baba9563d71966db5c36710b3424d8b837c77c65bebad114a10",
+    "0f4b4f6ef503a28b7c06b54ae3a458434db26e51f52c3f003259cacc3d95d127",
+    "4a96fee00a348aad91fed499b566fcbc163251069a0d9d05935cfe98be81b77e"
+   ],
+   "format": "ovk"
+  },
+  {
+   "path": "【PC】SPRB/koe/z1027.ovk",
+   "size": 725819,
+   "sha256": "8c468a0a6a52fabb0000ee2f07a57a7c61c93e7d36779e6f023ced12b4c2e386",
+   "entry_count": 36,
+   "sample_entries": [
+    [
+     "z1027#00014.ogg",
+     14460
+    ],
+    [
+     "z1027#00021.ogg",
+     13027
+    ],
+    [
+     "z1027#00026.ogg",
+     28841
+    ],
+    [
+     "z1027#00030.ogg",
+     28666
+    ],
+    [
+     "z1027#00034.ogg",
+     13366
+    ],
+    [
+     "z1027#00038.ogg",
+     17920
+    ],
+    [
+     "z1027#00047.ogg",
+     19562
+    ],
+    [
+     "z1027#00052.ogg",
+     29947
+    ]
+   ],
+   "payload_sha256": [
+    "0956059a4300214a3c8949f2d41e1644cb709c885cd4be20a69ba7d82914c2ff",
+    "abdbc0ab10bfccad599400488fb4e72417ab47f2a6a9d5a127ce652b9ef01e57",
+    "c96767061f9ddcb5e8d12117f9efea10d2aaef74ee93a54fde270e69d59cabf3"
+   ],
+   "format": "ovk"
+  },
+  {
+   "path": "【PC】SPRB/koe/z1056.ovk",
+   "size": 119094,
+   "sha256": "629d5fab5733604452d0c70e73a2336b1b00087bfd19d3771d4dac34660fee60",
+   "entry_count": 5,
+   "sample_entries": [
+    [
+     "z1056#00024.ogg",
+     22884
+    ],
+    [
+     "z1056#00039.ogg",
+     16772
+    ],
+    [
+     "z1056#00046.ogg",
+     22375
+    ],
+    [
+     "z1056#00049.ogg",
+     30845
+    ],
+    [
+     "z1056#00052.ogg",
+     26134
+    ]
+   ],
+   "payload_sha256": [
+    "e532316b0fa94d888d4792d5c569b6473d9698cbd60255168e874fb931d7db1a",
+    "058a795655c28f1aef2a83b75913331df7b9ad3c5e6cbae76bf516778a319fb0",
+    "adb2cf53ceef78c511a0f6227a19cd62872a43afcaeeec6eda6032403ef9a5e1"
+   ],
+   "format": "ovk"
+  },
+  {
+   "path": "【PC】SPRB/koe/z1086.ovk",
+   "size": 128674,
+   "sha256": "4040df23ca6a7b48ea59442b1d06e47c97d7d0f6a7b18dac323edbe12468bbda",
+   "entry_count": 6,
+   "sample_entries": [
+    [
+     "z1086#00070.ogg",
+     19609
+    ],
+    [
+     "z1086#00073.ogg",
+     20924
+    ],
+    [
+     "z1086#00078.ogg",
+     33125
+    ],
+    [
+     "z1086#00087.ogg",
+     10861
+    ],
+    [
+     "z1086#00090.ogg",
+     22135
+    ],
+    [
+     "z1086#00103.ogg",
+     21920
+    ]
+   ],
+   "payload_sha256": [
+    "c14b281750844911819c35cc6c7debb04e129343fd5e096f1fa75e123a012147",
+    "0f0c6734ac0406f92ff00784b17835ad917a35af54c7df2eec047e80b0b13b81",
+    "530ba8741967b2481ffa0834c86638ee899cf99c9ac455530d67c9d5664e2ffd"
+   ],
+   "format": "ovk"
+  },
+  {
+   "path": "【PC】SPRB/koe/z2009.ovk",
+   "size": 700595,
+   "sha256": "529a80c3d6fd8bf4de76ffe2d000677a62f93dfbcb7c1e9f9049128b401044e0",
+   "entry_count": 32,
+   "sample_entries": [
+    [
+     "z2009#00015.ogg",
+     13808
+    ],
+    [
+     "z2009#00027.ogg",
+     19639
+    ],
+    [
+     "z2009#00032.ogg",
+     12973
+    ],
+    [
+     "z2009#00043.ogg",
+     32878
+    ],
+    [
+     "z2009#00048.ogg",
+     22156
+    ],
+    [
+     "z2009#00055.ogg",
+     17194
+    ],
+    [
+     "z2009#00060.ogg",
+     19079
+    ],
+    [
+     "z2009#00065.ogg",
+     22601
+    ]
+   ],
+   "payload_sha256": [
+    "0008d9611dc05d8093d813e69055495ee5c129b8e85ceba0f203d8f376265122",
+    "ed13368bf2c5313d93826cd6ae0c44292628dc586a19a34e1e5db8c8b165a240",
+    "48249f1573ed8a90436181d12f2ead94110cd837c29ad3ee377b2b1b554db11a"
+   ],
+   "format": "ovk"
+  },
+  {
+   "path": "【PC】SPRB/koe/z2030.ovk",
+   "size": 278184,
+   "sha256": "d2978a3a44f6bc6f587ca57775344399b02be8a568763b618b1d6dd697ca227b",
+   "entry_count": 9,
+   "sample_entries": [
+    [
+     "z2030#00019.ogg",
+     15678
+    ],
+    [
+     "z2030#00025.ogg",
+     24256
+    ],
+    [
+     "z2030#00030.ogg",
+     16282
+    ],
+    [
+     "z2030#00033.ogg",
+     29380
+    ],
+    [
+     "z2030#00038.ogg",
+     55138
+    ],
+    [
+     "z2030#00041.ogg",
+     53741
+    ],
+    [
+     "z2030#00046.ogg",
+     26575
+    ],
+    [
+     "z2030#00060.ogg",
+     36995
+    ]
+   ],
+   "payload_sha256": [
+    "f2cf46cfd69a5af92dd5acbc16e51650a297495f28f3d4b675ce5576e3e09114",
+    "2f6597576c8125d31ee176e9576945985c5c373af0f8883d06e88e55e702ffc5",
+    "4bb553858c5063c33188fc35bae16ab8d32d0e063a6f0f06e300e2ed3c122441"
+   ],
+   "format": "ovk"
+  },
+  {
+   "path": "【PC】SPRB/koe/z2063.ovk",
+   "size": 138325,
+   "sha256": "494f84e47d12cf20aad364b9faf8570f36c9cd6e6e2fa493cdf6b90f370d9061",
+   "entry_count": 5,
+   "sample_entries": [
+    [
+     "z2063#00011.ogg",
+     14935
+    ],
+    [
+     "z2063#00026.ogg",
+     22270
+    ],
+    [
+     "z2063#00029.ogg",
+     26597
+    ],
+    [
+     "z2063#00034.ogg",
+     23839
+    ],
+    [
+     "z2063#00041.ogg",
+     50600
+    ]
+   ],
+   "payload_sha256": [
+    "dc6d8255ab0a4a5c9c8b0f287f62bab86b7ab09a10aecb0ea0c4a2a256ac9a97",
+    "9b3ffc8c7db4a72817de87798d2670577286ee56215176a678b8e399d9452f76",
+    "97c3c7bcb9f02384098d37367470853ac3bf9f59d80cfba9327dcd53ecfbfbeb"
+   ],
+   "format": "ovk"
+  },
+  {
+   "path": "【PC】SPRB/koe/z2089.ovk",
+   "size": 72444,
+   "sha256": "2c80b8b923b4164bd1b5e32edb94b142afced3199cdb92b6f7311aaa6069be28",
+   "entry_count": 4,
+   "sample_entries": [
+    [
+     "z2089#00015.ogg",
+     19092
+    ],
+    [
+     "z2089#00023.ogg",
+     31278
+    ],
+    [
+     "z2089#00029.ogg",
+     8661
+    ],
+    [
+     "z2089#00034.ogg",
+     13345
+    ]
+   ],
+   "payload_sha256": [
+    "6ad97c45bf34da11ee0239b13daf1bac6f2f90e228b3ee8ef0eb42eec49ad353",
+    "589753f56bd81c21595b4ce156a8bbb3a98f1d01f395e62889bb1c0472735234",
+    "6ee1318cada15b004221507727ab26310016386cc8a25fa895851128586b0468"
+   ],
+   "format": "ovk"
+  },
+  {
+   "path": "【PC】SPRB/koe/z3079.ovk",
+   "size": 577614,
+   "sha256": "d860ae69ea5b32d167a7dcc5b26ae20d7cafe56eabdefee712841a022901f2a4",
+   "entry_count": 19,
+   "sample_entries": [
+    [
+     "z3079#00044.ogg",
+     23740
+    ],
+    [
+     "z3079#00046.ogg",
+     16664
+    ],
+    [
+     "z3079#00052.ogg",
+     14653
+    ],
+    [
+     "z3079#00058.ogg",
+     23110
+    ],
+    [
+     "z3079#00064.ogg",
+     40289
+    ],
+    [
+     "z3079#00070.ogg",
+     51891
+    ],
+    [
+     "z3079#00076.ogg",
+     44647
+    ],
+    [
+     "z3079#00078.ogg",
+     21596
+    ]
+   ],
+   "payload_sha256": [
+    "9c42257785dc989fad75c51c45c6b9080a2d7b2d71963650571cc32008ac55a3",
+    "e35623c3d6476ee47759cfb203ad3429276b6fc3379a3f14902170c7821aacee",
+    "251b6fc2b82ec26671cde84cff8de3fea63b9e176c5d1d86211c46f6a3d0b119"
+   ],
+   "format": "ovk"
+  },
+  {
+   "path": "【PC】SPRB/koe/z3182.ovk",
+   "size": 567913,
+   "sha256": "663dd068809f472650d2322865b03a468978dd4a42f7fb92792dc997ad92be04",
+   "entry_count": 19,
+   "sample_entries": [
+    [
+     "z3182#00887.ogg",
+     9444
+    ],
+    [
+     "z3182#00888.ogg",
+     10380
+    ],
+    [
+     "z3182#00889.ogg",
+     22711
+    ],
+    [
+     "z3182#00890.ogg",
+     16429
+    ],
+    [
+     "z3182#00891.ogg",
+     26920
+    ],
+    [
+     "z3182#00894.ogg",
+     24986
+    ],
+    [
+     "z3182#00895.ogg",
+     12209
+    ],
+    [
+     "z3182#00896.ogg",
+     11632
+    ]
+   ],
+   "payload_sha256": [
+    "5124288a094603e7df76d03ad6ae1db211cac68c4a4976a16306887bf065603f",
+    "694c20e020337999cd63ba397b28fa4f4c6697c6767bfcff4019e5dcf7b10752",
+    "eb33c7bec3e27bfda1baf8d3776973d8941243885e856e146e68d976da96fd01"
+   ],
+   "format": "ovk"
+  },
+  {
+   "path": "【PC】SPRB/koe/z5010.ovk",
+   "size": 3574371,
+   "sha256": "61c28a085b4d7d32a451a805d6b9e9b4fe4860e197ccf89a2254e96624903de8",
+   "entry_count": 96,
+   "sample_entries": [
+    [
+     "z5010#00091.ogg",
+     8527
+    ],
+    [
+     "z5010#00123.ogg",
+     12905
+    ],
+    [
+     "z5010#00138.ogg",
+     10726
+    ],
+    [
+     "z5010#00153.ogg",
+     39523
+    ],
+    [
+     "z5010#00178.ogg",
+     43916
+    ],
+    [
+     "z5010#00183.ogg",
+     43406
+    ],
+    [
+     "z5010#00197.ogg",
+     32359
+    ],
+    [
+     "z5010#00202.ogg",
+     51832
+    ]
+   ],
+   "payload_sha256": [
+    "f2130d5b659b54c5505a7346f2fbd90bf93aade4c6a664cb936989f5eee82365",
+    "dadb9891e69a3cffd4e4f0f6191c14d4c896c8e8f247e45ca06f3e8462e97aec",
+    "78ced7ac92cf4a528a1662d617c0e07d64c6978b6e200984f9e2de47a921b82f"
+   ],
+   "format": "ovk"
+  },
+  {
+   "path": "【PC】SPRB/koe/z5020.ovk",
+   "size": 2042584,
+   "sha256": "2e545ef816afe022b8c5db3c7194d2b25c902a74d0d8584d1a5ba1df5c18fb5a",
+   "entry_count": 63,
+   "sample_entries": [
+    [
+     "z5020#00031.ogg",
+     29714
+    ],
+    [
+     "z5020#00048.ogg",
+     31120
+    ],
+    [
+     "z5020#00051.ogg",
+     32102
+    ],
+    [
+     "z5020#00058.ogg",
+     49650
+    ],
+    [
+     "z5020#00067.ogg",
+     50543
+    ],
+    [
+     "z5020#00070.ogg",
+     22717
+    ],
+    [
+     "z5020#00075.ogg",
+     49213
+    ],
+    [
+     "z5020#00078.ogg",
+     27019
+    ]
+   ],
+   "payload_sha256": [
+    "0d8d6a79be7ea62374f295945d696aa5ef4ea8f3595e38a79cdc14acbf3eaddb",
+    "707982234ba7db441fdb3e0e5b483d7d3196e7a5c10b4d1eb03abb3b55dd8c30",
+    "5654b93bd11864241573a2a38b9bc49a7b7d729beb6484e33a684fc65824f39a"
+   ],
+   "format": "ovk"
+  },
+  {
+   "path": "【PC】SPRB/koe/z5030.ovk",
+   "size": 776347,
+   "sha256": "73640f25df73a29dc2b1e212923185f05217eb562936ca6f44ae4dc7e4da5d91",
+   "entry_count": 24,
+   "sample_entries": [
+    [
+     "z5030#00024.ogg",
+     16544
+    ],
+    [
+     "z5030#00041.ogg",
+     28196
+    ],
+    [
+     "z5030#00047.ogg",
+     22140
+    ],
+    [
+     "z5030#00050.ogg",
+     16569
+    ],
+    [
+     "z5030#00053.ogg",
+     45499
+    ],
+    [
+     "z5030#00062.ogg",
+     20392
+    ],
+    [
+     "z5030#00065.ogg",
+     41162
+    ],
+    [
+     "z5030#00086.ogg",
+     46168
+    ]
+   ],
+   "payload_sha256": [
+    "d686c2e8324680bb8df05287572293bb3f457e42b444ae3f5c0f38fa51bbcb3b",
+    "3fd06477bc3426ed00608f0a8fbe87d39252728bb0808ad36dba236c06d7aea0",
+    "f26c8e091d7087da8fafa383f165a3a86059b20dfa19d36f4317a4ce4be4b27b"
+   ],
+   "format": "ovk"
+  },
+  {
+   "path": "【PC】SPRB/koe/z5040.ovk",
+   "size": 5891952,
+   "sha256": "57019e1e432ccfa22eccc0f715645c0ae4ad26f88504dd6cdb9bd0c1002dd4a4",
+   "entry_count": 146,
+   "sample_entries": [
+    [
+     "z5040#00030.ogg",
+     19132
+    ],
+    [
+     "z5040#00036.ogg",
+     29343
+    ],
+    [
+     "z5040#00042.ogg",
+     57126
+    ],
+    [
+     "z5040#00050.ogg",
+     22690
+    ],
+    [
+     "z5040#00054.ogg",
+     21077
+    ],
+    [
+     "z5040#00058.ogg",
+     20723
+    ],
+    [
+     "z5040#00062.ogg",
+     10509
+    ],
+    [
+     "z5040#00064.ogg",
+     19537
+    ]
+   ],
+   "payload_sha256": [
+    "54beab00aecc1dcf797ba2454abc111d74e1bef6355ea2b009ee8b19f2a7467d",
+    "48af3314551996296baeaf265938904839108796f0b8699ff3e0f2b3481d2009",
+    "e4062f4aadeb50315a670956c465f4bdd076848be8580fe72fb7a45df697b46f"
+   ],
+   "format": "ovk"
+  },
+  {
+   "path": "【PC】SPRB/koe/z5050.ovk",
+   "size": 6225944,
+   "sha256": "e7af3a7565cb21e86e480eb359dc0071fc8ddd5d301f359af82a0805df8723c4",
+   "entry_count": 131,
+   "sample_entries": [
+    [
+     "z5050#00037.ogg",
+     12249
+    ],
+    [
+     "z5050#00039.ogg",
+     33111
+    ],
+    [
+     "z5050#00043.ogg",
+     42294
+    ],
+    [
+     "z5050#00047.ogg",
+     10365
+    ],
+    [
+     "z5050#00049.ogg",
+     57368
+    ],
+    [
+     "z5050#00053.ogg",
+     64975
+    ],
+    [
+     "z5050#00059.ogg",
+     8694
+    ],
+    [
+     "z5050#00065.ogg",
+     47737
+    ]
+   ],
+   "payload_sha256": [
+    "1457ee6095cd0fd7495c48ecd2900103f263f71a82c998af7b568726b2fb6957",
+    "c747a0fc1bec3b18c0e722596a460f5af7ad1d57a08542a963f1e6bf58132613",
+    "b7921d8765ab9e09b4d66df4bc1277f863ec1be5a1333b030cbfa56ae23b5f92"
+   ],
+   "format": "ovk"
+  },
+  {
+   "path": "【PC】SPRB/koe/z5060.ovk",
+   "size": 3784156,
+   "sha256": "87a18ff2236cdc91f76fa67e7b4dbf6e84cad97df6ae1cc47077c1bcacfa8363",
+   "entry_count": 115,
+   "sample_entries": [
+    [
+     "z5060#00016.ogg",
+     13373
+    ],
+    [
+     "z5060#00018.ogg",
+     20816
+    ],
+    [
+     "z5060#00026.ogg",
+     12574
+    ],
+    [
+     "z5060#00030.ogg",
+     15585
+    ],
+    [
+     "z5060#00038.ogg",
+     14449
+    ],
+    [
+     "z5060#00040.ogg",
+     21261
+    ],
+    [
+     "z5060#00046.ogg",
+     38770
+    ],
+    [
+     "z5060#00048.ogg",
+     54061
+    ]
+   ],
+   "payload_sha256": [
+    "36b27a62480005d0fe4f7059bd0996f0ce435e60441f298e8c99ff40d64c27ac",
+    "326a7fcfb9a03efdab4a31419001f815b9a0cdd105099e234e68aec708d5da61",
+    "55a55267c204ab2de2d6c7db01f789b1164171d1581fab4fcd9991e80a0272ca"
+   ],
+   "format": "ovk"
+  },
+  {
+   "path": "【PC】SPRB/koe/z5070.ovk",
+   "size": 2861061,
+   "sha256": "36f8ec96f364946da9e08c18adfd2ec0d29ee13756e5e302371487f5a436871d",
+   "entry_count": 82,
+   "sample_entries": [
+    [
+     "z5070#00020.ogg",
+     25098
+    ],
+    [
+     "z5070#00026.ogg",
+     33755
+    ],
+    [
+     "z5070#00037.ogg",
+     37108
+    ],
+    [
+     "z5070#00049.ogg",
+     20057
+    ],
+    [
+     "z5070#00054.ogg",
+     24836
+    ],
+    [
+     "z5070#00059.ogg",
+     38614
+    ],
+    [
+     "z5070#00094.ogg",
+     24841
+    ],
+    [
+     "z5070#00110.ogg",
+     28167
+    ]
+   ],
+   "payload_sha256": [
+    "e31e86b45d5ef82ad222996272ea5b04383ca494c6843ed760ebb2431684a719",
+    "6fecc3323ecd369d945c3db6ec5f6fdc432d6cfeea17057ee6a9274271390640",
+    "34edf42098af7837b11883a4bb27e38de02e96aeab5f4f8b96114eabfde40d5a"
+   ],
+   "format": "ovk"
+  },
+  {
+   "path": "【PC】SPRB/koe/z5080.ovk",
+   "size": 4777733,
+   "sha256": "fb0b5cd9a6d5a642d84b1dedf3e496f53c52e32fd74b530bbbd1694303689f51",
+   "entry_count": 144,
+   "sample_entries": [
+    [
+     "z5080#00029.ogg",
+     44230
+    ],
+    [
+     "z5080#00036.ogg",
+     30174
+    ],
+    [
+     "z5080#00041.ogg",
+     26512
+    ],
+    [
+     "z5080#00044.ogg",
+     40053
+    ],
+    [
+     "z5080#00049.ogg",
+     58299
+    ],
+    [
+     "z5080#00058.ogg",
+     25177
+    ],
+    [
+     "z5080#00061.ogg",
+     87389
+    ],
+    [
+     "z5080#00066.ogg",
+     27212
+    ]
+   ],
+   "payload_sha256": [
+    "46cc3bc6fe8f96e49b11c95646f9923a2d355b139cba46fb8d374ef1c614218b",
+    "a46f171c7f2953d9cf95ed9d49e97152d2570d57bbc8b5b5d8b6bd22e0a93ced",
+    "54f666a2742231f1729676905c60118fc78167220116c709e3fa3213ba10ad8c"
+   ],
+   "format": "ovk"
+  },
+  {
+   "path": "【PC】SPRB/koe/z5090.ovk",
+   "size": 358421,
+   "sha256": "e46697193bdb9e8a248a890bf78533d2973bb243b5f9a45e1c36fbb2df2ff53e",
+   "entry_count": 12,
+   "sample_entries": [
+    [
+     "z5090#00018.ogg",
+     15528
+    ],
+    [
+     "z5090#00024.ogg",
+     24403
+    ],
+    [
+     "z5090#00030.ogg",
+     33500
+    ],
+    [
+     "z5090#00036.ogg",
+     46632
+    ],
+    [
+     "z5090#00044.ogg",
+     15143
+    ],
+    [
+     "z5090#00048.ogg",
+     14326
+    ],
+    [
+     "z5090#00054.ogg",
+     57046
+    ],
+    [
+     "z5090#00060.ogg",
+     36915
+    ]
+   ],
+   "payload_sha256": [
+    "15051415c400aa6d46eb3d03c064a031c24fdc9697fdc38bbde78d2b9ab5c302",
+    "21fa24fc207eb6f1c4d84f87f00a12576862e04ec5bdceca090e6e7adb4dabe3",
+    "787a5d39ee426a6d7e3b08028671e81b53932f8a5ca7f26af755b0f8f2140d68"
+   ],
+   "format": "ovk"
+  },
+  {
+   "path": "【PC】SPRB/koe/z5100.ovk",
+   "size": 1133964,
+   "sha256": "98f23a8a2f20a0006ee7a05f2fdf9070aeab10269cad631a1b21d5e4566ee633",
+   "entry_count": 36,
+   "sample_entries": [
+    [
+     "z5100#00012.ogg",
+     25162
+    ],
+    [
+     "z5100#00035.ogg",
+     39275
+    ],
+    [
+     "z5100#00040.ogg",
+     29902
+    ],
+    [
+     "z5100#00045.ogg",
+     47339
+    ],
+    [
+     "z5100#00058.ogg",
+     32076
+    ],
+    [
+     "z5100#00061.ogg",
+     18645
+    ],
+    [
+     "z5100#00066.ogg",
+     19196
+    ],
+    [
+     "z5100#00081.ogg",
+     29714
+    ]
+   ],
+   "payload_sha256": [
+    "dbfdfdcada0da3a42b7f04606ac4b8636d8768098877960586157189760dacd3",
+    "3fbe7212eef02d4d65b8b538c91b4b9788ac28ca90ec1c2615e9fcb2037e9c34",
+    "fdbaec9ade065b2280ea28b51ffe25a28a59c9761c5f9a5ee6ef347cf9d67138"
+   ],
+   "format": "ovk"
+  },
+  {
+   "path": "【PC】SPRB/koe/z5110.ovk",
+   "size": 2274342,
+   "sha256": "d49aefc66a6353a91e11606205cf668205d1d0c7312a78fced9974ef4542599f",
+   "entry_count": 66,
+   "sample_entries": [
+    [
+     "z5110#00028.ogg",
+     32293
+    ],
+    [
+     "z5110#00030.ogg",
+     50601
+    ],
+    [
+     "z5110#00032.ogg",
+     29749
+    ],
+    [
+     "z5110#00063.ogg",
+     24653
+    ],
+    [
+     "z5110#00066.ogg",
+     22434
+    ],
+    [
+     "z5110#00073.ogg",
+     31053
+    ],
+    [
+     "z5110#00078.ogg",
+     42266
+    ],
+    [
+     "z5110#00083.ogg",
+     29585
+    ]
+   ],
+   "payload_sha256": [
+    "7a49e6218a4417d27cff0443ff605b1a2aa18c0fd889323c7354d29821de8c81",
+    "af4f4ed48ddd4a4fa719291ae02da024011eac9fac38b47656ab1cc766a362e9",
+    "126aab1a331ff4c81e7e2ab67ed9a82569eb736d010500dfea0f165b907542c0"
+   ],
+   "format": "ovk"
+  },
+  {
+   "path": "【PC】SPRB/koe/z5120.ovk",
+   "size": 1847839,
+   "sha256": "ab57a1e484b00627915b0ad8477e0f6c993480212c3241676a61fda474895c4f",
+   "entry_count": 49,
+   "sample_entries": [
+    [
+     "z5120#00016.ogg",
+     46926
+    ],
+    [
+     "z5120#00023.ogg",
+     18587
+    ],
+    [
+     "z5120#00030.ogg",
+     42365
+    ],
+    [
+     "z5120#00035.ogg",
+     55147
+    ],
+    [
+     "z5120#00040.ogg",
+     27088
+    ],
+    [
+     "z5120#00043.ogg",
+     30106
+    ],
+    [
+     "z5120#00046.ogg",
+     38561
+    ],
+    [
+     "z5120#00051.ogg",
+     45540
+    ]
+   ],
+   "payload_sha256": [
+    "10b9ca59887c38d65f62f0e5d6a324aa843008de58803ad9302d57e8523838b0",
+    "516adcd50063764b631da616046229d3364174501b0ab14751efb1ee5e06aaa2",
+    "fa6a274058879c1bbfe945058b3477a4bc4fc343e2cfc857f7e8805bfa7bec60"
+   ],
+   "format": "ovk"
+  },
+  {
+   "path": "【PC】SPRB/bgm/bgm01.owp",
+   "size": 7281182,
+   "sha256": "cd09215eca78abe205a08d6051d3fea6a3521983f459a8c702f72489b32d5a8c",
+   "decoded_size": 7281182,
+   "decoded_sha256": "0b679bf0acfefc8ff87d7118e1877f1f541f2779a2f4eb3fc9bfa54f6bcf0e50",
+   "format": "owp"
+  },
+  {
+   "path": "【PC】SPRB/bgm/bgm01b.owp",
+   "size": 3273105,
+   "sha256": "3e99ceee47aa1f8c3bdfc7816f006839c17171e1ff1825747390d4f7b30ea098",
+   "decoded_size": 3273105,
+   "decoded_sha256": "5d3528e419dff76c6c3415583d3c4429bca240f067a1ee6aabbeb88c92a10fde",
+   "format": "owp"
+  },
+  {
+   "path": "【PC】SPRB/bgm/bgm01c.owp",
+   "size": 4145698,
+   "sha256": "2b2c59473c6989743e20e8fc656acae24bd721af0f63e64248ad8eaf56e36c85",
+   "decoded_size": 4145698,
+   "decoded_sha256": "b527195159d2f4d183276d430b9044164e6a7909b9c203b47c83d038143f5fcf",
+   "format": "owp"
+  },
+  {
+   "path": "【PC】SPRB/bgm/bgm02.owp",
+   "size": 3203126,
+   "sha256": "3b5ff737b2c515c873e21085b32053eb58c07e2aee71f3bb1ea0bb0cf4b2f24a",
+   "decoded_size": 3203126,
+   "decoded_sha256": "db26e5cd0b3b9284357ad4e876a0f720779070957c947bf26979e0b60d0db3e6",
+   "format": "owp"
+  },
+  {
+   "path": "【PC】SPRB/bgm/bgm03.owp",
+   "size": 2760268,
+   "sha256": "9df125ffd85d74bf21545cb1d4222edcb4fd15483a69d4b3c5af95a4a4620d2c",
+   "decoded_size": 2760268,
+   "decoded_sha256": "cebe9618014de8ba15e804ae6929982a7339d155db0500880e6bc18bbdc10591",
+   "format": "owp"
+  },
+  {
+   "path": "【PC】SPRB/bgm/bgm04.owp",
+   "size": 2866032,
+   "sha256": "9e5904ebefd3d0bbb27f355074e2261fc731c899ee9a69aa8dc80dc5aee9c739",
+   "decoded_size": 2866032,
+   "decoded_sha256": "f8c2246e7f5f008a8951e337cb47b83f94acdcb656686ed5583e3c6b05d544bc",
+   "format": "owp"
+  },
+  {
+   "path": "【PC】SPRB/bgm/bgm05.owp",
+   "size": 2311424,
+   "sha256": "eaadf31bd4b338e7b81716922287b4d0204886e79de85acce625445336919dd8",
+   "decoded_size": 2311424,
+   "decoded_sha256": "1ed931f6decbf828381f875e094748742e10c1e8f9d5ed6b709c67282804ea09",
+   "format": "owp"
+  },
+  {
+   "path": "【PC】SPRB/bgm/bgm06.owp",
+   "size": 3023314,
+   "sha256": "b9b0d86fa0aa446944d65e6e74be5246fc9cc672d0e4688620b08ac53f4f2337",
+   "decoded_size": 3023314,
+   "decoded_sha256": "185b3a76d1a2e1e6f5c05c76495f52498f31b0cab5744d3216bd41a198af1952",
+   "format": "owp"
+  },
+  {
+   "path": "【PC】SPRB/bgm/bgm07.owp",
+   "size": 3398091,
+   "sha256": "dd584f359616676e12a7e856f1906c9e179ee131f9249547c89c790153244d42",
+   "decoded_size": 3398091,
+   "decoded_sha256": "54a8609cc836d3ef97e2af5bea4e51c8266194ffc0c58462fb4eb4389f30e365",
+   "format": "owp"
+  },
+  {
+   "path": "【PC】SPRB/bgm/bgm08.owp",
+   "size": 2908007,
+   "sha256": "eeb66863e27e037d211e28935b4ba1b1e2f75ceda803fe698fa7372736207a13",
+   "decoded_size": 2908007,
+   "decoded_sha256": "d33f62bebb2d28f93099728af119edbbb8d61cb6f53e98cf984f1e32ca6a67a6",
+   "format": "owp"
+  },
+  {
+   "path": "【PC】SPRB/bgm/bgm09.owp",
+   "size": 2099257,
+   "sha256": "6877e5df59d668d9a7f5604b5f6322a67f27e109801da7fbd307f0a26d99214c",
+   "decoded_size": 2099257,
+   "decoded_sha256": "d56b006c68aef3d5422090b4c7d15d73c836b1ce5ffc3697589ba4d8fd0c9da6",
+   "format": "owp"
+  },
+  {
+   "path": "【PC】SPRB/bgm/bgm10.owp",
+   "size": 2475767,
+   "sha256": "0e2fdb46c784cd548a6dcd2e7e4d8e52bc6d3746adea8fe7eb5fe4207a867579",
+   "decoded_size": 2475767,
+   "decoded_sha256": "a3d503bbecd82c6c3ff02d54a77e1de4a0e3d5f2f76932dd80a30304b1a719f1",
+   "format": "owp"
+  },
+  {
+   "path": "【PC】SPRB/bgm/bgm100.owp",
+   "size": 6885943,
+   "sha256": "779839f28f71ddbe0e34ecacdb7e989850256390e4f8d93106558df3b5a145ca",
+   "decoded_size": 6885943,
+   "decoded_sha256": "8f0a5e350c74c0febd35304667ac83e8efd1ffbce7ab19c27373c7bc13ba5c50",
+   "format": "owp"
+  },
+  {
+   "path": "【PC】SPRB/bgm/bgm101.owp",
+   "size": 1891381,
+   "sha256": "c864c3d3e640b7983dfaebbf76799884ae60d6a18fd5fc913d8c438df59e7a5e",
+   "decoded_size": 1891381,
+   "decoded_sha256": "84f8a567e0f43ab174698cbf245e21dccc010dbdabe46f648b6368887118e952",
+   "format": "owp"
+  },
+  {
+   "path": "【PC】SPRB/bgm/bgm11.owp",
+   "size": 4964036,
+   "sha256": "e30f1021fec0483663bf4be6ac4c412608d7ddb31705e335b93c6c37b5e84cf3",
+   "decoded_size": 4964036,
+   "decoded_sha256": "a233514760f2d3535db50962643183f37e7332cd395bd43f7dc64c4a45bd67bf",
+   "format": "owp"
+  },
+  {
+   "path": "【PC】SPRB/bgm/bgm12.owp",
+   "size": 2967067,
+   "sha256": "f64fe86bbdc879f6489dcad99a6a7e32c7fcf72b4542a40dce238a155ec4206a",
+   "decoded_size": 2967067,
+   "decoded_sha256": "006a2fcd94d391ec4d9347aecfa71e44800182af92625c8c5703d61389cf05d9",
+   "format": "owp"
+  },
+  {
+   "path": "【PC】SPRB/bgm/bgm13.owp",
+   "size": 4967965,
+   "sha256": "88c6ef0dad1536700c3c7ebd7cd61cd98582280ba4947d9dc4e5ce5519b1ee7c",
+   "decoded_size": 4967965,
+   "decoded_sha256": "c8625c69c0d8fe25cacf1ebb856db7a2c2b1537c8159da872a821796a7f66551",
+   "format": "owp"
+  },
+  {
+   "path": "【PC】SPRB/bgm/bgm14.owp",
+   "size": 3121592,
+   "sha256": "4dd42982f764569e060f05295cfc79e7b8a78f2b28b6184a8ffe3dfd84cc8829",
+   "decoded_size": 3121592,
+   "decoded_sha256": "20c0da74d77ab8b821dbb14f3ba6f48726c6e131387f671b2b2b2f7355ebec07",
+   "format": "owp"
+  },
+  {
+   "path": "【PC】SPRB/bgm/bgm15.owp",
+   "size": 2932609,
+   "sha256": "02ea90b0737c37bc7740d1566d9c2960ae1f8b258bab46725d4041c116a89607",
+   "decoded_size": 2932609,
+   "decoded_sha256": "fa3c0c39a11de4884831d5ad8b439f07293b4c22161a80e5a0a12b8da8cc6aba",
+   "format": "owp"
+  },
+  {
+   "path": "【PC】SPRB/bgm/bgm16.owp",
+   "size": 2032829,
+   "sha256": "56c7311bfa592f16eef747e730bba36a18565a4d01ad94b2e188959f8904ba87",
+   "decoded_size": 2032829,
+   "decoded_sha256": "dd12a8e5434afba1ba3c1f0a95dbf62153b2b2587db61ccc77726fbfe5ea1fa7",
+   "format": "owp"
+  },
+  {
+   "path": "【PC】SPRB/bgm/bgm17.owp",
+   "size": 3204171,
+   "sha256": "96bdeaa9444b6108ead2fc69e8585ea946b918414c947b1ef4add2b4b0a01f0b",
+   "decoded_size": 3204171,
+   "decoded_sha256": "8e3db6f059e94111d1acfe4e6542f1b9e9408f6ca329795275590576b65d7d86",
+   "format": "owp"
+  },
+  {
+   "path": "【PC】SPRB/bgm/bgm18.owp",
+   "size": 2673538,
+   "sha256": "45e64dde5284fa3dc0b048512fcfdfed3524fe3c3fea1e560013776bd12dc394",
+   "decoded_size": 2673538,
+   "decoded_sha256": "496d6a910207c203b6a15c75448ab38725becfa3f827fdcc84d1c8eb02fa99bd",
+   "format": "owp"
+  },
+  {
+   "path": "【PC】SPRB/bgm/bgm19.owp",
+   "size": 3574145,
+   "sha256": "80120b2a5416745c8eed035a06cd284bf2b1173d331be6e7009a068390f0df0c",
+   "decoded_size": 3574145,
+   "decoded_sha256": "80a4537811f210ea699b1c0ace801abd1edceddd1e9b77457b13a03518007d24",
+   "format": "owp"
+  },
+  {
+   "path": "【PC】SPRB/bgm/bgm20.owp",
+   "size": 5280322,
+   "sha256": "2cb4a0d0c82022108993e2258417e9ead675c414bafee2fe755f5da6ca24e1d6",
+   "decoded_size": 5280322,
+   "decoded_sha256": "90fadc61ed82e537eca549dea6b31cb2b11eab018e3aad0a09f813451a1271d0",
+   "format": "owp"
+  },
+  {
+   "path": "【PC】SPRB/bgm/bgm21.owp",
+   "size": 3476782,
+   "sha256": "34768fb3cd1d763355adf18094c60ec6e6f14c0e9e6184a3919eedc094a61316",
+   "decoded_size": 3476782,
+   "decoded_sha256": "604cccec4b0fe76bb41d3a2ff670856c9fdb2ad6cf439898d9ad70e38975834b",
+   "format": "owp"
+  },
+  {
+   "path": "【PC】SPRB/bgm/bgm22.owp",
+   "size": 5595391,
+   "sha256": "15d1bcf9ac1f418ee91a3b963a58ba1623effad5923c24044e52362a91668bff",
+   "decoded_size": 5595391,
+   "decoded_sha256": "42105b4f64ad54efee0113aa324ca41b2ccb028fef5adcc938209816f0634c7a",
+   "format": "owp"
+  },
+  {
+   "path": "【PC】SPRB/bgm/bgm23.owp",
+   "size": 2766592,
+   "sha256": "6fcb23768fd470fe03310aa8fe0e0dd873999eebe3447d49705416b835b044a1",
+   "decoded_size": 2766592,
+   "decoded_sha256": "172425859c3fbe7035db51d73a5ddf0b59e553e86daf1f709a35d5b72a4c5cb0",
+   "format": "owp"
+  },
+  {
+   "path": "【PC】SPRB/bgm/bgm24.owp",
+   "size": 3027532,
+   "sha256": "aa12e6d311525c6b82324c8f3eba72a37d3532c8973fec991aa6c8e881dcfbdf",
+   "decoded_size": 3027532,
+   "decoded_sha256": "f39577f88c50d30106ae4a642db9b0959ae842c24f3a09f632539ff554f2fcf5",
+   "format": "owp"
+  },
+  {
+   "path": "【PC】SPRB/bgm/bgm25.owp",
+   "size": 3465974,
+   "sha256": "fa377b7d56d98666cd6b261746f39af87613e5c7c7b800d91797e55cc3cf620f",
+   "decoded_size": 3465974,
+   "decoded_sha256": "2bb8afbd483a5b41a1df93cc9f12a8f613d29751a5545fd6397973b4af98c0ad",
+   "format": "owp"
+  },
+  {
+   "path": "【PC】SPRB/bgm/bgm26.owp",
+   "size": 3163969,
+   "sha256": "f5278bb570c32c88991e762423f8459c2a21cf3e2e2687b8a602bcf2de5715bf",
+   "decoded_size": 3163969,
+   "decoded_sha256": "657b2b933c10193db8a2a747e9c25d4407f3458d8ec897553149f60430a21785",
+   "format": "owp"
+  },
+  {
+   "path": "【PC】SPRB/bgm/bgm27.owp",
+   "size": 3628925,
+   "sha256": "8b5c9fe3fd81a5a4411e5f1ca79eba8e7d0669f602e4474b4cd5cd078fc3b3ed",
+   "decoded_size": 3628925,
+   "decoded_sha256": "079bf631f982dcaf3f52611795d42bc99e1f925821f3cfc72f5d908329a12d49",
+   "format": "owp"
+  },
+  {
+   "path": "【PC】SPRB/bgm/bgm28.owp",
+   "size": 2970419,
+   "sha256": "5b113fee8b865012d54f29979c9fb291e707c6eb400e66be3b5a3f70ae25c3a1",
+   "decoded_size": 2970419,
+   "decoded_sha256": "47d422e35216c25cacb2c97880d005f415567d2d78e7ff818ba2b6ba8e014a3c",
+   "format": "owp"
+  },
+  {
+   "path": "【PC】SPRB/bgm/bgm28b.owp",
+   "size": 2770033,
+   "sha256": "d4ea594cfbfecf80f9db04488ab44121dba5ad1e49fc0ecf207c025b133932f1",
+   "decoded_size": 2770033,
+   "decoded_sha256": "b50473acf98c7f97bfd2539989a00dff5a91bfae0e6bdce034e0d775a0fc4b0e",
+   "format": "owp"
+  },
+  {
+   "path": "【PC】SPRB/bgm/bgm29.owp",
+   "size": 6338547,
+   "sha256": "9f70fc90962aae907bc294e40daba2f895b9d8a0f97cff6af903a8b124f66046",
+   "decoded_size": 6338547,
+   "decoded_sha256": "da9f4c5b07a63d2e8ef49e3622e77e2cd23b51e8385972ed1f4da1922172fbee",
+   "format": "owp"
+  },
+  {
+   "path": "【PC】SPRB/bgm/bgm29b.owp",
+   "size": 6472262,
+   "sha256": "22fb7bf0f82317697fd2005631e966537e74028b90ed2a0ea0830ae53b8a0a34",
+   "decoded_size": 6472262,
+   "decoded_sha256": "23e9d2d3926d2bb397b0c69fc0a0419095afa02e026e8c2a82c13930e1873702",
+   "format": "owp"
+  },
+  {
+   "path": "【PC】SPRB/bgm/bgm30.owp",
+   "size": 4049529,
+   "sha256": "99a16331e822516bdbe48d1feb32c1c6980ccef2b1999f4737e0fa73893cd95a",
+   "decoded_size": 4049529,
+   "decoded_sha256": "b0ff6a41ccfc06f00e6b56ed9a30948468c11a54bd7bf8330b13ac83b1336da9",
+   "format": "owp"
+  },
+  {
+   "path": "【PC】SPRB/bgm/bgm31.owp",
+   "size": 4886562,
+   "sha256": "c0f10c6e18d73651a766c91b5e4fce8234a34d104cf5d2f4113b62c0b2d31375",
+   "decoded_size": 4886562,
+   "decoded_sha256": "480a0b8fc9d7256c77d7a77a74e4ec27d0fea5a772d662f007b52d92f23f1219",
+   "format": "owp"
+  },
+  {
+   "path": "【PC】SPRB/bgm/bgm32.owp",
+   "size": 4719079,
+   "sha256": "1cf0da6af8251005de8543e6654c85aeb7b7776eaa1af0a41064d1af8e19ce9d",
+   "decoded_size": 4719079,
+   "decoded_sha256": "7027ed4c9fae1fa376ae5cba5e2b9c8b9fc6b0d6b8f16d7393a030cc46d276fb",
+   "format": "owp"
+  },
+  {
+   "path": "【PC】SPRB/bgm/bgm33.owp",
+   "size": 6493369,
+   "sha256": "ada214d52b7bab9f5bfa743ccf2bc48d804274f57e152bf3412ea588325e09a0",
+   "decoded_size": 6493369,
+   "decoded_sha256": "a2adad3c011359abc2e1a31fc78e4167fd4ba2bda8ac117ab0d63df4428f2236",
+   "format": "owp"
+  },
+  {
+   "path": "【PC】SPRB/bgm/bgm34.owp",
+   "size": 3323180,
+   "sha256": "6f2e77087ca971faa83303b87ff94d4601b51989992f5e512852d8cd2b20eb51",
+   "decoded_size": 3323180,
+   "decoded_sha256": "a4479c38bf670c8b1f4e17ad1d4ddde3e5a77f77b2c97b8c5089ce867e78a22e",
+   "format": "owp"
+  },
+  {
+   "path": "Kanon Full HD Edition/Kanon Full HD Edition/files/voice/VOICE.PAK",
+   "size": 895094784,
+   "skipped_large": true,
+   "format": "pak"
+  },
+  {
+   "path": "白色相簿2/WHITE ALBUM2  IC + CC set版/WHITE ALBUM2/bak.pak",
+   "size": 808837762,
+   "skipped_large": true,
+   "format": "pak"
+  },
+  {
+   "path": "白色相簿2/WHITE ALBUM2  IC + CC set版/WHITE ALBUM2/BGM.PAK",
+   "size": 185208573,
+   "sha256": "5814c0aa322b7dad3a142e0453927722263de2e85c7994e4a2bedc96211750d7",
+   "entry_count": 108,
+   "sample_entries": [
+    [
+     "BGM_001_A.OGG",
+     143924
+    ],
+    [
+     "BGM_001_B.OGG",
+     1358785
+    ],
+    [
+     "BGM_002_A.OGG",
+     181401
+    ],
+    [
+     "BGM_002_B.OGG",
+     1649540
+    ],
+    [
+     "BGM_003_A.OGG",
+     1947192
+    ],
+    [
+     "BGM_003_B.OGG",
+     1922381
+    ],
+    [
+     "BGM_004.OGG",
+     1970504
+    ],
+    [
+     "BGM_005.OGG",
+     1222688
+    ]
+   ],
+   "format": "pak"
+  },
+  {
+   "path": "白色相簿2/WHITE ALBUM2  IC + CC set版/WHITE ALBUM2/char.pak",
+   "size": 484978418,
+   "skipped_large": true,
+   "format": "pak"
+  },
+  {
+   "path": "白色相簿2/WHITE ALBUM2  IC + CC set版/WHITE ALBUM2/grp.pak",
+   "size": 437871631,
+   "skipped_large": true,
+   "format": "pak"
+  },
+  {
+   "path": "白色相簿2/WHITE ALBUM2  IC + CC set版/WHITE ALBUM2/IC/BGM.PAK",
+   "size": 90184904,
+   "sha256": "7d46c9a8d636411102623b182a80e9163817a21610712839f034fa370e98be65",
+   "entry_count": 57,
+   "sample_entries": [
+    [
+     "BGM_001_A.OGG",
+     143924
+    ],
+    [
+     "BGM_001_B.OGG",
+     1358785
+    ],
+    [
+     "BGM_002_A.OGG",
+     181401
+    ],
+    [
+     "BGM_002_B.OGG",
+     1649540
+    ],
+    [
+     "BGM_003_A.OGG",
+     1947192
+    ],
+    [
+     "BGM_003_B.OGG",
+     1922381
+    ],
+    [
+     "BGM_004.OGG",
+     1970504
+    ],
+    [
+     "BGM_005.OGG",
+     1222688
+    ]
+   ],
+   "format": "pak"
+  },
+  {
+   "path": "白色相簿2/WHITE ALBUM2  IC + CC set版/WHITE ALBUM2/IC/SE.PAK",
+   "size": 525392745,
+   "skipped_large": true,
+   "format": "pak"
+  },
+  {
+   "path": "白色相簿2/WHITE ALBUM2  IC + CC set版/WHITE ALBUM2/IC/VOICE.PAK",
+   "size": 241443883,
+   "sha256": "0d84fbc3d8c902f23d0e1146b4ba2c91404e83d18854e232c5ac92c636c8c083",
+   "entry_count": 7271,
+   "sample_entries": [
+    [
+     "1002_0000_10.OGG",
+     24035
+    ],
+    [
+     "1002_0001_99.OGG",
+     38059
+    ],
+    [
+     "1002_0002_10.OGG",
+     35576
+    ],
+    [
+     "1002_0003_99.OGG",
+     87636
+    ],
+    [
+     "1002_0004_10.OGG",
+     37986
+    ],
+    [
+     "1002_0005_99.OGG",
+     47671
+    ],
+    [
+     "1002_0006_10.OGG",
+     55096
+    ],
+    [
+     "1002_0007_99.OGG",
+     52650
+    ]
+   ],
+   "format": "pak"
+  },
+  {
+   "path": "白色相簿2/WHITE ALBUM2  IC + CC set版/WHITE ALBUM2/SE.PAK",
+   "size": 945485202,
+   "skipped_large": true,
+   "format": "pak"
+  },
+  {
+   "path": "白色相簿2/WHITE ALBUM2  IC + CC set版/WHITE ALBUM2/VOICE.PAK",
+   "size": 1448679821,
+   "skipped_large": true,
+   "format": "pak"
+  },
+  {
+   "path": "白色相簿2/【PC硬盘】白色相簿2 WHITE ALBUM2 Special Contents/bak.pak",
+   "size": 967559404,
+   "skipped_large": true,
+   "format": "pak"
+  },
+  {
+   "path": "白色相簿2/【PC硬盘】白色相簿2 WHITE ALBUM2 Special Contents/BGM.PAK",
+   "size": 389758359,
+   "skipped_large": true,
+   "format": "pak"
+  },
+  {
+   "path": "白色相簿2/【PC硬盘】白色相簿2 WHITE ALBUM2 Special Contents/char.pak",
+   "size": 881312987,
+   "skipped_large": true,
+   "format": "pak"
+  },
+  {
+   "path": "白色相簿2/【PC硬盘】白色相簿2 WHITE ALBUM2 Special Contents/SE.PAK",
+   "size": 1101787604,
+   "skipped_large": true,
+   "format": "pak"
+  },
+  {
+   "path": "白色相簿2/【PC硬盘】白色相簿2 WHITE ALBUM2 Special Contents/VOICE.PAK",
+   "size": 136633317,
+   "sha256": "9895094dc7c51ef9029be5f2412c07c8c9fb612f21b31e4b5550f48d626a487f",
+   "entry_count": 2932,
+   "sample_entries": [
+    [
+     "2502_0003_31.OGG",
+     32856
+    ],
+    [
+     "4000_0000_99.OGG",
+     211781
+    ],
+    [
+     "4000_0001_19.OGG",
+     84244
+    ],
+    [
+     "4000_0002_99.OGG",
+     73701
+    ],
+    [
+     "4000_0003_19.OGG",
+     109748
+    ],
+    [
+     "4000_0004_99.OGG",
+     56973
+    ],
+    [
+     "4000_0005_19.OGG",
+     38511
+    ],
+    [
+     "4000_0006_99.OGG",
+     61222
+    ]
+   ],
+   "format": "pak"
+  }
+ ]
+}
