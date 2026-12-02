@@ -60,10 +60,12 @@ class TestG00Parsing:
         with pytest.raises(g00.G00Error, match="越界"):
             g00.decode_g00(data)
 
-    def test_unsupported_type3(self):
+    def test_type3_requires_jpeg(self):
+        # type3 现已支持（256 字节 XOR 表混淆的 JPEG）；
+        # 全零 payload XOR 后不是 JPEG，应被拒绝。
         data = b"\x03" + struct.pack("<HH", 1920, 1080) + b"\x00" * 20
         assert not g00.is_g00(data, len(data))
-        with pytest.raises(g00.G00Error, match="不支持"):
+        with pytest.raises(g00.G00Error, match="不是 JPEG"):
             g00.decode_g00(data)
 
     def test_rejects_bad_size(self):

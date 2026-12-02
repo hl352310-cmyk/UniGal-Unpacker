@@ -16,14 +16,36 @@ LZSS（decompress_1）：
 type 0 的 backref 以 3 字节像素为单位：offset = (u16 >> 4) * 3，
 length = ((u16 & 0xF) + 1) * 3。
 
-type 3 是 SPRB 汉化组的加密变体，暂无公开实现。
+type 3 是 Siglus 的 JPEG-xor 变体：5 字节头后为 JPEG 流，
+    对 payload 循环 XOR 256 字节固定表（G00_XOR_T）。
+    表与算法参考 siglus-ssu（MIT）。
 """
 
 from __future__ import annotations
 
 import struct
 
-SUPPORTED_TYPES = (0, 1, 2)
+SUPPORTED_TYPES = (0, 1, 2, 3)
+
+# Siglus G00 type3 的 256 字节 XOR 表（来自 siglus-ssu const.py）
+G00_XOR_T = bytes.fromhex(
+    "450c85c07514e55d8b55ecc05b8bc38b"
+    "81ff0000040085ff6a0076b043007649"
+    "008b7de88b75a1e00c85c0c075783044"
+    "0085ff7637811dd0ff000075448bb043"
+    "45f88d55fc52007668000004006a438b"
+    "b143006a05ff50ffd3a1e0040056152c"
+    "440085c07409c3a15f5e338be55de030"
+    "040081c6000081ef0400853044000000"
+    "5dc38b55f88d5e5b4dfc51c4045f8be5"
+    "4300ebd88b45ff15e883c05756522cb1"
+    "01008b7de88900e845f48b20506a4728"
+    "005053ff1534e46ab143000c8b45006a"
+    "8b4dec89088a85c045f0848b45107405"
+    "f528010083c4526a08894583c22000e8"
+    "e8f4fbffff8b8b5d450c83c074c5f853"
+    "c40885c0755630448b1dd0f0a1e00083"
+)
 
 
 class G00Error(ValueError):
@@ -119,6 +141,11 @@ def is_g00(data: bytes, file_size: int | None = None) -> bool:
     if t in (0, 1):
         cs, us = struct.unpack_from("<II", data, 5)
         return cs == total - 5
+    if t == 3:
+        # XOR 前两字节即可得到 JPEG SOI（0xff 0xd8）
+        if len(data) < 7:
+            return False
+        return (data[5] ^ G00_XOR_T[0]) == 0xFF and (data[6] ^ G00_XOR_T[1]) == 0xD8
     # type 2: region 表可能在 64 字节之外，需要更多头部数据
     n = struct.unpack_from("<I", data, 5)[0]
     if n == 0 or n > 4096:
@@ -138,8 +165,19 @@ def decode_g00(data: bytes) -> bytes:
         raise G00Error("G00 文件太短")
     t = data[0]
     if t not in SUPPORTED_TYPES:
-        raise G00Error(f"不支持的 G00 类型: {t}（type 3 为加密变体）")
+        raise G00Error(f"不支持的 G00 类型: {t}")
     width, height = struct.unpack_from("<HH", data, 1)
+
+    if t == 3:
+        # payload（跳过 5 字节头）是循环 XOR 混淆的 JPEG
+        jpeg = bytearray(data[5:])
+        tbl = G00_XOR_T
+        for i in range(len(jpeg)):
+            jpeg[i] ^= tbl[i & 0xFF]
+        out = bytes(jpeg)
+        if not out.startswith(b"\xff\xd8"):
+            raise G00Error("G00 type3 XOR 后不是 JPEG")
+        return out  # 返回 JPEG 字节（适配器按 .jpeg 落盘）
 
     if t == 0:
         cs, _us = struct.unpack_from("<II", data, 5)

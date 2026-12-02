@@ -29,6 +29,16 @@ class G00Adapter(EngineAdapter):
         except OSError:
             return False
 
+    @staticmethod
+    def _suffix(path: Path) -> str:
+        """type3 解出 JPEG，其余解出 PNG。"""
+        try:
+            with open(path, "rb") as f:
+                t = f.read(1)
+            return ".jpeg" if t == b"\x03" else ".png"
+        except OSError:
+            return ".png"
+
     def list_entries(self, archive_path: Path, *, key=None) -> list[ArchiveEntry]:
         with open(archive_path, "rb") as f:
             data = f.read(13)
@@ -38,7 +48,7 @@ class G00Adapter(EngineAdapter):
         w, h = __import__("struct").unpack_from("<HH", data, 1)
         return [
             ArchiveEntry(
-                name=archive_path.stem + ".png",
+                name=archive_path.stem + self._suffix(archive_path),
                 size=archive_path.stat().st_size,
                 uncompressed_size=w * h * 4,
                 compressed=True,
@@ -59,7 +69,9 @@ class G00Adapter(EngineAdapter):
         debug_boxes: bool = False,
     ) -> UnpackResult:
         result = UnpackResult(archive_path=archive_path, engine_name=self.display_name)
-        name = archive_path.stem + ".png"
+        suffix = self._suffix(archive_path)
+        name = archive_path.stem + suffix
+        decoded_kind = "jpeg" if suffix == ".jpeg" else "png"
         if filters is not None and not filters.keep(name):
             result.skipped += 1
             if progress:
@@ -80,7 +92,7 @@ class G00Adapter(EngineAdapter):
             size=archive_path.stat().st_size,
             uncompressed_size=len(png),
             compressed=True,
-            metadata={"decoded": "png"},
+            metadata={"decoded": decoded_kind},
         )
         result.items.append(item)
         if progress:

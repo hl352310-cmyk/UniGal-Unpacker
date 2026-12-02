@@ -1,60 +1,44 @@
-# G00 type3 硬解尝试记录
+# G00 type3（Siglus JPEG-xor）解密
 
-## 样本
+## 结论：已支持（388/388）
 
-`D:/GAL/【PC】SPRB/g00/` 下 388 个 type3 文件（Summer Pockets RB，SiglusEngine）。
+G00 type3 **不是强加密**，本质是**固定 256 字节 XOR 表对 JPEG 流的循环异或**。
 
-## 已确认事实
+- 5 字节 G00 头（type=3 + width/height）之后是 XOR 混淆的 JPEG
+- 解密：对 payload 逐字节 `^ G00_XOR_T[i & 0xFF]`
+- 输出标准 JPEG（`FF D8 ... FF D9`）
 
-### 1. 头部结构
+实测 SPRB 388 个 type3 文件全部解出有效 JPEG，熵从 7.998 降到
+平均 7.852（正常 JPEG 水平）。
 
+## 早期误判（保留供参考）
+
+最初观察到数据熵 7.998 bits/byte，且同分辨率文件前 628 字节完全相同，
+误判为"高熵强加密、无已知明文不可行"。实际上：
+- JPEG 本身熵就接近 8，XOR 固定表不改变熵
+- 前 628 字节相同是因为这些背景图的 JPEG 前缀相同
+
+教训：高熵不等于强加密，先检查 XOR/简单变换再下结论。
+
+## 工具链线索
+
+- `siglus-ssu`（pip 包，MIT）：`siglus-ssu -g --x <file|dir> <out>`
+  实测 7897 个 g00 全部成功（含 type0/1/2/3）
+- 备用：`N0zoM1z0/siglusengine-reverse-engineering` 的 `siglus_unpack.py`
+
+本项目已**内嵌**其 `G00_XOR_T`（256 字节表，见
+`src/unigal/engines/g00/g00.py`），无需外部依赖即可解密。
+
+## 使用
+
+```bash
+unigal unpack b_bg999a_03.g00 -o out_dir
+# 输出 sprite.jpeg（type3 自动用 .jpeg 扩展名）
 ```
-0x00      u8   type = 3
-0x01-04   u16  width, height（4 种分辨率：1920x1080 / 2048x1152 /
-               1920x1920 / 2048x2048）
-0x05-0x273 固定数据区（628 字节）
-0x274+   加密数据
-```
 
-**同分辨率组内，前 628 字节完全相同**。例如 60 个 1920x1080 文件的前
-0x274 字节逐字节一致；314 个 2048x1152 文件同样一致。固定签名：
-`04 ba d4 7a 20 75 04 af 1b c2 13 ec c1 5a 8b c3 8a 81 fe 00 ...`
+Python API：`from unigal.engines.g00 import g00; g00.decode_g00(data)`。
 
-这说明固定区是**全局密钥/配置块**，而非每文件参数。
+## 已排除的假设
 
-### 2. 数据是高熵强加密
-
-| 类型 | 数据区熵 (bits/byte) |
-|---|---|
-| type0（LZSS） | 4.705 |
-| type2（LZSS） | 7.09 |
-| **type3** | **7.998** |
-
-type3 数据接近均匀随机分布，不是 LZSS 压缩流。**不存在可直接套用的
-LZSS 解码路径**（已从 0x274 / 0x275 / 0x05 / 0x0d / 0x20 等多个偏移
-尝试标准 `decompress_1`，全部在首个 backref 处越界）。
-
-### 3. 无公开实现
-
-- rldev vaconv / SiglusExtract 的 g00 实现均只支持 type 0/1/2
-- SiglusExtract 的 `enum g00_type_info` 只有 `type_24bit/type_8bit/type_dir`
-- 汉化补丁目录（`枫笛汉化组/sprbcn100`）的 g00 全是 type0/2，
-  且文件名是 `_cn` 后缀的 UI 新增图，**没有 type3 的明文对应版本**
-- 游戏目录无解密脚本 / 密钥文件（不同于千恋万花的 `xp3filter.tjs`）
-
-## 结论
-
-type3 是**高熵流加密**，缺少以下任一关键输入都无法硬解：
-
-1. 已知明文（同一张 CG 的未加密版本）——用于恢复密钥流
-2. 加密算法说明 / 密钥生成逻辑
-3. 能解密的现成工具（GARbro 实测不支持 type3）
-
-在没有任何一项的情况下，纯差分/熵分析不可行。这不是参数调优问题。
-
-## 若后续获得线索
-
-- 若找到同图明文：从 0x274 起逐字节 XOR 即可得到密钥流前缀，
-  检查是否与固定头 628 字节相关
-- 若找到解密工具/脚本：参照 `docs/SENREN_CXCRYPT.md` 的 TJS 脚本分析法
-- 若确认是 AES/ChaCha 等标准算法：固定头 628 字节可能是 iv/key 材料
+- 标准 LZSS 解码：从各偏移尝试均在首个 backref 越界（因为数据不是 LZSS）
+- Kirikiri `xp3filter.tjs`：属于 Kirikiri 引擎，与 Siglus 的 g00 无关
