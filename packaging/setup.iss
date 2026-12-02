@@ -7,7 +7,7 @@
 #define AppPublisher "UniGal-Unpacker Project"
 #define AppURL "https://github.com/hl352310-cmyk/UniGal-Unpacker"
 #define AppExeName "UniGal-Unpacker.exe"
-#define SourceDir "..\dist\desktop2\UniGal-Unpacker"
+#define SourceDir "..\dist\desktop_110\UniGal-Unpacker"
 
 [Setup]
 AppId={{8F3C2A91-5D7E-4B6A-9E12-7C4B8F1A2D30}
