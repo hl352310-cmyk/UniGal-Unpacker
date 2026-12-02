@@ -58,5 +58,17 @@ class TestKifAdapter:
     def test_registered(self):
         assert "kif" in {a.engine_id for a in default_registry().all()}
 
-    def test_can_handle(self):
-        assert KifAdapter().can_handle(__import__("pathlib").Path("D:/GAL/グリザイアの果実/config.int"))
+    def test_can_handle(self, tmp_path):
+        """用合成 KIF 归档验证，不依赖本机游戏样本。"""
+        import struct
+
+        # 最小明文 KIF：magic + count=1 + 一条 72B 记录
+        raw = bytearray(b"KIF\0" + struct.pack("<I", 1))
+        raw += b"test.txt".ljust(64, b"\0") + struct.pack("<II", 72, 8)
+        p = tmp_path / "test.int"
+        p.write_bytes(bytes(raw))
+        assert KifAdapter().can_handle(p)
+        # 非 KIF 应返回 False
+        other = tmp_path / "other.int"
+        other.write_bytes(b"NOPE" + b"\0" * 80)
+        assert not KifAdapter().can_handle(other)
