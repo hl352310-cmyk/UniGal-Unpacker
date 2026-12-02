@@ -411,6 +411,21 @@ python -m pytest -q --cov=unigal --cov-report=term-missing
 | `test_pak.py` | KCAP 索引、LZSS 解压（JIT/纯 Python 一致）、适配器、分类 |
 | `test_gui.py` | 窗口状态机、后台线程信号、取消（offscreen 无头运行） |
 
+## 整游戏批量解包（1.1.0 新增）
+
+不用逐个找封包——把整个游戏文件夹或压缩包扔进来，自动扫描、识别、解包、分类：
+
+```bash
+unigal scan "D:/GAL/SomeGame" -o ./out
+unigal scan game.zip -o ./out --flat   # 保留包内原始结构
+```
+
+输出按每个封包独立目录组织，包内默认按资源类型分
+（`audio/`、`background/`、`script/` …）。GUI 里直接拖入文件夹或 zip/rar/7z，
+并可用复选框切换是否分类。
+
+> RAR 解压需要系统有 unrar/unar/bsdtar；ZIP 和 7z 开箱即用。
+
 ## 桌面版（无需 Python）
 
 不想装 Python 的用户，直接下载 Windows 安装包，双击安装后从开始菜单打开：
