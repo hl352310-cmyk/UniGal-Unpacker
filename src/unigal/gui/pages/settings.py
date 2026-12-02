@@ -424,6 +424,33 @@ class SettingsPage(QWidget):
             self.chk_log_time,
         ))
 
+        self.cmb_percent_pos = QComboBox()
+        self.cmb_percent_pos.addItem("进度条旁", "side")
+        self.cmb_percent_pos.addItem("不显示", "none")
+        saved_pos = str(settings.value("progress_percent_position", "side"))
+        idx = self.cmb_percent_pos.findData(saved_pos)
+        if idx < 0:   # 旧值（如已移除的 inside）→ 回写默认
+            saved_pos = "side"
+            settings.setValue("progress_percent_position", saved_pos)
+            idx = 0
+        self.cmb_percent_pos.setCurrentIndex(idx)
+        self.cmb_percent_pos.currentIndexChanged.connect(
+            self._on_percent_position_changed
+        )
+        interface.addWidget(self._tile(
+            "进度百分比位置",
+            "选择解包进度百分比显示在进度条旁，还是不显示",
+            self.cmb_percent_pos,
+        ))
+
+    def _on_percent_position_changed(self):
+        mode = self.cmb_percent_pos.currentData()
+        self.controller.settings.setValue("progress_percent_position", mode)
+        # 实时生效：MainWindow 持有同一 settings 引用
+        apply = getattr(self.controller, "_apply_percent_position", None)
+        if apply is not None:
+            apply()
+
     # -- 性能 ------------------------------------------------------
 
     def _build_performance(self, layout):

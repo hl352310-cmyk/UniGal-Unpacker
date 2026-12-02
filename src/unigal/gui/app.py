@@ -333,7 +333,10 @@ class MainWindow(QMainWindow):
         self.btn_unpack = self.workbench.btn_unpack
         self.btn_cancel = self.workbench.btn_cancel
         self.progress = self.workbench.progress
+        self.lbl_percent = self.workbench.lbl_percent
         self.log = self.workbench.log
+        self.progress.valueChanged.connect(self._update_percent_label)
+        self._apply_percent_position()
 
         # 键盘快捷键（P2c）
         from PySide6.QtGui import QKeySequence, QShortcut
@@ -597,6 +600,16 @@ class MainWindow(QMainWindow):
             self.btn_cancel.setEnabled(False)
             self._log("已请求取消，等待当前文件处理完成…")
 
+    def _apply_percent_position(self):
+        """按设置决定百分比显示：进度条旁 / 不显示。"""
+        mode = str(self.settings.value("progress_percent_position", "side"))
+        self.progress.setTextVisible(False)   # 条内文字在细进度条上不可读
+        self.lbl_percent.setVisible(mode != "none")
+        self._update_percent_label(self.progress.value())
+
+    def _update_percent_label(self, value: int):
+        self.lbl_percent.setText(f"{value}%")
+
     def _on_progress(self, done: int, total: int):
         if total <= 0:
             return
@@ -630,7 +643,7 @@ class MainWindow(QMainWindow):
         self.progress.setStyleSheet(
             f"QProgressBar::chunk {{ background: {success}; border-radius: 8px; }}"
         )
-        QTimer.singleShot(300, lambda: self.progress.setStyleSheet(""))
+        QTimer.singleShot(300, self._apply_percent_position)
 
     def _on_finished(self, result):
         self.progress.setValue(100)

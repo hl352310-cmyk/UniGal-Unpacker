@@ -254,10 +254,20 @@ class WorkbenchPage(QWidget):
         layout.addLayout(actions)
         layout.addWidget(self.advanced)
 
+        # 进度条 + 百分比标签（位置由设置项 progress_percent_position 决定）
+        progress_row = QHBoxLayout()
+        progress_row.setSpacing(8)
         self.progress = QProgressBar()
         self.progress.setRange(0, 100)
         self.progress.setValue(0)
-        layout.addWidget(self.progress)
+        self.progress.setTextVisible(False)   # 默认走「进度条旁」模式
+        progress_row.addWidget(self.progress, 1)
+        self.lbl_percent = QLabel("0%")
+        self.lbl_percent.setObjectName("hint")
+        self.lbl_percent.setAlignment(Qt.AlignRight | Qt.AlignVCenter)
+        self.lbl_percent.setFixedWidth(44)
+        progress_row.addWidget(self.lbl_percent)
+        layout.addLayout(progress_row)
 
         # 日志区包进带标题的卡片
         log_card = QFrame()
