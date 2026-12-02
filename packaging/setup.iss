@@ -3,11 +3,11 @@
 ; 前置：先跑 PyInstaller 生成 dist/desktop2/UniGal-Unpacker/
 
 #define AppName "UniGal-Unpacker"
-#define AppVersion "1.4.2"
+#define AppVersion "1.4.3"
 #define AppPublisher "UniGal-Unpacker Project"
 #define AppURL "https://github.com/hl352310-cmyk/UniGal-Unpacker"
 #define AppExeName "UniGal-Unpacker.exe"
-#define SourceDir "..\dist\desktop_142\UniGal-Unpacker"
+#define SourceDir "..\dist\desktop_143\UniGal-Unpacker"
 
 [Setup]
 AppId={{8F3C2A91-5D7E-4B6A-9E12-7C4B8F1A2D30}
