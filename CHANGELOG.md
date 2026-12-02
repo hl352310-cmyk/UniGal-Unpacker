@@ -4,6 +4,19 @@
 
 （暂无）
 
+## [0.5.1] - 2026-12-02
+
+### 新增
+- **SenrenCxCrypt 完整解密**（千恋万花）：从游戏自带 `xp3filter.tjs`
+  读取 scheme，`--key-file xp3filter.tjs` 直接解包；
+  全部 16 个包 100% 通过（data.xp3 1119/1119、voice.xp3 44112/44112），
+  并自动从 `sen:` 名字表恢复可读文件名
+- 修正 xcode VM 最后两处 opcode 语义（`XOR_VAL` 的 u32 掩码、
+  `SHR_REG` 逻辑右移），解密成功率从 81% 提升到 100%
+- `tools/tjs_reference.js`：Node.js 独立参考实现，用于 Cxdec 变体
+  的交叉验证（BigInt 模拟 tjs_int 精确乘法）
+- 8 项新测试（`test_cxdec_tjs.py`）
+
 ## [0.5.0] - 2026-12-01
 
 ### 新增
@@ -18,10 +31,8 @@
   实测恢复 1113 条 hash→文件名映射
 
 ### 研究结论
-- 千恋万花 SenrenCxCrypt 解密：从游戏自带 `xp3filter.tjs` 读取 scheme，
-  `--key-file xp3filter.tjs` 直接解包；全部 16 个包 100% 通过
-  （voice.xp3 44112 条目），并自动恢复可读文件名。
-  详见 `docs/SENREN_CXCRYPT.md`
+- 千恋万花确认为 SenrenCxCrypt（非 HXV4）；文件名表恢复可用，
+  内容解密器当时仍未达可用精度（0.5.1 已完成，见该章节）
 - G00 type3 为高熵强加密（7.998 bits/byte），无已知明文/公开实现，
   硬解不可行，见 `docs/G00_TYPE3.md`
 
