@@ -2,7 +2,12 @@
 
 ## [Unreleased]
 
-（暂无）
+### 新增
+- CatSystem2 KIF/INT 引擎（`kif`）：灰色的果实加密归档，
+  内嵌 Blowfish（小端半字视图）+ 1998 seeding MT19937；
+  文件名用 Beaufort shift 暴力破解，**无需游戏 exe/V_CODE2**。
+  config/bgm/se/scene/image 实测载荷正确，详见 `docs/KIF.md`
+- 8 项 KIF 测试；388 项总测试通过
 
 ## [0.6.0] - 2026-12-02
 

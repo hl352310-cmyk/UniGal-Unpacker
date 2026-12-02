@@ -15,7 +15,7 @@ from .core import (
     UnknownEngineError,
 )
 from .engines import (
-    BurikoAdapter, G00Adapter, KeyPakAdapter, LacAdapter, KirikiriAdapter, PakAdapter, RealLiveAdapter,
+    BurikoAdapter, G00Adapter, KeyPakAdapter, KifAdapter, LacAdapter, KirikiriAdapter, PakAdapter, RealLiveAdapter,
     RenPyAdapter, YuRisAdapter,
 )
 
@@ -29,6 +29,7 @@ __all__ = [
     "BurikoAdapter",
     "G00Adapter",
     "KeyPakAdapter",
+    "KifAdapter",
     "LacAdapter",
     "KirikiriAdapter",
     "Orchestrator",
@@ -52,6 +53,7 @@ def default_registry() -> EngineRegistry:
     registry.register(BurikoAdapter())
     registry.register(G00Adapter())
     registry.register(KeyPakAdapter())
+    registry.register(KifAdapter())
     registry.register(LacAdapter())
     registry.register(YuRisAdapter())
     registry.register(KirikiriAdapter())

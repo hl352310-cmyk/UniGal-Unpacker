@@ -28,8 +28,11 @@
 - [x] LAC0 PAK（LAC\\0 音频归档）：已实现 `lac` 引擎。白色相簿2
   9 个归档 / 52378 条目索引 100% 解析，载荷 OggS/RIFF 抽查正确。
   早期"本地无样本"判断是扫描不彻底，实际有 9 个（18 个硬链接计数）
-- [ ] GAMi DAT：现有 `.dat` 实为配置/密钥文件（`:GAMi:` 标记），
-  非归档；公开搜索无结果，待找到真实归档样本
+- [x] GAMi DAT / CatSystem2 KIF：澄清 :GAMi: 的 direct.dat 是密钥文件
+  非归档；真正归档是 `.int`（KIF 格式）。已实现 `kif` 引擎，
+  加密归档用 `__key__.dat` seed + Blowfish 解密，文件名用 Beaufort
+  shift 暴力破解（无需 V_CODE2/exe）。config/bgm/se/scene 实测载荷正确。
+  详见 docs/KIF.md
 - [x] G00 type 0/1/2 位图解码（SPRB 8375 文件已覆盖）
 - [x] G00 type 3：Siglus 的 JPEG-xor 变体（388 文件）。本质是固定
   256 字节 XOR 表混淆 JPEG 流；已内嵌 XOR 表并支持解码，
