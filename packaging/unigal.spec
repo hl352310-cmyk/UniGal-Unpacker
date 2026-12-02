@@ -36,7 +36,8 @@ a = Analysis(
     hooksconfig={},
     runtime_hooks=[],
     excludes=[
-        "matplotlib", "numpy", "numba", "IPython", "jupyter",
+        # numpy 内置：G00 type3 的 XOR 向量化有 64 倍加速
+        "matplotlib", "numba", "IPython", "jupyter",
         "tkinter", "PySide6.QtWebEngineCore", "PySide6.Qt3DCore",
     ],
     noarchive=False,

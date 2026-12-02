@@ -9,6 +9,7 @@ from .ovk import OvkAdapter
 from .lac import LacAdapter
 from .kirikiri import KirikiriAdapter
 from .pak import PakAdapter
+from .pac import PacSignedAdapter
 from .reallive import RealLiveAdapter
 from .renpy import RenPyAdapter
 from .yuris import YuRisAdapter

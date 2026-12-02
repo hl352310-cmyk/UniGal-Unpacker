@@ -107,3 +107,61 @@ class TestBatchUnpack:
             progress=lambda done, total, name: seen.append((done, total, name)),
         )
         assert seen == [(1, 1, "v0001.ovk")]
+
+
+class TestDecompressFastPath:
+    """numba 快速路径与纯 Python 必须逐字节一致。"""
+
+    def test_jit_matches_pure_python(self):
+        """JIT 与纯 Python 路径逐字节一致（用真实回退流，跨过 64KB 阈值）。"""
+        import unigal.engines.g00.g00 as G
+
+        expected = 70000
+        # 每 8 个字面量前放一个 flag 字节 0xFF
+        literal = bytes(range(256))
+        src = bytearray()
+        while len(src) < expected + expected // 8 + 1:
+            src.append(0xFF)          # 8 个 token 全是字面量
+            src += literal[:8]
+        src = bytes(src)
+
+        saved_njit = G._njit
+        G._njit = None
+        G._LZSS_JIT = None
+        try:
+            pure = G._decompress(src, expected)
+        finally:
+            G._njit = saved_njit
+            G._LZSS_JIT = None
+        if saved_njit is None:
+            pytest.skip("numba 未安装")
+
+        fast = G._decompress(src, expected)
+        assert fast == pure
+
+
+class TestPacFormat:
+    def test_parse_and_extract(self, tmp_path):
+        import struct
+        from unigal.engines.pac import pac as P
+
+        n = 2
+        data = bytearray(P.HEADER_SIZE + (n + 1) * P.ENTRY_SIZE)
+        data[:4] = P.MAGIC
+        struct.pack_into("<I", data, 8, n)
+        # 第 0 条伪条目留空；第 1/2 条指向数据
+        payload_start = P.HEADER_SIZE + (n + 1) * P.ENTRY_SIZE
+        p1 = b"hello"
+        p2 = b"world!"
+        for i, (name, payload, pos) in enumerate(
+            [("A.TXT", p1, payload_start), ("B.TXT", p2, payload_start + len(p1))], 1
+        ):
+            off = P.HEADER_SIZE + i * P.ENTRY_SIZE
+            data[off:off + len(name)] = name.encode("shift_jis")
+            struct.pack_into("<II", data, off + P.NAME_SIZE, pos, len(payload))
+        data += p1 + p2
+
+        arc = P.parse_pac(bytes(data))
+        assert [e.name for e in arc.entries] == ["A.TXT", "B.TXT"]
+        assert P.extract_entry(data, arc.entries[0]) == b"hello"
+        assert P.extract_entry(data, arc.entries[1]) == b"world!"

@@ -37,8 +37,8 @@
 4. 点"开始解包"，进度条走完即可；过程中可取消
 5. 窗口下方显示分类统计和日志
 
-支持 12 个引擎、全部扩展名：
-`.ypf .xp3 .rpa .nsa .pak .arc .g00 .g01 .int .ovk .owp .pimg`
+支持 13 个引擎、全部扩展名：
+`.ypf .xp3 .rpa .nsa .pak .arc .g00 .g01 .int .ovk .owp .pac .pimg`
 
 加密的 Kirikiri 归档需要先点"密钥块"加载密钥文件（`.bin/.dat/.tjs`）。
 

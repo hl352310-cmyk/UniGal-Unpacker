@@ -6,7 +6,7 @@
 
 > ✅ **稳定版 1.0.1**。公共 API 自 0.5.0 冻结并遵循 SemVer（见 `docs/API-STABILITY.md`）。
 > 已内置 YU-RIS、Kirikiri、Ren'Py、RealLive、KCAP PAK、BURIKO ARC20、RealLive G00、
-> Key PAK、LAC0 Audio PAK、CatSystem2 KIF、RealLive OVK、OWP 音频 **十二个引擎**。
+> Key PAK、LAC0 Audio PAK、CatSystem2 KIF、RealLive OVK、OWP 音频、PAC Archive **十三个引擎**。
 
 ## 特性
 
@@ -437,7 +437,7 @@ unigal scan game.zip -o ./out --flat   # 保留包内原始结构
 - `docs/API-STABILITY.md` — 冻结的公共 API、SemVer 策略、版本迁移
 - `docs/RELEASING.md` / `tools/release.py` — 分阶段发布流程与发布助手
 - `examples/` — 三个可直接运行的脚本：
-  - `all_engines.py`：列出 12 个引擎及能力，或探测单个文件
+  - `all_engines.py`：列出 13 个引擎及能力，或探测单个文件
   - `batch_unpack.py`：批量解包 + 分类汇总（扩展名从 registry 自动取）
   - `inspect_before_unpack.py`：先 `list_entries()` 预览，再选择性解包
 

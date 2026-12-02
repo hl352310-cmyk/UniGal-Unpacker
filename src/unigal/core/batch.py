@@ -26,6 +26,10 @@ from .orchestrator import Orchestrator
 from .registry import EngineRegistry
 from .scanner import scan_archives
 
+#: 单文件资源格式：每个文件解码出 1 个产物，无需为单个文件建独立包目录。
+#: 批量时这些格式解到公共目录（images/ 或 audio/），显著减少目录数与 I/O。
+SINGLE_FILE_EXTS = frozenset({".g00", ".g01", ".owp"})
+
 
 @dataclass
 class ScanUnpackReport:
@@ -121,6 +125,7 @@ def scan_unpack(
     include=None,
     exclude=None,
     report: bool = True,
+    max_total_size: int = 10 * 1024 * 1024 * 1024,
 ) -> ScanUnpackReport:
     """扫描 source 下的封包并批量解包。
 
@@ -142,7 +147,7 @@ def scan_unpack(
     orch = Orchestrator(registry)
     rep = ScanUnpackReport(source=source, output_dir=output_dir, organized=organize_by_kind)
 
-    with extract_container(source) as scan_root:
+    with extract_container(source, max_total_size=max_total_size) as scan_root:
         if is_container(source):
             rep.errors.append(f"已从压缩包解压到临时目录: {source.name}")
         archives = scan_archives(
@@ -156,15 +161,22 @@ def scan_unpack(
         total = len(archives)
 
         for i, arc in enumerate(archives, 1):
-            # 每包独立目录；同名封包加序号避免覆盖
-            pkg = output_dir / _unique_name(arc.stem, output_dir)
+            # 单文件资源（.g00/.g01/.owp 等）不建独立包目录，
+            # 直接解到公共目录，避免上万张图产生上万个空壳目录。
+            single = arc.suffix.lower() in SINGLE_FILE_EXTS
+            if single:
+                pkg = output_dir / "images" if arc.suffix.lower() in (".g00", ".g01") else output_dir / "audio"
+                pkg.mkdir(parents=True, exist_ok=True)
+            else:
+                pkg = output_dir / _unique_name(arc.stem, output_dir)
             try:
                 result = orch.unpack(
                     arc, pkg, classify=True, key=key, engine=engine,
                     include=include, exclude=exclude,
                 )
-                if organize_by_kind:
+                if organize_by_kind and not single:
                     _organize_result(result, pkg)
+                # 单文件资源由 PathAllocator 保证唯一名，无需额外处理
                 rep.results.append(result)
             except Exception as e:
                 rep.errors.append(f"{arc.name}: {type(e).__name__}: {e}")

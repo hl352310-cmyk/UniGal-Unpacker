@@ -29,6 +29,10 @@ from PySide6.QtWidgets import (
     QApplication,
     QCheckBox,
     QComboBox,
+    QDialog,
+    QDialogButtonBox,
+    QDoubleSpinBox,
+    QFormLayout,
     QFileDialog,
     QHBoxLayout,
     QLabel,
@@ -71,6 +75,7 @@ class UnpackWorker(QThread):
         *,
         batch: bool = False,
         organize_by_kind: bool = True,
+        max_total_size: int = 10 * 1024**3,
         parent=None,
     ):
         super().__init__(parent)
@@ -81,6 +86,7 @@ class UnpackWorker(QThread):
         self.key = key
         self.batch = batch
         self.organize_by_kind = organize_by_kind
+        self.max_total_size = max_total_size
         self._cancel_requested = False
 
     def request_cancel(self) -> None:
@@ -102,6 +108,7 @@ class UnpackWorker(QThread):
                     self.output_dir,
                     self.orchestrator.registry,
                     organize_by_kind=self.organize_by_kind,
+                    max_total_size=self.max_total_size,
                     progress=lambda done, total, _name: self._on_progress(done, total),
                     key=self.key,
                     engine=self.engine,
@@ -125,6 +132,50 @@ class UnpackWorker(QThread):
             self.failed.emit(f"未预期错误: {e}")
 
 
+class SettingsDialog(QDialog):
+    """设置页：解压上限等参数，用 QSettings 持久化。"""
+
+    def __init__(self, parent=None):
+        super().__init__(parent)
+        self.setWindowTitle("设置")
+        from PySide6.QtCore import QSettings
+        self.settings = QSettings("UniGal-Unpacker", "Desktop")
+
+        form = QFormLayout(self)
+        self.spin_max = QDoubleSpinBox()
+        self.spin_max.setRange(0.0, 1024.0)
+        self.spin_max.setDecimals(1)
+        self.spin_max.setSingleStep(1.0)
+        self.spin_max.setSuffix(" GB")
+        self.spin_max.setToolTip("压缩包解压总量上限；0 表示不限制")
+        self.spin_max.setValue(float(self.settings.value("max_extract_gb", 10.0)))
+        form.addRow("解压上限:", self.spin_max)
+
+        hint = QLabel("0 = 不限制（风险自负）。ZIP/7z/RAR 压缩包解压时生效。")
+        hint.setWordWrap(True)
+        form.addRow(hint)
+
+        buttons = QDialogButtonBox(
+            QDialogButtonBox.StandardButton.Ok | QDialogButtonBox.StandardButton.Cancel
+        )
+        buttons.accepted.connect(self._save)
+        buttons.rejected.connect(self.reject)
+        form.addRow(buttons)
+
+    def _save(self):
+        self.settings.setValue("max_extract_gb", self.spin_max.value())
+        self.accept()
+
+    @staticmethod
+    def _max_bytes_from_settings(settings) -> int:
+        gb = float(settings.value("max_extract_gb", 10.0))
+        return 0 if gb <= 0 else int(gb * 1024**3)
+
+    @property
+    def max_extract_bytes(self) -> int:
+        return self._max_bytes_from_settings(self.settings)
+
+
 class MainWindow(QMainWindow):
     def __init__(self):
         super().__init__()
@@ -137,7 +188,10 @@ class MainWindow(QMainWindow):
         self.current_archive: Path | None = None
         self.detected = None
         self.batch_mode = False
+        self.rar_unavailable = False
         self.key_blocks: list[int] | None = None
+        from PySide6.QtCore import QSettings
+        self.settings = QSettings("UniGal-Unpacker", "Desktop")
 
         self._build_ui()
 
@@ -227,6 +281,10 @@ class MainWindow(QMainWindow):
         self.btn_cancel.setEnabled(False)
         self.btn_cancel.clicked.connect(self._cancel_unpack)
         row4.addWidget(self.btn_cancel, 1)
+
+        self.btn_settings = QPushButton("设置")
+        self.btn_settings.clicked.connect(self._open_settings)
+        row4.addWidget(self.btn_settings, 1)
         layout.addLayout(row4)
 
         self.progress = QProgressBar()
@@ -242,23 +300,24 @@ class MainWindow(QMainWindow):
 
     @staticmethod
     def _archive_filter() -> str:
-        """从注册表生成文件对话框过滤器，新增引擎时无需改这里。"""
+        """从注册表生成过滤器，首项即含压缩包，避免默认筛选漏掉。"""
         exts = sorted({
             ext.lower()
             for adapter in default_registry().all()
             for ext in adapter.extensions
         })
         return (
-            "视觉小说封包 (" + " ".join(f"*{e}" for e in exts) + ");;所有文件 (*)"
+            "封包与压缩包 ("
+            + " ".join(f"*{e}" for e in exts + [".zip", ".rar", ".7z"])
+            + ");;游戏压缩包 (*.zip *.rar *.7z);;所有文件 (*)"
         )
 
+    def _open_settings(self):
+        SettingsDialog(self).exec()
+
     def _select_file(self):
-        flt = self._archive_filter().replace(
-            ";;所有文件 (*)",
-            ";;游戏压缩包 (*.zip *.rar *.7z);;所有文件 (*)",
-        )
         path, _ = QFileDialog.getOpenFileName(
-            self, "选择封包文件或游戏压缩包", "", flt
+            self, "选择封包文件或游戏压缩包", "", self._archive_filter()
         )
         if path:
             self._set_archive(Path(path))
@@ -314,10 +373,19 @@ class MainWindow(QMainWindow):
         self.file_label.setText(str(path) + ("  [批量扫描]" if self.batch_mode else ""))
         self.edit_output.setText(str(path.with_name(f"{path.stem}_unpacked")))
 
+        self.rar_unavailable = False
         if self.batch_mode:
+            from unigal.core.container import rar_backend_available
+
             self.detected = None
             kind = "游戏文件夹" if path.is_dir() else "压缩包"
             self._log(f"{kind}: {path.name} — 开始后自动扫描其中所有封包")
+            if path.suffix.lower() == ".rar" and not rar_backend_available():
+                self._log(
+                    "[错误] 当前系统缺少 RAR 解压后端（unrar / unar / bsdtar）。"
+                    "请安装后重试，或先用其他工具把 RAR 解压成文件夹。"
+                )
+                self.rar_unavailable = True
         else:
             self.detected = self.orchestrator.registry.detect(path)
             if self.detected:
@@ -334,7 +402,7 @@ class MainWindow(QMainWindow):
             return
         if getattr(self, "batch_mode", False):
             # 目录/压缩包交给扫描器识别，不需要这里 detect
-            self.btn_unpack.setEnabled(True)
+            self.btn_unpack.setEnabled(not getattr(self, "rar_unavailable", False))
             return
         ready = bool(self.cmb_engine.currentData()) or self.detected is not None
         self.btn_unpack.setEnabled(ready)
@@ -367,6 +435,7 @@ class MainWindow(QMainWindow):
             key=self.key_blocks,
             batch=getattr(self, "batch_mode", False),
             organize_by_kind=self.chk_organize.isChecked(),
+            max_total_size=SettingsDialog._max_bytes_from_settings(self.settings),
         )
         self.worker.progress.connect(self._on_progress)
         self.worker.finished_ok.connect(self._on_finished)
@@ -427,6 +496,7 @@ class MainWindow(QMainWindow):
         self.btn_folder.setEnabled(not running)
         self.btn_output.setEnabled(not running)
         self.btn_key.setEnabled(not running)
+        self.btn_settings.setEnabled(not running)
         self.cmb_engine.setEnabled(not running)
         self.btn_cancel.setEnabled(running)
         if running:

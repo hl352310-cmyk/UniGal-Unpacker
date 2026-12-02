@@ -136,6 +136,10 @@ def build_parser() -> argparse.ArgumentParser:
         "--exclude", action="append", metavar="PATTERN",
         help="跳过匹配的文件（可多次指定）",
     )
+    p_scan.add_argument(
+        "--max-size", type=float, default=10.0, metavar="GB",
+        help="压缩包解压总量上限，单位 GB；0 表示不限制（默认 10）",
+    )
     p_scan.add_argument("--json", action="store_true", help="以 JSON 输出结果")
 
     # -- list-engines --------------------------------------------------
@@ -205,6 +209,7 @@ def cmd_scan(args: argparse.Namespace) -> int:
             key=key,
             include=args.only,
             exclude=args.exclude,
+            max_total_size=int(args.max_size * 1024**3) if args.max_size > 0 else 0,
         )
     except ContainerError as e:
         print(f"[错误] {e}", file=sys.stderr)
