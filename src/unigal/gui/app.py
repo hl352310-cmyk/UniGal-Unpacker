@@ -1,10 +1,11 @@
 """PySide6 图形界面：面向解包流程的桌面应用。
 
 功能：
-- 拖拽/选择归档文件（12 引擎的全部扩展名，由注册表动态生成）
-- 自动识别引擎，也可手动指定（识别失败时的兜底）
+- 拖拽/选择封包文件（12 引擎全部扩展名）、游戏文件夹或 zip/rar/7z 压缩包
+- 文件夹/压缩包自动递归扫描其中所有封包并批量解包
+- 自动识别引擎，也可手动指定（单包识别失败时的兜底）
 - 可选密钥块（Kirikiri Cxdec 加密归档）
-- 自定义输出目录
+- 自定义输出目录；每包独立子目录，默认按资源类型分类（可关闭保留原始结构）
 - 一键解包 + 进度显示 + 可取消
 - 展示分类结果与日志
 
@@ -26,6 +27,7 @@ from PySide6.QtCore import Qt, QThread, Signal
 from PySide6.QtGui import QDragEnterEvent, QDropEvent
 from PySide6.QtWidgets import (
     QApplication,
+    QCheckBox,
     QComboBox,
     QFileDialog,
     QHBoxLayout,
@@ -46,10 +48,16 @@ class Cancelled(Exception):
 
 
 class UnpackWorker(QThread):
-    """后台解包线程，避免阻塞界面。"""
+    """后台解包线程，避免阻塞界面。
+
+    两种模式：
+    * 单封包：调 orchestrator.unpack()，发 finished_ok(UnpackResult)
+    * 批量扫描：调 scan_unpack()，发 batch_finished(ScanUnpackReport)
+    """
 
     progress = Signal(int, int)     # (done, total)
-    finished_ok = Signal(object)    # UnpackResult
+    finished_ok = Signal(object)    # UnpackResult（单包模式）
+    batch_finished = Signal(object) # ScanUnpackReport（批量模式）
     failed = Signal(str)            # 错误信息
     cancelled = Signal()            # 用户取消
 
@@ -60,6 +68,9 @@ class UnpackWorker(QThread):
         output_dir,
         engine: str | None = None,
         key=None,
+        *,
+        batch: bool = False,
+        organize_by_kind: bool = True,
         parent=None,
     ):
         super().__init__(parent)
@@ -68,6 +79,8 @@ class UnpackWorker(QThread):
         self.output_dir = output_dir
         self.engine = engine
         self.key = key
+        self.batch = batch
+        self.organize_by_kind = organize_by_kind
         self._cancel_requested = False
 
     def request_cancel(self) -> None:
@@ -81,15 +94,29 @@ class UnpackWorker(QThread):
 
     def run(self):
         try:
-            result = self.orchestrator.unpack(
-                self.archive_path,
-                self.output_dir,
-                classify=True,
-                progress=self._on_progress,
-                engine=self.engine,
-                key=self.key,
-            )
-            self.finished_ok.emit(result)
+            if self.batch:
+                from unigal.core.batch import scan_unpack
+
+                report = scan_unpack(
+                    self.archive_path,
+                    self.output_dir,
+                    self.orchestrator.registry,
+                    organize_by_kind=self.organize_by_kind,
+                    progress=lambda done, total, _name: self._on_progress(done, total),
+                    key=self.key,
+                    engine=self.engine,
+                )
+                self.batch_finished.emit(report)
+            else:
+                result = self.orchestrator.unpack(
+                    self.archive_path,
+                    self.output_dir,
+                    classify=True,
+                    progress=self._on_progress,
+                    engine=self.engine,
+                    key=self.key,
+                )
+                self.finished_ok.emit(result)
         except Cancelled:
             self.cancelled.emit()
         except UnpackerError as e:
@@ -109,6 +136,7 @@ class MainWindow(QMainWindow):
         self.worker: UnpackWorker | None = None
         self.current_archive: Path | None = None
         self.detected = None
+        self.batch_mode = False
         self.key_blocks: list[int] | None = None
 
         self._build_ui()
@@ -136,9 +164,13 @@ class MainWindow(QMainWindow):
 
         # 文件选择 + 引擎选择
         row1 = QHBoxLayout()
-        self.btn_select = QPushButton("选择封包文件")
+        self.btn_select = QPushButton("选择封包 / 压缩包")
         self.btn_select.clicked.connect(self._select_file)
         row1.addWidget(self.btn_select, 2)
+
+        self.btn_folder = QPushButton("选择游戏文件夹")
+        self.btn_folder.clicked.connect(self._select_folder)
+        row1.addWidget(self.btn_folder, 2)
 
         row1.addWidget(QLabel("引擎:"))
         self.cmb_engine = QComboBox()
@@ -166,6 +198,11 @@ class MainWindow(QMainWindow):
         self.btn_output.clicked.connect(self._choose_output)
         row2.addWidget(self.btn_output, 1)
         layout.addLayout(row2)
+
+        # 分类选项（批量/单包都生效）
+        self.chk_organize = QCheckBox("自动按资源类型分类到子目录（取消勾选则保留包内原始结构）")
+        self.chk_organize.setChecked(True)
+        layout.addWidget(self.chk_organize)
 
         # 密钥块
         row3 = QHBoxLayout()
@@ -216,8 +253,19 @@ class MainWindow(QMainWindow):
         )
 
     def _select_file(self):
+        flt = self._archive_filter().replace(
+            ";;所有文件 (*)",
+            ";;游戏压缩包 (*.zip *.rar *.7z);;所有文件 (*)",
+        )
         path, _ = QFileDialog.getOpenFileName(
-            self, "选择封包文件", "", self._archive_filter()
+            self, "选择封包文件或游戏压缩包", "", flt
+        )
+        if path:
+            self._set_archive(Path(path))
+
+    def _select_folder(self):
+        path = QFileDialog.getExistingDirectory(
+            self, "选择游戏文件夹（自动扫描其中所有封包）"
         )
         if path:
             self._set_archive(Path(path))
@@ -259,23 +307,36 @@ class MainWindow(QMainWindow):
             self._set_archive(Path(urls[0].toLocalFile()))
 
     def _set_archive(self, path: Path):
+        from unigal.core.container import is_container
+
         self.current_archive = path
-        self.file_label.setText(str(path))
+        self.batch_mode = path.is_dir() or is_container(path)
+        self.file_label.setText(str(path) + ("  [批量扫描]" if self.batch_mode else ""))
         self.edit_output.setText(str(path.with_name(f"{path.stem}_unpacked")))
 
-        self.detected = self.orchestrator.registry.detect(path)
-        if self.detected:
-            self._log(f"已识别引擎: {self.detected.display_name}")
+        if self.batch_mode:
+            self.detected = None
+            kind = "游戏文件夹" if path.is_dir() else "压缩包"
+            self._log(f"{kind}: {path.name} — 开始后自动扫描其中所有封包")
         else:
-            self._log(f"[警告] 未识别的引擎: {path.name}（可在上方手动指定）")
+            self.detected = self.orchestrator.registry.detect(path)
+            if self.detected:
+                self._log(f"已识别引擎: {self.detected.display_name}")
+            else:
+                self._log(f"[警告] 未识别的引擎: {path.name}（可在上方手动指定）")
 
         self._refresh_unpack_enabled()
 
     def _refresh_unpack_enabled(self) -> None:
-        """按「已选文件 + (识别成功 或 手动指定引擎)」决定能否解包。"""
-        ready = self.current_archive is not None and (
-            bool(self.cmb_engine.currentData()) or self.detected is not None
-        )
+        """按「已选目标 + 可解包条件」决定能否开始。"""
+        if self.current_archive is None:
+            self.btn_unpack.setEnabled(False)
+            return
+        if getattr(self, "batch_mode", False):
+            # 目录/压缩包交给扫描器识别，不需要这里 detect
+            self.btn_unpack.setEnabled(True)
+            return
+        ready = bool(self.cmb_engine.currentData()) or self.detected is not None
         self.btn_unpack.setEnabled(ready)
 
     # -- 解包 ------------------------------------------------------
@@ -293,6 +354,10 @@ class MainWindow(QMainWindow):
         self.progress.setValue(0)
         self._log(f"开始解包: {self.current_archive.name}")
         self._log(f"输出目录: {output_dir}")
+        if self.chk_organize.isChecked():
+            self._log("模式: 按资源类型分类到子目录")
+        else:
+            self._log("模式: 保留包内原始结构")
 
         self.worker = UnpackWorker(
             self.orchestrator,
@@ -300,9 +365,12 @@ class MainWindow(QMainWindow):
             output_dir,
             engine=self.cmb_engine.currentData(),
             key=self.key_blocks,
+            batch=getattr(self, "batch_mode", False),
+            organize_by_kind=self.chk_organize.isChecked(),
         )
         self.worker.progress.connect(self._on_progress)
         self.worker.finished_ok.connect(self._on_finished)
+        self.worker.batch_finished.connect(self._on_batch_finished)
         self.worker.failed.connect(self._on_failed)
         self.worker.cancelled.connect(self._on_cancelled)
         self.worker.start()
@@ -329,6 +397,22 @@ class MainWindow(QMainWindow):
         self._set_running(False)
         QMessageBox.information(self, "完成", f"解包完成，共 {result.total} 个文件")
 
+    def _on_batch_finished(self, report):
+        self.progress.setValue(100)
+        self._log(f"批量扫描完成: 发现 {report.archives_found} 个封包")
+        self._log(f"成功解包: {len(report.results)} 个")
+        self._log(f"共解出 {report.total_files} 个文件，失败 {report.total_failed}")
+        self._log(f"输出目录: {report.output_dir}")
+        for kind, cnt in sorted(report.count_by_kind().items(), key=lambda kv: -kv[1]):
+            self._log(f"  - {kind}: {cnt}")
+        for err in report.errors:
+            self._log(f"[提示] {err}")
+        self._set_running(False)
+        QMessageBox.information(
+            self, "批量解包完成",
+            f"发现 {report.archives_found} 个封包，解出 {report.total_files} 个文件",
+        )
+
     def _on_failed(self, msg: str):
         self._log(f"[错误] {msg}")
         self._set_running(False)
@@ -340,6 +424,7 @@ class MainWindow(QMainWindow):
 
     def _set_running(self, running: bool):
         self.btn_select.setEnabled(not running)
+        self.btn_folder.setEnabled(not running)
         self.btn_output.setEnabled(not running)
         self.btn_key.setEnabled(not running)
         self.cmb_engine.setEnabled(not running)

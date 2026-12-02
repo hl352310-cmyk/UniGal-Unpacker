@@ -144,3 +144,58 @@ class TestUnpackWorker:
         worker.run()
 
         assert cancelled
+
+
+class TestBatchGui:
+    def test_folder_enables_batch_mode(self, window, tmp_path):
+        folder = tmp_path / "game"
+        folder.mkdir()
+        window._set_archive(folder)
+        assert window.batch_mode is True
+        assert window.btn_unpack.isEnabled()
+        assert "批量扫描" in window.file_label.text()
+
+    def test_zip_enables_batch_mode(self, window, tmp_path):
+        import zipfile
+        z = tmp_path / "game.zip"
+        with zipfile.ZipFile(z, "w") as f:
+            f.writestr("readme.txt", "x")
+        window._set_archive(z)
+        assert window.batch_mode is True
+        assert window.btn_unpack.isEnabled()
+
+    def test_single_archive_stays_single_mode(self, window, xp3):
+        window._set_archive(xp3)
+        assert window.batch_mode is False
+
+    def test_organize_checkbox_defaults_on(self, window):
+        assert window.chk_organize.isChecked()
+
+    def test_worker_batch_emits_report(self, qapp, tmp_path):
+        import shutil
+        from unigal import default_registry
+        from unigal.core.orchestrator import Orchestrator
+
+        src = tmp_path / "game"
+        src.mkdir()
+        for p in [
+            "D:/GAL/グリザイアの果実/config.int",
+            "D:/GAL/【PC】SPRB/koe/z0002.ovk",
+        ]:
+            if not Path(p).exists():
+                pytest.skip("本机缺样本")
+            shutil.copy(p, src / Path(p).name)
+
+        worker = UnpackWorker(
+            Orchestrator(default_registry()), src, tmp_path / "out",
+            batch=True, organize_by_kind=True,
+        )
+        reports = []
+        worker.batch_finished.connect(reports.append)
+        worker.run()
+
+        assert len(reports) == 1
+        rep = reports[0]
+        assert rep.archives_found == 2
+        assert len(rep.results) == 2
+        assert (tmp_path / "out" / "config" / "other").is_dir()
