@@ -1,42 +1,30 @@
-# 下次开工清单（2026-12-02）
+# 开工记录（2026-12-02）
+
+## 已完成：0.5.1 发布 ✅
+
+- 版本 0.5.0 → **0.5.1**，PyPI + GitHub Release 均已发布
+- 修正了 CHANGELOG 历史记录：0.5.0 里的 Senren 描述改回"当时实验性"，
+  100% 完成的成果归入 0.5.1 章节
+- 367 项测试通过、twine check 双 PASSED
+- 隔离 venv 从 PyPI 直链安装验证：8 引擎、1120 条目 0 失败、
+  `AppConfig.tjs` 文件名恢复、内容头 `fe fe 01 ff fe` 正确
+- tag `v0.5.1` → `3b824a3`，Release 含 wheel + sdist
+- 发布文档 `docs/RELEASING.md` 更新为 7 个版本
+- 工作区干净，`main` 与 `origin/main` 同步（HEAD `44dc50f`）
+
+> 上传 Release 产物时 `uploads.github.com` 代理 502，改用 curl 成功。
 
 ## 当前状态
 
-- 版本：**0.5.0**（已发 PyPI + GitHub Release）
+- 版本：**0.5.1**（已发布）
 - 工作区：干净，`main` 与 `origin/main` 同步
 - 测试：**367 项通过**
-- HEAD：`e42395c feat(senren): complete SenrenCxCrypt decryption (100%)`
 
-## 0.5.0 之后未发版的提交（4 个）
+## 接下来做什么（待用户决定）
 
-| 提交 | 内容 |
-|---|---|
-| `bf81c10` | Senren xcode 三处 opcode 笔误修复（37%→81%） |
-| `f259845` | 排除假设记录 |
-| `e42395c` | **SenrenCxCrypt 100% 完成 + 接入 + 文件名恢复**（8 新测试） |
-
-注：`c5dc5b8`（Senren 判别/文件名表）、`ca2639d`（Key PAK）、
-`4507a86`（G00 type3 分析）已包含在 0.5.0 中。
-
-## 建议第一件事：发 0.5.1
-
-SenrenCxCrypt 从"判别出机制但解不开"变成"完整可用"，是实质功能增量。
-
-步骤（照 0.5.0 流程）：
-1. `pyproject.toml` 和 `src/unigal/__init__.py` 版本 → `0.5.1`
-2. `CHANGELOG.md`：把 Unreleased 内容移入 `[0.5.1] - 2026-12-02`，
-   标题用"千恋万花 SenrenCxCrypt 完整解密"；保留 0.5.0 里那条
-   "SenrenCxCrypt 解密"的旧描述（0.5.0 里它是研究结论，措辞是
-   "内容解密器为实验性"那条已被替换，注意不要重复）
-3. `python -m pytest -q` → 367 通过
-4. `rm -rf dist build && python -m build` → `python -m twine check dist/*`
-5. `twine upload dist/*`（凭据见 `docs/RELEASING.md` 的 PyPI token 用法）
-6. 隔离 venv 从 PyPI 安装验证：
-   - `unigal.__version__ == "0.5.1"`
-   - 用 `xp3filter.tjs` 解包千恋万花 `data.xp3`，检查文件名恢复
-7. API 推送版本提交（代理偶发 502，重试即可）
-8. 创建 tag `v0.5.1` + Release + 上传 wheel/sdist
-9. 更新 `docs/RELEASING.md`（加 0.5.1 行）
+1. 工程化收尾：本机回归清单（真实样本 manifest）
+2. 新功能：G00 type3 / LAC0 仍需外部输入，见下方
+3. 暂停：所有规划任务 P0-P4 已完成，无阻塞项
 
 ## 备选：工程化收尾（若不发版）
 
