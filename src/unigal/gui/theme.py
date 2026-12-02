@@ -19,8 +19,8 @@ from __future__ import annotations
 import colorsys
 from dataclasses import dataclass
 
-from PySide6.QtCore import Qt
-from PySide6.QtGui import QColor, QPalette
+from PySide6.QtCore import QSize, Qt
+from PySide6.QtGui import QColor, QIcon, QPainter, QPalette, QPixmap
 
 # 9 个 seed 色（名称保持 Kazumi 的中文语义，色值为通用 Material 色）
 SEEDS: dict[str, str] = {
@@ -33,6 +33,19 @@ SEEDS: dict[str, str] = {
     "yellow": "#FBC02D",
     "orange": "#FB8C00",
     "deep_orange": "#E64A19",
+}
+
+#: seed 的中文显示名（设置页用；key 仍是存储值）
+SEED_LABELS: dict[str, str] = {
+    "green": "绿",
+    "teal": "青",
+    "blue": "蓝",
+    "indigo": "靛蓝",
+    "purple": "紫罗兰",
+    "pink": "粉",
+    "yellow": "黄",
+    "orange": "橙",
+    "deep_orange": "深橙",
 }
 
 # 尺寸令牌（与 Kazumi 摘录一致）
@@ -88,6 +101,15 @@ def _shift(hex_color: str, *, lightness: float, saturation: float | None = None)
     return _rgb_to_hex(tuple(c * 255 for c in colorsys.hls_to_rgb(h, l, s)))
 
 
+def _set_hls(hex_color: str, *, lightness: float, saturation: float) -> str:
+    """把颜色改为指定的 HLS 明度/饱和度（保留色相）。"""
+    r, g, b = (c / 255 for c in _hex_to_rgb(hex_color))
+    h, _l, _s = colorsys.rgb_to_hls(r, g, b)
+    return _rgb_to_hex(
+        tuple(c * 255 for c in colorsys.hls_to_rgb(h, lightness, saturation))
+    )
+
+
 def _on_color(background: str) -> str:
     """按亮度选黑/白前景，保证对比度。"""
     r, g, b = _hex_to_rgb(background)
@@ -102,7 +124,12 @@ def derive_palette(seed: str, dark: bool, oled: bool = False) -> Palette:
     onPrimary/onSecondary 黑（与 Kazumi 摘录一致）。
     """
     base = SEEDS.get(seed, SEEDS["indigo"])
-    primary = base if not dark else _shift(base, lightness=0.10, saturation=0.62)
+    # 暗色不强行提亮加饱和：固定浅色调（软 primary），避免 yellow/橙
+    # 在 OLED 上叠出土黄/琥珀终端色
+    primary = (
+        _set_hls(base, lightness=0.72, saturation=0.45)
+        if dark else base
+    )
 
     if dark:
         surface = "#000000" if oled else "#121212"
@@ -110,8 +137,9 @@ def derive_palette(seed: str, dark: bool, oled: bool = False) -> Palette:
         on_surface = "#FFFFFF"
         on_surface_variant = "#C8C8C8"
         outline = "#49454F"
-        primary_container = _shift(base, lightness=-0.28, saturation=0.35)
-        secondary = _shift(base, lightness=0.05, saturation=0.24)
+        # 极低饱和深色容器，避免 #675831 那种土褐
+        primary_container = _set_hls(base, lightness=0.22, saturation=0.22)
+        secondary = _set_hls(base, lightness=0.62, saturation=0.20)
     else:
         surface = "#FFFFFF"
         surface_variant = "#F5F5F5"
@@ -170,7 +198,9 @@ def build_qss(p: Palette) -> str:
     """生成统一样式表：圆角 / 间距 / 字号 / 状态色。"""
     return f"""
 * {{
-    font-family: "MiSans, Microsoft YaHei, sans-serif";
+    /* QSS 不支持逗号分隔的 fallback 列表：整串会被当成一个字体名。
+       只写单个系统字体名，避免回退到宋体。 */
+    font-family: "Microsoft YaHei";
     font-size: {FS_BODY}px;
     color: {p.on_surface};
 }}
@@ -183,7 +213,7 @@ QPushButton {{
     border: none;
     border-radius: {MD_RADIUS}px;
     padding: 8px 16px;
-    font-weight: 600;
+    font-weight: 500;
 }}
 QPushButton:hover {{ background: {_shift(p.primary, lightness=0.06)}; }}
 QPushButton:pressed {{ background: {_shift(p.primary, lightness=-0.06)}; }}
@@ -225,9 +255,16 @@ QFrame#card {{
     border-radius: {IMG_RADIUS}px;
     padding: {SAFE_SPACE}px;
 }}
-QLabel#title {{ font-size: {FS_TITLE}px; font-weight: 700; }}
+QLabel#title {{ font-size: {FS_TITLE}px; font-weight: 500; }}
 QLabel#subtitle {{ font-size: {FS_SUBTITLE}px; color: {p.on_surface_variant}; }}
 QLabel#hint {{ font-size: {FS_CAPTION}px; color: {p.on_surface_variant}; }}
+QLabel#cap-badge {{
+    background: {p.primary_container};
+    color: {p.on_surface};
+    border-radius: 6px;
+    padding: 2px 6px;
+    font-size: {FS_CAPTION}px;
+}}
 QListWidget#rail {{
     background: {p.surface_variant};
     border: none;
@@ -235,11 +272,16 @@ QListWidget#rail {{
     padding: {CARD_SPACE}px;
 }}
 QListWidget#rail::item {{
-    padding: 10px 12px;
+    padding: 8px 10px;
     border-radius: 8px;
     margin: 2px 0;
+    border-left: 3px solid transparent;
 }}
-QListWidget#rail::item:selected {{ background: {p.primary_container}; color: {p.on_surface}; }}
+QListWidget#rail::item:selected {{
+    background: {p.primary_container};
+    color: {p.primary};
+    border-left: 3px solid {p.primary};
+}}
 QGroupBox {{
     border: 1px solid {p.outline};
     border-radius: {MD_RADIUS}px;
@@ -254,6 +296,51 @@ QToolTip {{
     padding: 4px 8px;
 }}
 """
+
+
+def make_nav_icons(color: str) -> list[QIcon]:
+    """自制 4 个 16×16 单色几何图标：工作台/引擎/历史/设置。
+
+    纯 QPainter 绘制，不依赖任何外部素材（许可边界）。
+    """
+    c = QColor(color)
+
+    def draw(fn) -> QIcon:
+        pm = QPixmap(16, 16)
+        pm.fill(Qt.transparent)
+        p = QPainter(pm)
+        p.setRenderHint(QPainter.Antialiasing)
+        p.setPen(c)
+        fn(p)
+        p.end()
+        return QIcon(pm)
+
+    def workbench(p: QPainter):
+        p.drawRoundedRect(1, 2, 14, 11, 2, 2)
+        p.drawLine(4, 6, 12, 6)
+        p.drawLine(4, 9, 9, 9)
+
+    def engines(p: QPainter):
+        p.drawEllipse(3, 3, 10, 10)
+        p.drawEllipse(6, 6, 4, 4)
+        for x, y in ((8, 1), (8, 14), (1, 8), (14, 8)):
+            p.drawLine(x, y, x, y + 1)
+
+    def history(p: QPainter):
+        p.drawArc(2, 2, 12, 12, 30 * 16, 300 * 16)
+        p.drawLine(8, 8, 8, 5)
+        p.drawLine(8, 8, 11, 10)
+
+    def settings(p: QPainter):
+        p.drawEllipse(6, 6, 4, 4)
+        for ang in (0, 90, 180, 270):
+            from math import cos, sin, radians
+            r = radians(ang)
+            x, y = 8 + 6 * cos(r), 8 + 6 * sin(r)
+            p.drawEllipse(int(x - 1), int(y - 1), 2, 2)
+            p.drawLine(8, 8, int(x), int(y))
+
+    return [draw(workbench), draw(engines), draw(history), draw(settings)]
 
 
 class ThemeManager:

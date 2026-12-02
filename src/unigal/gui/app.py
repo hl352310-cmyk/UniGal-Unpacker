@@ -23,8 +23,8 @@ from unigal.core.keys import load_key_file
 from unigal.core.orchestrator import Orchestrator, UnpackerError
 
 # 顶层导入 PySide6（未安装时 import 报错，由 main() 捕获提示）
-from PySide6.QtCore import Qt, QThread, Signal
-from PySide6.QtGui import QDragEnterEvent, QDropEvent
+from PySide6.QtCore import QSize, Qt, QThread, Signal
+from PySide6.QtGui import QDragEnterEvent, QDropEvent, QFont
 from PySide6.QtWidgets import (
     QApplication,
     QCheckBox,
@@ -38,6 +38,7 @@ from PySide6.QtWidgets import (
     QLabel,
     QLineEdit,
     QListWidget,
+    QListWidgetItem,
     QMainWindow,
     QMessageBox,
     QPlainTextEdit,
@@ -233,10 +234,16 @@ class MainWindow(QMainWindow):
         root.setSpacing(12)
 
         # 左侧导航 rail
+        from unigal.gui.theme import make_nav_icons
+
         self.nav = QListWidget()
         self.nav.setObjectName("rail")
-        self.nav.setFixedWidth(160)
-        self.nav.addItems(["工作台", "引擎", "历史", "设置"])
+        self.nav.setFixedWidth(120)
+        icons = make_nav_icons(self.theme.palette(self._app).on_surface)
+        for name, icon in zip(["工作台", "引擎", "历史", "设置"], icons):
+            item = QListWidgetItem(icon, name)
+            item.setSizeHint(QSize(104, 36))
+            self.nav.addItem(item)
         self.nav.currentRowChanged.connect(self._on_nav_changed)
         root.addWidget(self.nav)
 
@@ -244,7 +251,7 @@ class MainWindow(QMainWindow):
         self.pages = QStackedWidget()
         self.workbench = WorkbenchPage(self)
         self.engines_page = EnginesPage()
-        self.history_page = HistoryPage()
+        self.history_page = HistoryPage(self)
         self.settings_page = SettingsPage(self)
         for page in (
             self.workbench, self.engines_page, self.history_page, self.settings_page
@@ -505,6 +512,8 @@ class MainWindow(QMainWindow):
 def main() -> int:
     app = QApplication(sys.argv)
     app.setAttribute(Qt.AA_UseHighDpiPixmaps, True)
+    # QSS 不做字体回退，应用级字体兜底保证中文无衬线
+    app.setFont(QFont("Microsoft YaHei", 9))
     win = MainWindow()
     win.show()
     return app.exec()
