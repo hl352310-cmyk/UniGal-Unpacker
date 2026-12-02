@@ -5,6 +5,9 @@
 ``unigal unpack``
     解包一个或多个归档文件。
 
+``unigal scan``
+    扫描目录或压缩包，自动识别其中所有封包并批量解包，按类型分类输出。
+
 ``unigal list-engines``
     列出已注册的引擎及其能力。
 
@@ -107,6 +110,34 @@ def build_parser() -> argparse.ArgumentParser:
     )
     p_list_entries.add_argument("--json", action="store_true", help="以 JSON 输出")
 
+    # -- scan ----------------------------------------------------------
+    p_scan = sub.add_parser(
+        "scan", help="扫描目录或压缩包，自动识别并批量解包所有封包"
+    )
+    p_scan.add_argument(
+        "source", help="目录、单个封包，或 .zip/.rar/.7z 压缩包"
+    )
+    p_scan.add_argument("-o", "--output", help="输出目录（默认 <source>_unpacked）")
+    p_scan.add_argument(
+        "--flat", action="store_true",
+        help="不按类型分目录，保留包内原始路径结构",
+    )
+    p_scan.add_argument(
+        "--no-recursive", action="store_true", help="只扫描顶层，不递归子目录"
+    )
+    p_scan.add_argument(
+        "--key-file", help="密钥材料（Cxdec 密钥块 / drip_program.json）"
+    )
+    p_scan.add_argument(
+        "--only", action="append", metavar="PATTERN",
+        help="只解包匹配的文件（可多次指定）",
+    )
+    p_scan.add_argument(
+        "--exclude", action="append", metavar="PATTERN",
+        help="跳过匹配的文件（可多次指定）",
+    )
+    p_scan.add_argument("--json", action="store_true", help="以 JSON 输出结果")
+
     # -- list-engines --------------------------------------------------
     sub.add_parser("list-engines", help="列出已注册的引擎")
 
@@ -128,6 +159,71 @@ def build_parser() -> argparse.ArgumentParser:
     )
 
     return parser
+
+
+def cmd_scan(args: argparse.Namespace) -> int:
+    from unigal.core.batch import scan_unpack
+    from unigal.core.container import ContainerError, is_container, rar_backend_available
+
+    source = Path(args.source)
+    if not source.exists():
+        print(f"[错误] 路径不存在: {source}", file=sys.stderr)
+        return 2
+    if source.suffix.lower() == ".rar" and not rar_backend_available():
+        print(
+            "[错误] 解压 RAR 需要系统安装 unrar / unar / bsdtar 工具。"
+            "ZIP 和 7z 可直接处理。",
+            file=sys.stderr,
+        )
+        return 2
+
+    output = args.output or source.with_name(f"{source.stem}_unpacked")
+    key = None
+    if args.key_file:
+        try:
+            key = load_key_file(args.key_file)
+        except (OSError, ValueError) as e:
+            print(f"[错误] 无法读取密钥块: {e}", file=sys.stderr)
+            return 2
+
+    if not args.json:
+        print(f"扫描: {source}")
+        print(f"输出: {output}")
+        print(f"模式: {'原始结构' if args.flat else '按类型分类'}")
+        print()
+
+    def on_progress(done: int, total: int, name: str) -> None:
+        if not args.json:
+            print(f"  [{done}/{total}] {name}")
+
+    try:
+        rep = scan_unpack(
+            source, output, default_registry(),
+            organize_by_kind=not args.flat,
+            recursive=not args.no_recursive,
+            progress=on_progress,
+            key=key,
+            include=args.only,
+            exclude=args.exclude,
+        )
+    except ContainerError as e:
+        print(f"[错误] {e}", file=sys.stderr)
+        return 2
+
+    if args.json:
+        print(json.dumps(rep.to_dict(), ensure_ascii=False, indent=2))
+    else:
+        print()
+        print(f"发现 {rep.archives_found} 个封包，成功解包 {len(rep.results)} 个")
+        print(f"共解出 {rep.total_files} 个文件，单条目失败 {rep.total_failed}")
+        if rep.count_by_kind():
+            print("分类统计:")
+            for kind, n in sorted(rep.count_by_kind().items(), key=lambda x: -x[1]):
+                print(f"  {kind}: {n}")
+        for e in rep.errors:
+            print(f"  [提示] {e}", file=sys.stderr)
+
+    return 0 if not rep.errors or all(e.startswith("已从压缩包") for e in rep.errors) else 1
 
 
 def cmd_unpack(args: argparse.Namespace) -> int:
@@ -387,6 +483,8 @@ def main(argv: list[str] | None = None) -> int:
     parser = build_parser()
     args = parser.parse_args(argv)
 
+    if args.command == "scan":
+        return cmd_scan(args)
     if args.command == "unpack":
         return cmd_unpack(args)
     if args.command == "list":
