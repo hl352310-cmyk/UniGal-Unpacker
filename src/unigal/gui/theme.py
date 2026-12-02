@@ -289,7 +289,7 @@ QPushButton#secondary {{
     border: 1px solid {p.outline};
 }}
 QPushButton#secondary:hover {{
-    background: {_rgba(p.primary, 0.12)};
+    background: {_rgba(p.primary, 0.22)};
     border-color: {p.primary};
 }}
 QPushButton#ghost {{
@@ -298,7 +298,7 @@ QPushButton#ghost {{
     border: none;
     padding: 9px 12px;
 }}
-QPushButton#ghost:hover {{ background: {_rgba(p.primary, 0.12)}; }}
+QPushButton#ghost:hover {{ background: {_rgba(p.primary, 0.18)}; }}
 QToolButton#ghost-tool {{
     background: transparent;
     color: {p.on_surface_variant};
@@ -355,8 +355,12 @@ QLabel#drop-icon {{
 QWidget#settings-tile {{
     background: transparent;
     border-radius: 10px;
+    border: 1px solid transparent;   /* 占位，避免 hover 时尺寸跳动 */
 }}
-QWidget#settings-tile:hover {{ background: {p.surface_variant}; }}
+QWidget#settings-tile:hover {{
+    background: {_rgba(p.primary, 0.14)};
+    border-color: {_rgba(p.primary, 0.28)};
+}}
 QLabel#success-hint {{
     color: {p.success};
     font-size: {FS_CAPTION}px;

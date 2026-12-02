@@ -568,7 +568,9 @@ class SettingsPage(QWidget):
         tile.setAttribute(Qt.WA_StyledBackground, True)
         tile.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Minimum)
         row = QHBoxLayout(tile)
-        row.setContentsMargins(0, 0, 0, 0)
+        # 内边距让每条设置成为独立的「块」：hover 时整块填充，
+        # 而不是紧贴文字的一层薄背景（QSS padding 会压扁子控件，用布局 margin）
+        row.setContentsMargins(10, 8, 10, 8)
         row.setSpacing(16)
 
         text = QVBoxLayout()
