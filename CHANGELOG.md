@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### 新增
+- RealLive OVK 语音归档引擎（`ovk`，第 11 引擎）：413 个归档 /
+  42524 条目 100% 解析，载荷全部 OggS；7 项合成测试，详见 `docs/OVK.md`
+
 ### 修复
 - `TestSnapshotCoverage` 不再被本机样本目录缺失连带跳过
 - Blowfish 暴露 `encipher_block`（`decipher_block` 的逆），用于构造测试夹具
