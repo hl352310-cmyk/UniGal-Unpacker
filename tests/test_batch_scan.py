@@ -219,3 +219,100 @@ class TestOrganize:
         groups = plan_groups(["same", "same", "other"], threshold=10)
         flat = [n for v in groups.values() for n in v]
         assert flat.count("same") == 2
+
+
+class TestRarBackend:
+    def test_bsdtar_detected_on_windows(self):
+        import sys as _sys
+        from unigal.core.container import _find_bsdtar, rar_backend_available
+
+        if _sys.platform != "win32":
+            pytest.skip("Windows only")
+        tool = _find_bsdtar()
+        assert tool is not None
+        assert "system32" in tool.lower()  # 不能用 Git Bash 的 tar
+        assert rar_backend_available() is True
+
+    def test_rar_extract_if_sample_exists(self):
+        import sys as _sys
+        from pathlib import Path
+        from unigal.core.container import extract_container, rar_backend_available
+
+        if _sys.platform != "win32" or not rar_backend_available():
+            pytest.skip("no RAR backend")
+        p = Path(r"D:/GAL/(無修正ゲーム) 千恋万花 中国語版/fontfix.rar")
+        if not p.exists():
+            pytest.skip("no local sample")
+        with extract_container(p) as d:
+            files = [f.stat().st_size for f in Path(d).iterdir()]
+        assert files and files[0] > 0
+
+
+class TestRarBackend:
+    def test_bsdtar_detected_on_windows(self):
+        import sys as _sys
+        from unigal.core.container import _find_bsdtar, rar_backend_available
+
+        if _sys.platform != "win32":
+            pytest.skip("Windows only")
+        tool = _find_bsdtar()
+        assert tool is not None
+        assert "system32" in tool.lower()  # 不能用 Git Bash 的 tar
+        assert rar_backend_available() is True
+
+    def test_rar_extract_if_sample_exists(self):
+        import sys as _sys
+        from pathlib import Path
+        from unigal.core.container import extract_container, rar_backend_available
+
+        if _sys.platform != "win32" or not rar_backend_available():
+            pytest.skip("no RAR backend")
+        p = Path(r"D:/GAL/(無修正ゲーム) 千恋万花 中国語版/fontfix.rar")
+        if not p.exists():
+            pytest.skip("no local sample")
+        with extract_container(p) as d:
+            files = [f.stat().st_size for f in Path(d).iterdir()]
+        assert files and files[0] > 0
+
+
+class TestContainerMagic:
+    def test_zip_without_extension_detected(self, tmp_path):
+        import zipfile
+        from unigal.core.container import detect_container_format, is_container
+
+        p = tmp_path / "noext"
+        with zipfile.ZipFile(p, "w") as z:
+            z.writestr("a.txt", "x")
+        assert detect_container_format(p) == "zip"
+        assert is_container(p) is True
+
+    def test_fake_extension_rejected(self, tmp_path):
+        from unigal.core.container import detect_container_format
+
+        p = tmp_path / "fake.zip"
+        p.write_bytes(b"this is not a zip")
+        assert detect_container_format(p) is None
+
+    def test_rar_magic(self, tmp_path):
+        from unigal.core.container import detect_container_format
+
+        p = tmp_path / "a.rar"
+        p.write_bytes(b"Rar!\x1a\x07\x00" + b"\0" * 16)
+        assert detect_container_format(p) == "rar"
+
+    def test_7z_magic(self, tmp_path):
+        from unigal.core.container import detect_container_format
+
+        p = tmp_path / "a.7z"
+        p.write_bytes(b"7z\xbc\xaf\x27\x1c" + b"\0" * 16)
+        assert detect_container_format(p) == "7z"
+
+    def test_zip_with_wrong_ext_extracts(self, tmp_path):
+        import zipfile
+        from unigal.core.container import extract_container
+
+        p = tmp_path / "game.bin"
+        with zipfile.ZipFile(p, "w") as z:
+            z.writestr("a.txt", "hello")
+        with extract_container(p) as d:
+            assert (Path(d) / "a.txt").read_text() == "hello"

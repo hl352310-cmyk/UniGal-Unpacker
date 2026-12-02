@@ -171,13 +171,15 @@ def build_parser() -> argparse.ArgumentParser:
 
 def cmd_scan(args: argparse.Namespace) -> int:
     from unigal.core.batch import scan_unpack
-    from unigal.core.container import ContainerError, is_container, rar_backend_available
+    from unigal.core.container import (
+        ContainerError, detect_container_format, rar_backend_available,
+    )
 
     source = Path(args.source)
     if not source.exists():
         print(f"[错误] 路径不存在: {source}", file=sys.stderr)
         return 2
-    if source.suffix.lower() == ".rar" and not rar_backend_available():
+    if detect_container_format(source) == "rar" and not rar_backend_available():
         print(
             "[错误] 解压 RAR 需要系统安装 unrar / unar / bsdtar 工具。"
             "ZIP 和 7z 可直接处理。",

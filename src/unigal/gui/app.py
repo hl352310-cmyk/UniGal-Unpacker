@@ -378,26 +378,33 @@ class MainWindow(QMainWindow):
             self._set_archive(Path(urls[0].toLocalFile()))
 
     def _set_archive(self, path: Path):
-        from unigal.core.container import is_container
+        from unigal.core.container import (
+            CONTAINER_EXTS,
+            detect_container_format,
+            rar_backend_available,
+        )
 
         self.current_archive = path
-        self.batch_mode = path.is_dir() or is_container(path)
+        fmt = detect_container_format(path)
+        self.batch_mode = path.is_dir() or fmt is not None
         self.file_label.setText(str(path) + ("  [批量扫描]" if self.batch_mode else ""))
         self.edit_output.setText(str(path.with_name(f"{path.stem}_unpacked")))
 
         self.rar_unavailable = False
         if self.batch_mode:
-            from unigal.core.container import rar_backend_available
-
             self.detected = None
-            kind = "游戏文件夹" if path.is_dir() else "压缩包"
+            kind = "游戏文件夹" if path.is_dir() else f"{fmt.upper()} 压缩包"
             self._log(f"{kind}: {path.name} — 开始后自动扫描其中所有封包")
-            if path.suffix.lower() == ".rar" and not rar_backend_available():
+            if fmt == "rar" and not rar_backend_available():
                 self._log(
                     "[错误] 当前系统缺少 RAR 解压后端（unrar / unar / bsdtar）。"
                     "请安装后重试，或先用其他工具把 RAR 解压成文件夹。"
                 )
                 self.rar_unavailable = True
+        elif path.is_file() and path.suffix.lower() in CONTAINER_EXTS:
+            self._log(
+                f"[错误] {path.name} 的扩展名像压缩包，但内容格式不符或已损坏。"
+            )
         else:
             self.detected = self.orchestrator.registry.detect(path)
             if self.detected:
