@@ -174,10 +174,20 @@ def scan_unpack(
             else:
                 pkg = output_dir / _unique_name(arc.stem, output_dir)
             pkg.mkdir(parents=True, exist_ok=True)
+
+            # 把包内进度映射到全局，避免解大包时进度条长时间不动
+            # （实测 474MB 的 fgimage.xp3 会让进度看起来卡在 50%）
+            def _sub_progress(done, total_in, _idx=i, _name=arc.name):
+                if progress is None:
+                    return
+                frac = done / total_in if total_in else 1.0
+                progress(int((_idx - 1 + frac) * 1000), total * 1000, _name)
+
             try:
                 result = orch.unpack(
                     arc, pkg, classify=True, key=key, engine=engine,
                     include=include, exclude=exclude,
+                    progress=_sub_progress,
                 )
                 if single:
                     single_results.append(result)
@@ -189,7 +199,8 @@ def scan_unpack(
             except Exception as e:
                 rep.errors.append(f"{arc.name}: {type(e).__name__}: {e}")
             if progress:
-                progress(i, total, arc.name)
+                # 兜底：某些引擎不回调 progress（如空包），确保封包边界推进
+                progress(i * 1000, total * 1000, arc.name)
 
         # 统一分组单文件资源
         if single_results:

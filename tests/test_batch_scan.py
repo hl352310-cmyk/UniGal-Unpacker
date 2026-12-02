@@ -106,7 +106,9 @@ class TestBatchUnpack:
             game_dir, tmp_path / "out", default_registry(),
             progress=lambda done, total, name: seen.append((done, total, name)),
         )
-        assert seen == [(1, 1, "v0001.ovk")]
+        # 进度放大 1000 倍以容纳包内细分：每包结束时为 i*1000/N*1000
+        assert all(total == 1000 for _, total, _ in seen)
+        assert seen[-1] == (1000, 1000, "v0001.ovk")
 
 
 class TestDecompressFastPath:
