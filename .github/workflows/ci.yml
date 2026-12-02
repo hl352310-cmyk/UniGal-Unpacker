@@ -58,11 +58,11 @@ jobs:
         shell: bash
         env:
           QT_QPA_PLATFORM: offscreen
-          # CI 上没有真实游戏样本，约 25 个依赖样本的测试会 skip，
-          # 覆盖 PSB/图层/HXV4 核心代码。随引擎增加 CI 基线降到 ~71.6%，
-          # 本机有样本时为 75%。门槛设 70% 留余量，避免每次加代码就红。
-          # 本机完整覆盖率请自行运行 pytest --cov（目标 75%+）。
-          COV_MIN: "70"
+          # CI 上没有真实游戏样本，约 25 个依赖样本的测试会 skip。
+          # 2026-12-02 补 BURIKO DSC/适配器合成测试后，四平台基线 75.1%~75.2%
+          # （本机有样本时 79%）。门槛设 73%，留 2% 余量避免每次加模块就红；
+          # 等基线稳定高于 77% 再考虑提到 75%。
+          COV_MIN: "73"
         run: python -m pytest -q --cov=unigal --cov-report=term-missing --cov-fail-under=$COV_MIN
 
   lint:
