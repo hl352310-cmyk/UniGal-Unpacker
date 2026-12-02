@@ -1,17 +1,18 @@
 # 开工记录
 
-## 当前状态（2026-12-02 13:37）
+## 当前状态（2026-12-02 14:24）
 
-- 版本：**1.1.0**（已发布），tag `v1.1.0` → `1697c92`
+- 版本：**1.2.0**（已发布），tag `v1.2.0` → `96a260d`
 - 工作区：干净，`main` 与 `origin/main` 同步
-- 测试：**434 项通过**；CI 6 job 全绿（覆盖率 78%，门槛 73%）
-- 引擎：**12 个**（yu-ris / kirikiri / renpy / reallive / pak / buriko /
-  g00 / keypak / lac / kif / ovk / owp）
+- 测试：**436 项通过**；CI 6 job 全绿（覆盖率 77%，门槛 73%）
+- 引擎：**13 个**（yu-ris / kirikiri / renpy / reallive / pak / buriko /
+  g00 / keypak / lac / kif / ovk / owp / pac_signed）
 - 公共 API 已冻结并遵循 SemVer（`docs/API-STABILITY.md`），冻结断言不要动
 
 ## 接下来做什么
 
 - [x] 整游戏批量解包（1.1.0）：目录/压缩包扫描 + 按类型分类 + --flat
+- [x] 用户反馈四项修复（1.2.0）：PAC 引擎 / 解压上限设置 / 压缩包提示 / 大批量加速
 
 1. **CI 覆盖率门槛继续回升**（当前 CI 75.1%~75.3%，门槛 73%）：
    剩余缺口集中在 kirikiri / psb / pimg 的真实样本路径，
