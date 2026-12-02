@@ -413,13 +413,17 @@ python -m pytest -q --cov=unigal --cov-report=term-missing
 
 ## 发布与 API 稳定性
 
-- `docs/API-STABILITY.md` — 0.1.x 冻结的公共 API、版本策略、从早期版本迁移
-- `examples/` — 两个可直接运行的脚本：
-  - `batch_unpack.py`：批量解包 + 分类汇总
+- `docs/API-STABILITY.md` — 冻结的公共 API、SemVer 策略、版本迁移
+- `docs/RELEASING.md` / `tools/release.py` — 分阶段发布流程与发布助手
+- `examples/` — 三个可直接运行的脚本：
+  - `all_engines.py`：列出 12 个引擎及能力，或探测单个文件
+  - `batch_unpack.py`：批量解包 + 分类汇总（扩展名从 registry 自动取）
   - `inspect_before_unpack.py`：先 `list_entries()` 预览，再选择性解包
 
 ```bash
-python examples/batch_unpack.py D:/GAL_1 ./out
+python examples/all_engines.py
+python examples/all_engines.py game/data.xp3
+python examples/batch_unpack.py D:/GAL ./out
 python examples/inspect_before_unpack.py game/data.xp3 ./out
 ```
 

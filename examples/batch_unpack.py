@@ -20,7 +20,12 @@ from pathlib import Path
 
 from unigal import Orchestrator, default_registry
 
-SUPPORTED = (".ypf", ".xp3", ".rpa", ".nsa", ".pimg")
+# 直接从 registry 取所有已注册引擎的扩展名，新增引擎时无需改这里
+SUPPORTED = tuple({
+    ext.lower()
+    for adapter in default_registry().all()
+    for ext in adapter.extensions
+})
 
 
 def main(argv: list[str]) -> int:
