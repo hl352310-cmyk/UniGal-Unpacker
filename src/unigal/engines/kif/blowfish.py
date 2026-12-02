@@ -73,6 +73,15 @@ class Blowfish:
     def decipher_u32(self, l: int, r: int) -> tuple[int, int]:
         return self._dec(l & U32, r & U32)
 
+    def encipher_block(self, block: bytes) -> bytes:
+        """加密 8 字节块（两个小端 u32）— decipher_block 的逆运算。"""
+        if len(block) != 8:
+            raise ValueError("Blowfish 块必须是 8 字节")
+        l = int.from_bytes(block[:4], "little")
+        r = int.from_bytes(block[4:], "little")
+        l, r = self._enc(l, r)
+        return l.to_bytes(4, "little") + r.to_bytes(4, "little")
+
     def decipher_block(self, block: bytes) -> bytes:
         """解密 8 字节块（两个小端 u32）。"""
         if len(block) != 8:

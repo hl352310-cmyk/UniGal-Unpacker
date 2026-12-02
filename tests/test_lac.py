@@ -71,3 +71,36 @@ class TestLacAdapter:
         assert result.failed == 0
         assert len(result.items) == 1
         assert result.items[0].path.read_bytes().startswith(b"OggS")
+
+    def test_list_entries(self, tmp_path):
+        p = tmp_path / "VOICE.PAK"
+        p.write_bytes(_build_lac([("A.OGG", b"OggS" + b"\0" * 8), ("B.OGG", b"OggS" + b"\0" * 12)]))
+        ad = LacAdapter()
+        entries = ad.list_entries(p)
+        assert [e.name for e in entries] == ["A.OGG", "B.OGG"]
+        assert entries[1].size == 16  # b"OggS" + 12 个 NUL
+
+    def test_can_handle_rejects_other_ext(self, tmp_path):
+        p = tmp_path / "BGM.bin"
+        p.write_bytes(_build_lac([("A.OGG", b"OggS")]))
+        assert not LacAdapter().can_handle(p)
+
+    def test_unpack_with_filter(self, tmp_path):
+        from unigal.core.filters import FilterSpec
+
+        p = tmp_path / "BGM.PAK"
+        p.write_bytes(_build_lac([("KEEP.OGG", b"OggS" + b"\0" * 8), ("SKIP.OGG", b"OggS" + b"\0" * 8)]))
+        ad = LacAdapter()
+        flt = FilterSpec(include=["KEEP.*"])
+        result = ad.unpack(p, tmp_path / "out", filters=flt)
+        assert result.failed == 0
+        assert len(result.items) == 1
+        assert result.items[0].original_name == "KEEP.OGG"
+        assert result.skipped == 1
+
+    def test_unpack_bad_archive_reports_warning(self, tmp_path):
+        p = tmp_path / "BAD.PAK"
+        p.write_bytes(b"LAC\0" + b"\xff\xff\xff\xff" + b"\0" * 40)
+        result = LacAdapter().unpack(p, tmp_path / "out")
+        assert result.failed == 1
+        assert result.warnings

@@ -35,6 +35,23 @@ def _build_type0(w: int, h: int, pixels: bytes) -> bytes:
     return _g00_header(0, w, h, cs, us) + payload
 
 
+def _lzss_all_literals(data: bytes) -> bytes:
+    """把任意字节流编码为全字面量的 LZSS（每 8 字节一组 flag=0xFF）。"""
+    out = bytearray()
+    for i in range(0, len(data), 8):
+        chunk = data[i:i + 8]
+        out.append((1 << len(chunk)) - 1)  # 本组全是字面量
+        out += chunk
+    return bytes(out)
+
+
+def _build_type1(w: int, h: int, palette: list[bytes], indices: bytes) -> bytes:
+    """type1 调色板图：u16 pal_len + RGBA 调色板 + 索引，LZSS 字面量压缩。"""
+    raw = struct.pack("<H", len(palette)) + b"".join(palette) + indices
+    payload = _lzss_all_literals(raw)
+    return _g00_header(1, w, h, 8 + len(payload), len(raw)) + payload
+
+
 class TestG00Parsing:
     def test_type0_decode(self):
         pixels = b"\xff\x00\x00" + b"\x00\xff\x00" + b"\x00\x00\xff" + b"\xff\xff\xff"
@@ -53,6 +70,20 @@ class TestG00Parsing:
         png = g00.decode_g00(data)
         w, h, _ = _png_ihdr(png)
         assert (w, h) == (2, 1)
+
+    def test_type1_palette_decode(self):
+        palette = [b"\xff\x00\x00\xff", b"\x00\xff\x00\xff", b"\x00\x00\xff\xff"]
+        data = _build_type1(2, 1, palette, bytes([0, 1, 1, 2]))
+        assert g00.is_g00(data)
+        png = g00.decode_g00(data)
+        assert png[:8] == b"\x89PNG\r\n\x1a\n"
+        assert _png_ihdr(png)[:2] == (2, 1)
+
+    def test_type1_bad_index(self):
+        palette = [b"\xff\x00\x00\xff"]
+        data = _build_type1(1, 1, palette, bytes([9]))  # 索引 9 越界
+        with pytest.raises(g00.G00Error, match="越界"):
+            g00.decode_g00(data)
 
     def test_type0_invalid_backref(self):
         payload = bytes([0b10]) + struct.pack("<H", 0x0010)  # backref at start
