@@ -224,6 +224,11 @@ class WorkbenchPage(QWidget):
         self.btn_unpack.setObjectName("primary")
         self.btn_unpack.setEnabled(False)
         self.btn_unpack.setToolTip("按当前设置解包选中的目标")
+        # 解包中按钮文字在「解包中· / ·· / ··· / 」间循环，
+        # 固定宽度避免点数变化让右侧「取消」按钮左右跳动。
+        # 不用 QFontMetrics 测量：按钮创建时主题字体尚未应用，
+        # 测出来比实际渲染窄（实测 104px vs 126px）。
+        self.btn_unpack.setFixedWidth(132)
         self.btn_unpack.clicked.connect(self.controller._start_unpack)
         actions.addWidget(self.btn_unpack)
 
