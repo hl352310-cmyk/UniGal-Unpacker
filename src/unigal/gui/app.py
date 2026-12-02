@@ -1,7 +1,7 @@
 """PySide6 图形界面：面向解包流程的桌面应用。
 
 功能：
-- 拖拽/选择归档文件（.ypf / .xp3 等）
+- 拖拽/选择归档文件（12 引擎的全部扩展名，由注册表动态生成）
 - 自动识别引擎，也可手动指定（识别失败时的兜底）
 - 可选密钥块（Kirikiri Cxdec 加密归档）
 - 自定义输出目录
@@ -203,9 +203,21 @@ class MainWindow(QMainWindow):
 
     # -- 交互 ------------------------------------------------------
 
+    @staticmethod
+    def _archive_filter() -> str:
+        """从注册表生成文件对话框过滤器，新增引擎时无需改这里。"""
+        exts = sorted({
+            ext.lower()
+            for adapter in default_registry().all()
+            for ext in adapter.extensions
+        })
+        return (
+            "视觉小说封包 (" + " ".join(f"*{e}" for e in exts) + ");;所有文件 (*)"
+        )
+
     def _select_file(self):
         path, _ = QFileDialog.getOpenFileName(
-            self, "选择封包文件", "", "视觉小说封包 (*.ypf *.xp3 *.rpa);;所有文件 (*)"
+            self, "选择封包文件", "", self._archive_filter()
         )
         if path:
             self._set_archive(Path(path))

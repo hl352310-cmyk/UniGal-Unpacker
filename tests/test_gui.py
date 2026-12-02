@@ -88,6 +88,16 @@ class TestMainWindow:
         window.cmb_engine.setCurrentIndex(idx)
         assert window.btn_unpack.isEnabled()
 
+    def test_file_filter_covers_all_registered_extensions(self, window):
+        """过滤器由注册表生成，新增引擎时 GUI 自动跟上。"""
+        from unigal import default_registry
+
+        flt = window._archive_filter()
+        for adapter in default_registry().all():
+            for ext in adapter.extensions:
+                assert f"*{ext.lower()}" in flt, f"{adapter.engine_id} 的 {ext} 缺失"
+        assert flt.endswith(";;所有文件 (*)")
+
 
 class TestUnpackWorker:
     def test_worker_emits_result(self, qapp, xp3, tmp_path):
