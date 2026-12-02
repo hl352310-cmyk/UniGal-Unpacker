@@ -51,8 +51,8 @@
 - 版本：**1.0.0 稳定版**（已发布），tag `v1.0.0` → `db6e2b6`
 - 工作区：干净，`main` 与 `origin/main` 同步
 - 测试：**403 项通过**；CI 6 job 全绿
-- 引擎：**11 个**（yu-ris / kirikiri / renpy / reallive / pak / buriko /
-  g00 / keypak / lac / kif / ovk）
+- 引擎：**12 个**（yu-ris / kirikiri / renpy / reallive / pak / buriko /
+  g00 / keypak / lac / kif / ovk / owp）
 - 公共 API 已冻结（`docs/API-STABILITY.md`），冻结断言不要动
 
 ## 接下来做什么
@@ -60,7 +60,8 @@
 1. **CI 覆盖率门槛继续回升**（当前 CI 75.1%~75.2%，门槛 73%）：
    剩余缺口集中在 kirikiri / psb / pimg 的真实样本路径，
    等基线稳定高于 77% 再把门槛提到 75%
-2. **可选新格式**（有样本/需求才做）：`.owp`、`.omv`、`.dbs`、PSB v2
+2. **可选新格式**（有样本/需求才做）：`.omv`、`.dbs`、PSB v2
+   （`.owp` 已完成：XOR 0x39 的 OGG，68 文件/279MB）
 
 ### 已完成（本轮）
 

@@ -4,7 +4,7 @@
 
 一个跨引擎的视觉小说（Galgame）解包编排器。目标是为不同游戏引擎（YU-RIS、Kirikiri、Ren'Py 等）提供**统一的解包入口**，屏蔽底层格式差异，支持资源自动分类和批量流水线处理。
 
-> ⚠️ 项目处于早期开发阶段（Alpha）。已内置 YU-RIS、Kirikiri、Ren'Py、RealLive、KCAP PAK、BURIKO ARC20、RealLive G00、Key PAK、LAC0 Audio PAK、CatSystem2 KIF、RealLive OVK 十一个引擎。
+> ⚠️ 项目处于早期开发阶段（Alpha）。已内置 YU-RIS、Kirikiri、Ren'Py、RealLive、KCAP PAK、BURIKO ARC20、RealLive G00、Key PAK、LAC0 Audio PAK、CatSystem2 KIF、RealLive OVK、OWP 音频 十二个引擎。
 
 ## 特性
 
@@ -33,6 +33,7 @@
 | LAC0 Audio PAK | `lac` | `.pak` | 无 | ✅ 可用（白色相簿2 音频包 9 个/52378 条目，OggS/WAV）|
 | CatSystem2 KIF | `kif` | `.int` | 内置 Blowfish | ✅ 可用（灰色的果实加密归档，无需 exe）|
 | RealLive OVK | `ovk` | `.ovk` | 无 | ✅ 可用（413 归档/42524 条目，OGG 语音）|
+| OWP audio | `owp` | `.owp` | 内置 XOR 0x39 | ✅ 可用（68 文件/279MB，还原 OGG）|
 | BURIKO ARC20 | `buriko` | `.arc` | BSE 1.0/1.1（静态）| ✅ 可用（Amairo Chocolate 实测）|
 | RealLive G00 | `g00` | `.g00`、`.g01` | 无（type 0/1/2/3）| ✅ 可用（SPRB 实测 8763 文件，type3 为 JPEG-xor 已支持）|
 | Key PAK | `keypak` | `.pak` | 无 | ✅ 可用（Kanon / Harmonia FHD 实测 52/52）|
