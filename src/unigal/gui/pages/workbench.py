@@ -45,21 +45,33 @@ def _upload_icon(color: str, size: int = 32) -> QPixmap:
 
 
 class DropCard(QFrame):
-    """带虚线边框的拖放提示卡片。"""
+    """带虚线边框的拖放提示卡片；拖入文件时切换高亮态。"""
 
-    def __init__(self, color: str):
+    def __init__(self, color: str, active_color: str, active_bg: str):
         super().__init__()
         self.setObjectName("dropcard")
         self._border = color
+        self._active_color = active_color
+        self._active_bg = active_bg
+        self._active = False
         self.setMinimumHeight(180)
+
+    def set_active(self, active: bool) -> None:
+        if self._active != active:
+            self._active = active
+            self.update()
 
     def paintEvent(self, event):
         p = QPainter(self)
         p.setRenderHint(QPainter.Antialiasing)
-        pen = QPen(QColor(self._border))
+        pen = QPen(QColor(self._active_color if self._active else self._border))
         pen.setStyle(Qt.DashLine)
-        pen.setWidth(1)
+        pen.setWidth(2 if self._active else 1)
         p.setPen(pen)
+        if self._active:
+            p.setBrush(QColor(self._active_bg))
+            p.drawRoundedRect(1, 1, self.width() - 2, self.height() - 2, 12, 12)
+            p.setBrush(Qt.NoBrush)
         p.drawRoundedRect(1, 1, self.width() - 2, self.height() - 2, 12, 12)
         p.end()
         super().paintEvent(event)
@@ -94,7 +106,8 @@ class WorkbenchPage(QWidget):
 
         # 拖放区
         pal = self.controller.theme.palette(self.controller._app)
-        drop = DropCard(pal.outline)
+        drop = DropCard(pal.outline, pal.primary, pal.primary_container)
+        self.drop_card = drop
         drop_lay = QVBoxLayout(drop)
         drop_lay.setAlignment(Qt.AlignCenter)
         drop_lay.setSpacing(8)
@@ -119,11 +132,13 @@ class WorkbenchPage(QWidget):
         row1 = QHBoxLayout()
         self.btn_select = QPushButton("选择封包 / 压缩包")
         self.btn_select.setObjectName("secondary")
+        self.btn_select.setToolTip("打开单个封包或 ZIP / RAR / 7z 压缩包")
         self.btn_select.clicked.connect(self.controller._select_file)
         row1.addWidget(self.btn_select, 1)
 
         self.btn_folder = QPushButton("选择游戏文件夹")
         self.btn_folder.setObjectName("secondary")
+        self.btn_folder.setToolTip("扫描整个文件夹，自动解包其中所有封包")
         self.btn_folder.clicked.connect(self.controller._select_folder)
         row1.addWidget(self.btn_folder, 1)
         drop_lay.addLayout(row1)
@@ -162,6 +177,7 @@ class WorkbenchPage(QWidget):
         row2.addWidget(self.edit_output, 3)
         self.btn_output = QPushButton("浏览")
         self.btn_output.setObjectName("ghost")
+        self.btn_output.setToolTip("选择输出目录；留空则自动创建")
         self.btn_output.clicked.connect(self.controller._choose_output)
         row2.addWidget(self.btn_output)
         cfg_lay.addLayout(row2)
@@ -182,6 +198,7 @@ class WorkbenchPage(QWidget):
         row3.addWidget(self.key_label, 3)
         self.btn_key = QPushButton("选择…")
         self.btn_key.setObjectName("ghost")
+        self.btn_key.setToolTip("加载密钥块文件（仅 Kirikiri Cxdec 加密归档需要）")
         self.btn_key.clicked.connect(self.controller._choose_key)
         row3.addWidget(self.btn_key)
         cfg_lay.addLayout(row3)
@@ -193,12 +210,14 @@ class WorkbenchPage(QWidget):
         self.btn_unpack = QPushButton("开始解包")
         self.btn_unpack.setObjectName("primary")
         self.btn_unpack.setEnabled(False)
+        self.btn_unpack.setToolTip("按当前设置解包选中的目标")
         self.btn_unpack.clicked.connect(self.controller._start_unpack)
         actions.addWidget(self.btn_unpack)
 
         self.btn_cancel = QPushButton("取消")
         self.btn_cancel.setEnabled(False)
         self.btn_cancel.setObjectName("secondary")
+        self.btn_cancel.setToolTip("在当前文件处理完成后停止解包")
         self.btn_cancel.clicked.connect(self.controller._cancel_unpack)
         actions.addWidget(self.btn_cancel)
 
@@ -209,6 +228,9 @@ class WorkbenchPage(QWidget):
         self.advanced_toggle.setChecked(False)
         self.advanced_toggle.toggled.connect(self._on_advanced_toggled)
         self.advanced_toggle.setObjectName("ghost-tool")
+        self.advanced_toggle.setToolTip(
+            "展开引擎指定、输出目录、资源分类与密钥块选项"
+        )
         actions.addStretch(1)
         actions.addWidget(self.advanced_toggle)
         layout.addLayout(actions)
@@ -241,10 +263,40 @@ class WorkbenchPage(QWidget):
         layout.addWidget(log_card, 1)
 
     def _on_advanced_toggled(self, checked: bool):
-        self.advanced.setVisible(checked)
         self.advanced_toggle.setText(
             ("▾" if checked else "▸") + " 高级选项   引擎 · 输出目录 · 密钥块"
         )
+        from PySide6.QtCore import QEasingCurve, QPropertyAnimation
+        from unigal.gui.theme import DURATION_SHORT, anim_duration
+
+        duration = anim_duration(DURATION_SHORT, self.controller._app)
+        if duration <= 0:
+            self.advanced.setVisible(checked)
+            return
+
+        if checked:
+            self.advanced.setVisible(True)
+            # 隐藏状态下 sizeHint().height() 可能为 0，用布局的 sizeHint 兜底
+            target = max(
+                self.advanced.sizeHint().height(),
+                self.advanced.layout().sizeHint().height() if self.advanced.layout() else 0,
+                1,
+            )
+            start = 0
+        else:
+            start = self.advanced.height()
+            target = 0
+
+        # 只动 maximumHeight，不触发布局重算（展开区是独立 QWidget）
+        anim = QPropertyAnimation(self.advanced, b"maximumHeight", self.advanced)
+        anim.setDuration(duration)
+        anim.setStartValue(start)
+        anim.setEndValue(target)
+        anim.setEasingCurve(QEasingCurve.OutCubic)
+        if not checked:
+            anim.finished.connect(lambda: self.advanced.setVisible(False))
+            anim.finished.connect(lambda: self.advanced.setMaximumHeight(16777215))
+        anim.start()
 
     def append_log(self, text: str) -> None:
         self.log.appendPlainText(text)

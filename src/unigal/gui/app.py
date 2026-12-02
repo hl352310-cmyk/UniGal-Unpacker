@@ -23,7 +23,9 @@ from unigal.core.keys import load_key_file
 from unigal.core.orchestrator import Orchestrator, UnpackerError
 
 # 顶层导入 PySide6（未安装时 import 报错，由 main() 捕获提示）
-from PySide6.QtCore import QSize, Qt, QThread, Signal
+from PySide6.QtCore import (
+    QEasingCurve, QPoint, QPropertyAnimation, QSize, Qt, QThread, QTimer, Signal,
+)
 from PySide6.QtGui import QDragEnterEvent, QDropEvent, QFont
 from PySide6.QtWidgets import (
     QApplication,
@@ -34,6 +36,8 @@ from PySide6.QtWidgets import (
     QDoubleSpinBox,
     QFileDialog,
     QFormLayout,
+    QFrame,
+    QGraphicsOpacityEffect,
     QHBoxLayout,
     QLabel,
     QLineEdit,
@@ -250,9 +254,18 @@ class MainWindow(QMainWindow):
         self.nav.setObjectName("rail")
         self.nav.setFixedWidth(120)
         icons = make_nav_icons(self.theme.palette(self._app).on_surface)
-        for name, icon in zip(["工作台", "引擎", "历史", "设置"], icons):
+        nav_tips = [
+            "解包工作台：拖入封包或文件夹，一键解包",
+            "引擎一览：查看 13 个已注册引擎的能力与扩展名",
+            "解包历史：完成解包后在这里查看记录",
+            "偏好设置：主题、解包参数、界面与存储",
+        ]
+        for (name, icon), tip in zip(
+            zip(["工作台", "引擎", "历史", "设置"], icons), nav_tips
+        ):
             item = QListWidgetItem(icon, name)
             item.setSizeHint(QSize(104, 36))
+            item.setToolTip(tip)
             self.nav.addItem(item)
 
         # 选中态一致性：delegate 画 item 时抹掉 State_HasFocus，
@@ -268,6 +281,12 @@ class MainWindow(QMainWindow):
         self.nav.setItemDelegate(_NoFocusFrameDelegate(self.nav))
         self.nav.currentRowChanged.connect(self._on_nav_changed)
         root.addWidget(self.nav)
+
+        # 独立的滑动指示条（盖在导航项左侧，用 pos 动画跟随选中项）
+        self.nav_indicator = QFrame(self.nav)
+        self.nav_indicator.setObjectName("nav-indicator")
+        self.nav_indicator.setFixedSize(3, 28)
+        self.nav_indicator.setAttribute(Qt.WA_TransparentForMouseEvents, True)
 
         # 页面容器
         self.pages = QStackedWidget()
@@ -304,9 +323,59 @@ class MainWindow(QMainWindow):
         self.progress = self.workbench.progress
         self.log = self.workbench.log
 
+    def _fade_in_page(self, page: QWidget) -> None:
+        """页面切换淡入；系统要求减少动画时直接跳过。"""
+        from unigal.gui.theme import DURATION_MEDIUM, anim_duration
+
+        duration = anim_duration(DURATION_MEDIUM, self._app)
+        if duration <= 0:
+            return
+        effect = QGraphicsOpacityEffect(page)
+        effect.setOpacity(0.0)
+        page.setGraphicsEffect(effect)
+        anim = QPropertyAnimation(effect, b"opacity", page)
+        anim.setDuration(duration)
+        anim.setStartValue(0.0)
+        anim.setEndValue(1.0)
+        anim.setEasingCurve(QEasingCurve.OutCubic)
+        # 动画结束后移除 effect，避免长期占用 GPU 合成层
+        anim.finished.connect(lambda: page.setGraphicsEffect(None))
+        anim.start()
+
+    def _move_nav_indicator(self, row: int) -> None:
+        """把指示条移到指定导航项左侧，带 160ms 滑动。"""
+        item = self.nav.item(row)
+        if item is None:
+            return
+        rect = self.nav.visualItemRect(item)
+        from unigal.gui.theme import DURATION_SHORT, anim_duration
+
+        duration = anim_duration(DURATION_SHORT, self._app)
+        target = rect.top() + (rect.height() - 28) // 2
+        if duration <= 0:
+            self.nav_indicator.move(0, target)
+            return
+        anim = getattr(self, "_indicator_anim", None)
+        if anim is None:
+            anim = QPropertyAnimation(self.nav_indicator, b"pos", self)
+            anim.setDuration(duration)
+            anim.setEasingCurve(QEasingCurve.OutCubic)
+            self._indicator_anim = anim
+        anim.stop()
+        anim.setStartValue(self.nav_indicator.pos())
+        anim.setEndValue(QPoint(0, target))
+        anim.start()
+
     def _on_nav_changed(self, row: int):
         if 0 <= row < self.pages.count():
             self.pages.setCurrentIndex(row)
+            if getattr(self, "_nav_ready", False):
+                self._fade_in_page(self.pages.widget(row))
+                self._move_nav_indicator(row)
+            else:
+                self._nav_ready = True
+                # 首次布局尚未完成，延后到事件循环空档定位
+                QTimer.singleShot(0, lambda: self._move_nav_indicator(row))
             if row == 0:
                 self.workbench.setFocus()
 
@@ -376,11 +445,19 @@ class MainWindow(QMainWindow):
     def dragEnterEvent(self, event: QDragEnterEvent):
         if event.mimeData().hasUrls():
             event.acceptProposedAction()
+            self.workbench.drop_card.set_active(True)
+
+    def dragLeaveEvent(self, event):
+        """拖出窗口时恢复拖放区常态。"""
+        self.workbench.drop_card.set_active(False)
+        super().dragLeaveEvent(event)
 
     def dropEvent(self, event: QDropEvent):
+        self.workbench.drop_card.set_active(False)
         urls = event.mimeData().urls()
         if urls:
             self._set_archive(Path(urls[0].toLocalFile()))
+        event.acceptProposedAction()
 
     def _set_archive(self, path: Path):
         from unigal.core.container import (
@@ -479,8 +556,26 @@ class MainWindow(QMainWindow):
             self._log("已请求取消，等待当前文件处理完成…")
 
     def _on_progress(self, done: int, total: int):
-        if total > 0:
-            self.progress.setValue(int(done / total * 100))
+        if total <= 0:
+            return
+        target = int(done / total * 100)
+        from unigal.gui.theme import DURATION_MICRO, anim_duration
+
+        # 大批量解包时关闭补间：频繁重绘会拖慢主线程
+        if total > 1000 or anim_duration(DURATION_MICRO, self._app) <= 0:
+            self.progress.setValue(target)
+            return
+
+        anim = getattr(self, "_progress_anim", None)
+        if anim is None:
+            anim = QPropertyAnimation(self.progress, b"value", self.progress)
+            anim.setDuration(DURATION_MICRO)
+            anim.setEasingCurve(QEasingCurve.OutCubic)
+            self._progress_anim = anim
+        anim.stop()
+        anim.setStartValue(self.progress.value())
+        anim.setEndValue(target)
+        anim.start()
 
     def _on_finished(self, result):
         self.progress.setValue(100)
@@ -535,11 +630,49 @@ class MainWindow(QMainWindow):
         self.btn_cancel.setEnabled(running)
         if running:
             self.btn_unpack.setEnabled(False)
+            self._busy_dots = 0
+            self._busy_timer = getattr(self, "_busy_timer", None)
+            if self._busy_timer is None:
+                self._busy_timer = QTimer(self)
+                self._busy_timer.setInterval(120)
+                self._busy_timer.timeout.connect(self._tick_busy)
+            self._busy_timer.start()
+            self._tick_busy()
         else:
+            timer = getattr(self, "_busy_timer", None)
+            if timer is not None:
+                timer.stop()
+            self.btn_unpack.setText("开始解包")
             self._refresh_unpack_enabled()
 
+    def _tick_busy(self):
+        """运行中按钮的循环点指示：解包中 · / ·· / ···。"""
+        self._busy_dots = (getattr(self, "_busy_dots", 0) + 1) % 4
+        self.btn_unpack.setText("解包中" + "·" * self._busy_dots)
+
     def _log(self, text: str):
-        self.log.appendPlainText(text)
+        """按前缀给日志着色，便于扫读（错误红 / 警告橙 / 完成绿）。"""
+        from PySide6.QtGui import QTextCharFormat
+
+        color = None
+        if text.startswith("[错误]"):
+            color = "danger"
+        elif text.startswith("[警告]"):
+            color = "warning"
+        elif text.startswith(("解包完成", "批量扫描完成")):
+            color = "success"
+
+        fmt = QTextCharFormat()
+        if color is not None:
+            fmt.setForeground(self.theme.palette(self._app).qcolor(color))
+        else:
+            fmt.setForeground(self.theme.palette(self._app).qcolor("on_surface"))
+
+        cursor = self.log.textCursor()
+        cursor.movePosition(cursor.MoveOperation.End)
+        cursor.insertText(text + "\n", fmt)
+        cursor.movePosition(cursor.MoveOperation.End)
+        self.log.setTextCursor(cursor)
 
     def closeEvent(self, event):
         """退出时保存窗口几何，供「记住窗口大小与位置」使用。"""

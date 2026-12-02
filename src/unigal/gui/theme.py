@@ -48,6 +48,33 @@ SEED_LABELS: dict[str, str] = {
     "deep_orange": "深橙",
 }
 
+# 动效时长令牌（毫秒）与统一缓动
+DURATION_MICRO = 120    # hover / 按下
+DURATION_SHORT = 160    # 导航切换 / 展开收起
+DURATION_MEDIUM = 240   # 页面淡入 / 状态转换
+
+
+def anim_duration(ms: int, app=None) -> int:
+    """尊重系统「减少动画」设置：开启时所有动效时长归零。
+
+    Qt 6 的 QStyleHints.animationDuration() 返回系统建议时长；
+    某些平台返回 0 即代表用户要求减少动画。
+    """
+    if app is None:
+        from PySide6.QtWidgets import QApplication
+        app = QApplication.instance()
+    if app is None:
+        return ms
+    try:
+        hints = app.styleHints()
+        system_ms = hints.animationDuration()
+        if system_ms == 0:
+            return 0
+    except (AttributeError, RuntimeError):
+        pass
+    return ms
+
+
 # 尺寸令牌（与 Kazumi 摘录一致）
 CARD_SPACE = 8
 SAFE_SPACE = 12
@@ -303,12 +330,15 @@ QListWidget#rail::item {{
     padding: 8px 10px;
     border-radius: 8px;
     margin: 2px 0;
-    border-left: 3px solid transparent;
 }}
 QListWidget#rail::item:selected {{
     background: {p.primary_container};
     color: {p.primary};
-    border-left: 3px solid {p.primary};
+}}
+QFrame#nav-indicator {{
+    background: {p.primary};
+    border-radius: 2px;
+    border: none;
 }}
 QGroupBox {{
     border: 1px solid {p.outline};
