@@ -17,6 +17,7 @@ from unigal.core.models import (
 from unigal.core.paths import PathAllocator
 from unigal.core.reader import open_archive
 
+from . import cz4 as _cz4
 from . import keypak as _keypak
 
 
@@ -89,6 +90,19 @@ class KeyPakAdapter(EngineAdapter):
                     continue
                 try:
                     content = _keypak.extract(data, entry)
+                    compressed = False
+                    # Key PAK 内多为 CZ4 私有压缩图片，解码为 PNG 才能打开
+                    if _cz4.is_cz(content):
+                        try:
+                            image = _cz4.decode_cz(content)
+                            content = _cz4.to_png(image)
+                            name = name + ".png"
+                            compressed = True
+                        except _cz4.CzError as e:
+                            # 解码失败时保留原始数据，避免丢失内容
+                            result.warnings.append(
+                                f"CZ 图片解码失败 {name}: {e}（已保留原始数据）"
+                            )
                     out = alloc.allocate(name)
                     out.parent.mkdir(parents=True, exist_ok=True)
                     out.write_bytes(content)
@@ -98,7 +112,7 @@ class KeyPakAdapter(EngineAdapter):
                             path=out,
                             size=entry.size,
                             uncompressed_size=len(content),
-                            compressed=False,
+                            compressed=compressed,
                         )
                     )
                 except Exception as e:
