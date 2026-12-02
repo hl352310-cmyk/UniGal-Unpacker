@@ -340,6 +340,26 @@ QFrame#nav-indicator {{
     border-radius: 2px;
     border: none;
 }}
+/* 设置页左侧分组导航：Kazumi 风格的胶囊选中态 */
+QListWidget#settings-nav {{
+    background: transparent;
+    border: none;
+    border-right: 1px solid {p.outline};
+    padding: 16px 8px;
+}}
+QListWidget#settings-nav::item {{
+    padding: 10px 12px;
+    margin: 2px 0;
+    border-radius: 20px;      /* 行高 40 的一半 = 胶囊 */
+    color: {p.on_surface_variant};
+}}
+QListWidget#settings-nav::item:hover {{ background: {p.surface_variant}; }}
+QListWidget#settings-nav::item:selected {{
+    background: {p.primary_container};
+    color: {p.primary};
+    font-weight: 500;
+}}
+QWidget#settings-page {{ background: {p.surface}; }}
 QGroupBox {{
     border: 1px solid {p.outline};
     border-radius: {MD_RADIUS}px;

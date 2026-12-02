@@ -24,12 +24,12 @@ from PySide6.QtWidgets import (
     QPushButton,
     QScrollArea,
     QSpinBox,
+    QStackedWidget,
     QVBoxLayout,
     QWidget,
 )
 
 from unigal.gui.theme import SEED_LABELS, SEEDS
-from unigal.gui.widgets import ContentArea
 
 
 def _read_bool(settings, key: str, default: bool = True) -> bool:
@@ -60,37 +60,88 @@ class SettingsPage(QWidget):
         self.setObjectName("settings")
         self._build()
 
+    #: 分组定义：(导航文字, 方法名, 图标索引)
+    GROUPS = [
+        ("外观", "_build_appearance", 0),
+        ("解包", "_build_unpack", 1),
+        ("界面", "_build_interface", 2),
+        ("性能", "_build_performance", 3),
+        ("存储与日志", "_build_storage", 4),
+        ("关于", "_build_about", 5),
+    ]
+
     def _build(self):
-        root = QVBoxLayout(self)
+        """方案 B：左侧分组导航 + 右侧 QStackedWidget 内容。
+
+        每个分组是独立的 QWidget + QScrollArea，组内的 _build_* 方法
+        只接收自己的布局容器，控件对象名与信号保持原样。
+        """
+        from PySide6.QtCore import QSize
+        from PySide6.QtWidgets import QListWidget, QListWidgetItem
+        from unigal.gui.theme import make_nav_icons
+
+        root = QHBoxLayout(self)
         root.setContentsMargins(0, 0, 0, 0)
+        root.setSpacing(0)
 
-        # 设置项变多后内容高度超过窗口，必须用 QScrollArea 包裹，
-        # 否则布局器会把各 card 内的 tile 压扁到几像素。
-        scroll = QScrollArea()
-        scroll.setWidgetResizable(True)
-        scroll.setFrameShape(QScrollArea.NoFrame)
-        root.addWidget(scroll)
+        # -- 左侧分组导航 ----------------------------------------
+        self.group_nav = QListWidget()
+        self.group_nav.setObjectName("settings-nav")
+        self.group_nav.setFixedWidth(168)
+        icons = make_nav_icons(
+            self.controller.theme.palette(self.controller._app).on_surface
+        )
+        for label, _method, icon_idx in self.GROUPS:
+            item = QListWidgetItem(icons[icon_idx % len(icons)], label)
+            item.setSizeHint(QSize(148, 40))
+            self.group_nav.addItem(item)
+        self.group_nav.currentRowChanged.connect(self._on_group_changed)
+        root.addWidget(self.group_nav)
 
-        content = ContentArea()
-        scroll.setWidget(content)
-
-        layout = content.body
-        layout.setSpacing(16)
-
-        title = QLabel("设置")
-        title.setObjectName("title")
-        layout.addWidget(title)
+        # -- 右侧内容栈 ------------------------------------------
+        self.group_stack = QStackedWidget()
+        self.group_stack.setObjectName("settings-stack")
+        root.addWidget(self.group_stack, 1)
 
         settings = self.controller.settings
+        for label, method_name, _icon_idx in self.GROUPS:
+            page = QWidget()
+            page.setObjectName("settings-page")
+            outer = QVBoxLayout(page)
+            outer.setContentsMargins(0, 0, 0, 0)
 
-        self._build_appearance(layout)
-        self._build_unpack(layout, settings)
-        self._build_interface(layout, settings)
-        self._build_performance(layout)
-        self._build_storage(layout, settings)
-        self._build_about(layout)
+            scroll = QScrollArea()
+            scroll.setWidgetResizable(True)
+            scroll.setFrameShape(QScrollArea.NoFrame)
+            outer.addWidget(scroll)
 
-        layout.addStretch(1)
+            # 分栏后右侧已有边界，不再套 ContentArea（避免双重滚动与宽度计算冲突）
+            content = QWidget()
+            content.setObjectName("settings-content")
+            content_layout = QVBoxLayout(content)
+            content_layout.setContentsMargins(24, 20, 24, 20)
+            content_layout.setSpacing(16)
+            scroll.setWidget(content)
+
+            layout = content_layout
+
+            # 组标题作为页内锚点
+            page_title = QLabel(label)
+            page_title.setObjectName("title")
+            layout.addWidget(page_title)
+
+            builder = getattr(self, method_name)
+            if method_name == "_build_about":
+                builder(layout)
+            elif method_name in ("_build_appearance", "_build_performance"):
+                builder(layout)
+            else:
+                builder(layout, settings)
+            layout.addStretch(1)
+
+            self.group_stack.addWidget(page)
+
+        self.group_nav.setCurrentRow(0)
 
     # -- 外观 ------------------------------------------------------
 
@@ -400,6 +451,10 @@ class SettingsPage(QWidget):
         return tile
 
     # -- 事件 ------------------------------------------------------
+
+    def _on_group_changed(self, row: int):
+        if 0 <= row < self.group_stack.count():
+            self.group_stack.setCurrentIndex(row)
 
     def _refresh_swatch(self):
         key = self.controller.theme.seed
