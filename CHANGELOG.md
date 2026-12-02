@@ -3,10 +3,13 @@
 ## [Unreleased]
 
 ### 新增
+- LAC\0 音频归档引擎（`lac`）：白色相簿2 的 BGM/SE/VOICE PAK；
+  9 个归档 / 52378 条目实测 100% 解析，载荷为 OggS/WAV。
+  文件名 XOR 0xFF 混淆已处理，详见 `docs/LAC0.md`
 - G00 type3 解码：Siglus 的 JPEG-xor 变体，内嵌 256 字节 XOR 表，
   无需外部依赖；SPRB 388 个 type3 文件全部解出有效 JPEG。
   type3 输出 `.jpeg`，其余类型仍输出 `.png`
-- 6 项新测试（`test_g00_type3.py`）；373 项总测试通过
+- 7 项 LAC 测试 + 6 项 G00 type3 测试；380 项总测试通过
 
 ### 纠错
 - 早期将 type3 判为"高熵强加密、不可行"的结论已纠正：

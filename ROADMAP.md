@@ -25,14 +25,16 @@
 - [x] HXV4 检测与明确提示（避免误用 Cxdec 密钥块）
 - [x] HXV4 解密能力内嵌到 unigal（DripValue VM + filter state 全实现了；
       drip_program.json 的生成仍依赖外部工具链 + .NET 8 x86，见 docs/HXV4.md）
-- [ ] LAC0 PAK：本地无样本，待补
-- [ ] GAMi DAT：现有 `.dat` 实为配置/密钥文件，非归档；待确认真正的归档格式
+- [x] LAC0 PAK（LAC\\0 音频归档）：已实现 `lac` 引擎。白色相簿2
+  9 个归档 / 52378 条目索引 100% 解析，载荷 OggS/RIFF 抽查正确。
+  早期"本地无样本"判断是扫描不彻底，实际有 9 个（18 个硬链接计数）
+- [ ] GAMi DAT：现有 `.dat` 实为配置/密钥文件（`:GAMi:` 标记），
+  非归档；公开搜索无结果，待找到真实归档样本
 - [x] G00 type 0/1/2 位图解码（SPRB 8375 文件已覆盖）
 - [x] G00 type 3：Siglus 的 JPEG-xor 变体（388 文件）。本质是固定
   256 字节 XOR 表混淆 JPEG 流；已内嵌 XOR 表并支持解码，
   388/388 实测通过（JPEG SOI/EOI 校验 + 熵 7.85）。
   早期"高熵强加密不可行"的判断已被新线索纠正，见 docs/G00_TYPE3.md。
-  详见 docs/G00_TYPE3.md
 
 ## 1.0.0 — 发布
 
