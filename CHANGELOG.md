@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+（暂无）
+
+## [0.7.0] - 2026-12-02
+
 ### 新增
 - CatSystem2 KIF/INT 引擎（`kif`）：灰色的果实加密归档，
   内嵌 Blowfish（小端半字视图）+ 1998 seeding MT19937；
