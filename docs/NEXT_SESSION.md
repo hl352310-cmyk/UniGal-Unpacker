@@ -1,5 +1,13 @@
 # 开工记录（2026-12-02）
 
+## 已完成：0.7.0 发布 ✅
+
+- 版本 0.6.0 → **0.7.0**，PyPI + GitHub Release 均已发布
+- 收录 CatSystem2 KIF 引擎（第 10 引擎）
+- 388 测试通过，隔离 venv 验证 KIF（ADV.XML 明文）+ type3
+- tag v0.7.0 → b246cdc，Release 含 wheel + sdist
+- git push 偶发 Empty reply，改用 API 推送版本提交
+
 ## 已完成：0.6.0 发布 ✅
 
 - 版本 0.5.1 → **0.6.0**，PyPI + GitHub Release 均已发布

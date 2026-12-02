@@ -1,6 +1,6 @@
 # 发布操作手册
 
-本文件记录 0.1.0 / 0.1.1 / 0.2.0 / 0.3.0 / 0.4.0 / 0.5.0 / 0.5.1 / 0.6.0 的发布状态。
+本文件记录 0.1.0 / 0.1.1 / 0.2.0 / 0.3.0 / 0.4.0 / 0.5.0 / 0.5.1 / 0.6.0 / 0.7.0 的发布状态。
 
 **PyPI 已发布**：
 - https://pypi.org/project/unigal-unpacker/0.1.0/
@@ -11,8 +11,11 @@
 - https://pypi.org/project/unigal-unpacker/0.5.0/
 - https://pypi.org/project/unigal-unpacker/0.5.1/
 - https://pypi.org/project/unigal-unpacker/0.6.0/
+- https://pypi.org/project/unigal-unpacker/0.7.0/
 
 各版本均用隔离 venv 从 PyPI 安装验证：API / CLI / 真实解包端到端全部通过。
+0.7.0 额外验证：10 引擎、KIF config.int 8 条目（ADV.XML 明文）、
+G00 type3（ffd8/ffd9）。
 0.6.0 额外验证：G00 type3 输出 .jpeg（ffd8/ffd9）、LAC 归档 57 条目
 OggS 载荷、9 个引擎注册。
 
@@ -21,6 +24,7 @@ OggS 载荷、9 个引擎注册。
 
 | 版本 | tag | Release | 构建产物 |
 |---|---|---|---|
+| 0.7.0 | `v0.7.0` → `b246cdc` | ✅ | wheel + sdist |
 | 0.6.0 | `v0.6.0` → `3b8f60d` | ✅ | wheel + sdist |
 | 0.5.1 | `v0.5.1` → `3b824a3` | ✅ | wheel + sdist |
 | 0.5.0 | `v0.5.0` → `9c736ce` | ✅ | wheel + sdist |
