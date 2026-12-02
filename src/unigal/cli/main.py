@@ -140,6 +140,10 @@ def build_parser() -> argparse.ArgumentParser:
         "--max-size", type=float, default=10.0, metavar="GB",
         help="压缩包解压总量上限，单位 GB；0 表示不限制（默认 10）",
     )
+    p_scan.add_argument(
+        "--group-threshold", type=int, default=300, metavar="N",
+        help="单个分类目录最多放多少个文件，超出则按文件名前缀细分（默认 300）",
+    )
     p_scan.add_argument("--json", action="store_true", help="以 JSON 输出结果")
 
     # -- list-engines --------------------------------------------------
@@ -210,6 +214,7 @@ def cmd_scan(args: argparse.Namespace) -> int:
             include=args.only,
             exclude=args.exclude,
             max_total_size=int(args.max_size * 1024**3) if args.max_size > 0 else 0,
+            group_threshold=args.group_threshold,
         )
     except ContainerError as e:
         print(f"[错误] {e}", file=sys.stderr)

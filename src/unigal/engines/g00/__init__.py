@@ -5,7 +5,7 @@ from __future__ import annotations
 from pathlib import Path
 
 from unigal.core.engine import EngineAdapter
-from unigal.core.models import ArchiveEntry, Capability, ResourceItem, UnpackResult
+from unigal.core.models import ArchiveEntry, Capability, ResourceItem, ResourceKind, UnpackResult
 from unigal.core.paths import PathAllocator
 
 from . import g00 as _g00
@@ -89,6 +89,7 @@ class G00Adapter(EngineAdapter):
         item = ResourceItem(
             original_name=name,
             path=out,
+            kind=ResourceKind.EVENT_CG if classify else ResourceKind.OTHER,
             size=archive_path.stat().st_size,
             uncompressed_size=len(png),
             compressed=True,

@@ -126,6 +126,7 @@ def scan_unpack(
     exclude=None,
     report: bool = True,
     max_total_size: int = 10 * 1024 * 1024 * 1024,
+    group_threshold: int = 300,
 ) -> ScanUnpackReport:
     """扫描 source 下的封包并批量解包。
 
@@ -160,28 +161,42 @@ def scan_unpack(
         rep.archives_found = len(archives)
         total = len(archives)
 
+        # 单文件资源先解到 staging，全部完成后统一按前缀分组移动。
+        # staging 用独立隐藏目录，避免与多文件包目录冲突。
+        staging = output_dir / "_staging"
+        single_results: list[UnpackResult] = []
+        single_kinds: dict[int, str] = {}  # id(result) -> kind.value
+
         for i, arc in enumerate(archives, 1):
-            # 单文件资源（.g00/.g01/.owp 等）不建独立包目录，
-            # 直接解到公共目录，避免上万张图产生上万个空壳目录。
             single = arc.suffix.lower() in SINGLE_FILE_EXTS
             if single:
-                pkg = output_dir / "images" if arc.suffix.lower() in (".g00", ".g01") else output_dir / "audio"
-                pkg.mkdir(parents=True, exist_ok=True)
+                pkg = staging
             else:
                 pkg = output_dir / _unique_name(arc.stem, output_dir)
+            pkg.mkdir(parents=True, exist_ok=True)
             try:
                 result = orch.unpack(
                     arc, pkg, classify=True, key=key, engine=engine,
                     include=include, exclude=exclude,
                 )
-                if organize_by_kind and not single:
+                if single:
+                    single_results.append(result)
+                    if result.items:
+                        single_kinds[id(result)] = result.items[0].kind.value
+                elif organize_by_kind:
                     _organize_result(result, pkg)
-                # 单文件资源由 PathAllocator 保证唯一名，无需额外处理
                 rep.results.append(result)
             except Exception as e:
                 rep.errors.append(f"{arc.name}: {type(e).__name__}: {e}")
             if progress:
                 progress(i, total, arc.name)
+
+        # 统一分组单文件资源
+        if single_results:
+            _organize_single_files(
+                single_results, single_kinds, staging, output_dir,
+                organize_by_kind, group_threshold, rep,
+            )
 
     if report:
         (output_dir / "unigal-scan-report.json").write_text(
@@ -189,6 +204,65 @@ def scan_unpack(
             encoding="utf-8",
         )
     return rep
+
+
+def _organize_single_files(
+    results: list[UnpackResult],
+    kinds: dict[int, str],
+    staging: Path,
+    output_dir: Path,
+    organize_by_kind: bool,
+    threshold: int,
+    rep: ScanUnpackReport,
+) -> None:
+    """把 staging 里的单文件资源按 ``<kind>/<前缀组>/`` 移动。
+
+    重名文件由 PathAllocator 在 staging 内已加后缀，这里保持其名字。
+    """
+    from collections import defaultdict
+
+    from .organize import plan_groups
+
+    by_kind: dict[str, list[tuple[UnpackResult, object]]] = defaultdict(list)
+    for result in results:
+        kind = kinds.get(id(result), "other")
+        for item in result.items:
+            by_kind[kind].append((result, item))
+
+    for kind, pairs in by_kind.items():
+        if organize_by_kind:
+            plan = plan_groups([item.path.name for _, item in pairs], threshold=threshold)
+            # 名字 → 目标组（同名时用列表索引区分）
+            name_to_items: dict[str, list[object]] = defaultdict(list)
+            for _, item in pairs:
+                name_to_items[item.path.name].append(item)
+        else:
+            plan = {"_all": [item.path.name for _, item in pairs]}
+            name_to_items = {item.path.name: [item] for _, item in pairs}
+
+        for group, names in plan.items():
+            target_dir = output_dir / (kind if organize_by_kind else "_all") / group
+            target_dir.mkdir(parents=True, exist_ok=True)
+            used: dict[Path, int] = {}
+            for name in names:
+                item = name_to_items[name].pop(0) if name_to_items[name] else None
+                if item is None:
+                    continue
+                src = item.path
+                if not src.is_file():
+                    continue
+                target = _unique(target_dir / name, used)
+                try:
+                    shutil.move(str(src), str(target))
+                    item.path = target
+                except OSError as e:
+                    rep.errors.append(f"分类移动失败 {name}: {e}")
+
+    # 清理空的 staging
+    try:
+        staging.rmdir()
+    except OSError:
+        pass
 
 
 def _unique_name(stem: str, output_dir: Path) -> str:

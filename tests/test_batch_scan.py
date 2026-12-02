@@ -165,3 +165,57 @@ class TestPacFormat:
         assert [e.name for e in arc.entries] == ["A.TXT", "B.TXT"]
         assert P.extract_entry(data, arc.entries[0]) == b"hello"
         assert P.extract_entry(data, arc.entries[1]) == b"world!"
+
+
+class TestOrganize:
+    def test_grouping_lossless_and_bounded(self):
+        from unigal.core.organize import plan_groups
+
+        names = [f"__sys_cf_{i:04d}" for i in range(500)]
+        names += [f"bg_{i:04d}" for i in range(50)]
+        names += ["lonely"]
+        groups = plan_groups(names, threshold=100)
+        flat = [n for v in groups.values() for n in v]
+        assert sorted(flat) == sorted(names)
+        assert all(len(v) <= 100 for v in groups.values())
+        assert not any(len(v) == 1 for v in groups.values())
+
+    def test_prefix_key(self):
+        from unigal.core.organize import prefix_key
+
+        assert prefix_key("__sys_bk_bg00.g00", 3) == "sys_bk"
+        assert prefix_key("BG501a.g00", 3) == "BG501a"
+
+    def test_duplicate_names_preserved(self):
+        from unigal.core.organize import plan_groups
+
+        groups = plan_groups(["same", "same", "other"], threshold=10)
+        flat = [n for v in groups.values() for n in v]
+        assert flat.count("same") == 2
+
+
+class TestOrganize:
+    def test_grouping_lossless_and_bounded(self):
+        from unigal.core.organize import plan_groups
+
+        names = [f"__sys_cf_{i:04d}" for i in range(500)]
+        names += [f"bg_{i:04d}" for i in range(50)]
+        names += ["lonely"]
+        groups = plan_groups(names, threshold=100)
+        flat = [n for v in groups.values() for n in v]
+        assert sorted(flat) == sorted(names)
+        assert all(len(v) <= 100 for v in groups.values())
+        assert not any(len(v) == 1 for v in groups.values())
+
+    def test_prefix_key(self):
+        from unigal.core.organize import prefix_key
+
+        assert prefix_key("__sys_bk_bg00.g00", 3) == "sys_bk"
+        assert prefix_key("BG501a.g00", 3) == "BG501a"
+
+    def test_duplicate_names_preserved(self):
+        from unigal.core.organize import plan_groups
+
+        groups = plan_groups(["same", "same", "other"], threshold=10)
+        flat = [n for v in groups.values() for n in v]
+        assert flat.count("same") == 2

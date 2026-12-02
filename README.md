@@ -421,8 +421,14 @@ unigal scan game.zip -o ./out --flat   # 保留包内原始结构
 ```
 
 输出按每个封包独立目录组织，包内默认按资源类型分
-（`audio/`、`background/`、`script/` …）。GUI 里直接拖入文件夹或 zip/rar/7z，
-并可用复选框切换是否分类。
+（`audio/`、`background/`、`script/` …）。
+
+单文件资源（g00/g01 图片、owp 音频）自动按 `资源类/前缀组/` 两级归类，
+例如 `__sys_bk_bg00.g00` → `event_cg/sys_bk/__sys_bk_bg00.png`。
+组大小超过阈值（默认 300）时按文件名前缀自动细分，避免上万张图平铺：
+`--group-threshold N` 或 GUI「设置 → 每目录文件上限」可调整。
+
+GUI 里直接拖入文件夹或 zip/rar/7z，并可用复选框切换是否分类。
 
 > RAR 解压需要系统有 unrar/unar/bsdtar；ZIP 和 7z 开箱即用。
 

@@ -76,6 +76,7 @@ class UnpackWorker(QThread):
         batch: bool = False,
         organize_by_kind: bool = True,
         max_total_size: int = 10 * 1024**3,
+        group_threshold: int = 300,
         parent=None,
     ):
         super().__init__(parent)
@@ -87,6 +88,7 @@ class UnpackWorker(QThread):
         self.batch = batch
         self.organize_by_kind = organize_by_kind
         self.max_total_size = max_total_size
+        self.group_threshold = group_threshold
         self._cancel_requested = False
 
     def request_cancel(self) -> None:
@@ -109,6 +111,7 @@ class UnpackWorker(QThread):
                     self.orchestrator.registry,
                     organize_by_kind=self.organize_by_kind,
                     max_total_size=self.max_total_size,
+                    group_threshold=self.group_threshold,
                     progress=lambda done, total, _name: self._on_progress(done, total),
                     key=self.key,
                     engine=self.engine,
@@ -151,6 +154,14 @@ class SettingsDialog(QDialog):
         self.spin_max.setValue(float(self.settings.value("max_extract_gb", 10.0)))
         form.addRow("解压上限:", self.spin_max)
 
+        from PySide6.QtWidgets import QSpinBox
+        self.spin_group = QSpinBox()
+        self.spin_group.setRange(10, 10000)
+        self.spin_group.setSingleStep(50)
+        self.spin_group.setToolTip("单个分类目录最多放多少个文件；超出按文件名前缀细分")
+        self.spin_group.setValue(int(self.settings.value("group_threshold", 300)))
+        form.addRow("每目录文件上限:", self.spin_group)
+
         hint = QLabel("0 = 不限制（风险自负）。ZIP/7z/RAR 压缩包解压时生效。")
         hint.setWordWrap(True)
         form.addRow(hint)
@@ -164,6 +175,7 @@ class SettingsDialog(QDialog):
 
     def _save(self):
         self.settings.setValue("max_extract_gb", self.spin_max.value())
+        self.settings.setValue("group_threshold", self.spin_group.value())
         self.accept()
 
     @staticmethod
@@ -436,6 +448,7 @@ class MainWindow(QMainWindow):
             batch=getattr(self, "batch_mode", False),
             organize_by_kind=self.chk_organize.isChecked(),
             max_total_size=SettingsDialog._max_bytes_from_settings(self.settings),
+            group_threshold=int(self.settings.value("group_threshold", 300)),
         )
         self.worker.progress.connect(self._on_progress)
         self.worker.finished_ok.connect(self._on_finished)
