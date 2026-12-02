@@ -231,15 +231,14 @@ class WorkbenchPage(QWidget):
 
         self.log = QPlainTextEdit()
         self.log.setReadOnly(True)
-        self.log.setFixedHeight(160)
+        self.log.setMinimumHeight(160)
         self.log.setPlaceholderText("解包日志…")
         self.log.setMaximumBlockCount(
             int(self.controller.settings.value("log_max_lines", 500))
         )
         log_lay.addWidget(self.log)
-        layout.addWidget(log_card)
-
-        layout.addStretch(1)
+        # 日志卡片吃掉剩余垂直空间，避免下方留大片空白
+        layout.addWidget(log_card, 1)
 
     def _on_advanced_toggled(self, checked: bool):
         self.advanced.setVisible(checked)

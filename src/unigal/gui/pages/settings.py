@@ -258,20 +258,55 @@ class SettingsPage(QWidget):
 
     def _build_performance(self, layout):
         performance = self._section("性能", layout)
-        status, detail = _acceleration_status()
-        status_label = QLabel(status)
-        status_label.setObjectName("section-title")
-        performance.addWidget(status_label)
-        hint = QLabel(detail)
-        hint.setObjectName("hint")
-        hint.setWordWrap(True)
-        performance.addWidget(hint)
+
+        self.accel_status = QLabel()
+        self.accel_status.setObjectName("section-title")
+        performance.addWidget(self.accel_status)
+        self.accel_detail = QLabel()
+        self.accel_detail.setObjectName("hint")
+        self.accel_detail.setWordWrap(True)
+        performance.addWidget(self.accel_detail)
         note = QLabel(
             "加速依赖为可选安装，不影响功能正确性；逐像素结果一致。"
         )
         note.setObjectName("hint")
         note.setWordWrap(True)
         performance.addWidget(note)
+        self._refresh_accel()
+
+        # 交互：重新检测 + 安装说明
+        actions = QHBoxLayout()
+        btn_recheck = QPushButton("重新检测")
+        btn_recheck.setObjectName("secondary")
+        btn_recheck.clicked.connect(self._refresh_accel)
+        actions.addWidget(btn_recheck)
+
+        btn_help = QPushButton("安装说明")
+        btn_help.setObjectName("ghost")
+        btn_help.clicked.connect(self._show_accel_help)
+        actions.addWidget(btn_help)
+        actions.addStretch(1)
+        performance.addLayout(actions)
+
+    def _refresh_accel(self):
+        status, detail = _acceleration_status()
+        self.accel_status.setText(status)
+        self.accel_detail.setText(detail)
+
+    @staticmethod
+    def _show_accel_help():
+        from PySide6.QtWidgets import QMessageBox
+        QMessageBox.information(
+            None,
+            "加速依赖安装说明",
+            "UniGal-Unpacker 的核心功能不依赖这两个库，装了只是更快。\n\n"
+            "安装命令：\n"
+            "  pip install numpy\n"
+            "  pip install numba\n\n"
+            "• 只装 numpy：部分解码路径加速\n"
+            "• numpy + numba：图像解码启用 JIT 加速\n\n"
+            "安装后回到本页点「重新检测」即可看到状态变化。",
+        )
 
     # -- 存储与日志 ------------------------------------------------
 
@@ -280,8 +315,7 @@ class SettingsPage(QWidget):
 
         self.btn_open_output = QPushButton("打开上次输出目录")
         self.btn_open_output.setObjectName("secondary")
-        last_output = str(settings.value("last_output_dir", ""))
-        self.btn_open_output.setEnabled(bool(last_output))
+        # 保持可点击：无记录时点击给出明确提示，而不是静默禁用
         self.btn_open_output.clicked.connect(self._open_last_output)
         storage.addWidget(self._tile(
             "输出目录", "在文件管理器中查看上一次解包的结果",
@@ -392,11 +426,25 @@ class SettingsPage(QWidget):
         self.controller.workbench.log.setMaximumBlockCount(value)
 
     def _open_last_output(self):
+        from PySide6.QtWidgets import QMessageBox
         path = str(self.controller.settings.value("last_output_dir", ""))
-        if path:
-            QDesktopServices.openUrl(QUrl.fromLocalFile(path))
+        if not path:
+            QMessageBox.information(
+                self, "输出目录",
+                "还没有解包记录。\n\n完成一次解包后，这里就能打开上次的输出目录。",
+            )
+            return
+        from pathlib import Path
+        if not Path(path).is_dir():
+            QMessageBox.warning(
+                self, "输出目录",
+                f"上次的输出目录不存在或已被移动：\n{path}",
+            )
+            return
+        QDesktopServices.openUrl(QUrl.fromLocalFile(path))
 
     def _reset_all(self):
+        from PySide6.QtWidgets import QMessageBox
         self.controller.settings.clear()
         self.controller.theme.set(mode="system", seed="indigo", oled=False)
         self.controller.theme.apply(self.controller._app)
@@ -410,7 +458,10 @@ class SettingsPage(QWidget):
         self.chk_geometry.setChecked(True)
         self.spin_log_lines.setValue(500)
         self._refresh_swatch()
-        self.btn_open_output.setEnabled(False)
+        QMessageBox.information(
+            self, "已恢复默认",
+            "所有偏好设置已恢复为默认值。\n\n已解包的文件不受影响。",
+        )
 
     def _reset_appearance(self):
         self.controller.theme.set(mode="system", seed="indigo", oled=False)
