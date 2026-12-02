@@ -2,7 +2,13 @@
 
 ## [Unreleased]
 
-（暂无）
+### 修复
+- `TestSnapshotCoverage` 不再被本机样本目录缺失连带跳过
+- Blowfish 暴露 `encipher_block`（`decipher_block` 的逆），用于构造测试夹具
+
+### 测试
+- kif/lac/g00 合成样本测试：三引擎覆盖率 64% → 75%，
+  CI 总覆盖率 71.05% → 72.86%（396 项测试通过）
 
 ## [0.7.1] - 2026-12-02
 
