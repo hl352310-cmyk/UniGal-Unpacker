@@ -413,6 +413,11 @@ class MainWindow(QMainWindow):
                 QTimer.singleShot(0, lambda: self._move_nav_indicator(row))
             if row == 0:
                 self.workbench.setFocus()
+            elif row == 2:
+                # 切到历史页时刷新，确保看到最新记录
+                refresh = getattr(self.history_page, "refresh", None)
+                if refresh is not None:
+                    refresh()
 
     # -- 交互 ------------------------------------------------------
 
@@ -648,6 +653,12 @@ class MainWindow(QMainWindow):
     def _on_finished(self, result):
         self.progress.setValue(100)
         self._flash_complete()
+        self._record_history(
+            getattr(self, "current_archive", "") or result.archive_path,
+            engine=result.engine_name,
+            files=result.total,
+            output=result.output_dir,
+        )
         self._log(f"解包完成: {result.engine_name}")
         self._log(f"输出目录: {result.output_dir}")
         self._log(f"共解出 {result.total} 个文件")
@@ -664,6 +675,13 @@ class MainWindow(QMainWindow):
     def _on_batch_finished(self, report):
         self.progress.setValue(100)
         self._flash_complete()
+        self._record_history(
+            getattr(self, "current_archive", "") or report.source,
+            engine=f"批量扫描 ({report.archives_found} 封包)",
+            files=report.total_files,
+            output=report.output_dir,
+            batch=True,
+        )
         self._log(f"批量扫描完成: 发现 {report.archives_found} 个封包")
         self._log(f"成功解包: {len(report.results)} 个")
         self._log(f"共解出 {report.total_files} 个文件，失败 {report.total_failed}")
@@ -719,6 +737,47 @@ class MainWindow(QMainWindow):
         """运行中按钮的循环点指示：解包中 · / ·· / ···。"""
         self._busy_dots = (getattr(self, "_busy_dots", 0) + 1) % 4
         self.btn_unpack.setText("解包中" + "·" * self._busy_dots)
+
+    # -- 解包历史 --------------------------------------------------
+
+    def _load_history(self) -> list[dict]:
+        """读取解包历史（QSettings 存 JSON 字符串，零外部依赖）。"""
+        import json
+        raw = self.settings.value("unpack_history", "[]")
+        try:
+            data = json.loads(str(raw))
+            return data if isinstance(data, list) else []
+        except (ValueError, TypeError):
+            return []
+
+    def _record_history(self, source, *, engine: str, files: int,
+                        output, batch: bool = False) -> None:
+        """记录一次解包完成（最多 50 条，新的在前）。"""
+        import json
+        from datetime import datetime
+
+        items = self._load_history()
+        entry = {
+            "time": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
+            "source": str(source),
+            "engine": str(engine),
+            "files": int(files),
+            "output": str(output),
+            "batch": bool(batch),
+        }
+        # 同源同输出视为同一条，更新时间和数量
+        items = [
+            it for it in items
+            if not (it.get("source") == entry["source"]
+                    and it.get("output") == entry["output"])
+        ]
+        items.insert(0, entry)
+        self.settings.setValue("unpack_history", json.dumps(
+            items[:50], ensure_ascii=False
+        ))
+        refresh = getattr(self.history_page, "refresh", None)
+        if refresh is not None:
+            refresh()
 
     def _recent_files(self) -> list[str]:
         raw = self.settings.value("recent_files", "")
