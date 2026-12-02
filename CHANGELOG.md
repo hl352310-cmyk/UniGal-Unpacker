@@ -2,7 +2,16 @@
 
 ## [Unreleased]
 
-（暂无）
+### UI 改造 P1（视觉焕新，未发布）
+- 新增 `gui/theme.py`：9 seed 色派生语义色、浅色/深色/OLED 三态、
+  QSettings 持久化、统一 QPalette 与 QSS（圆角 8/10/12、间距 8/12/16）
+- `MainWindow` 改为左侧导航 + `QStackedWidget`：工作台 / 引擎 / 历史 / 设置
+- 工作台保留拖放和配置流程；引擎页从注册表动态生成 13 张能力卡片
+- 设置页分区展示外观与解包参数（主题模式/主题色/OLED/解压上限/分组阈值）
+- 兼容层保留 `btn_unpack`、`cmb_engine`、`edit_output`、`chk_organize`、
+  `_set_archive()`、`_archive_filter()` 等全部测试依赖属性
+- 统一 README 版本号为 1.3.1
+- 469 测试通过（GUI 测试未改一行）
 
 ## [1.3.1] - 2026-12-02
 

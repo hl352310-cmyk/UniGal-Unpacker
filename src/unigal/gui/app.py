@@ -32,19 +32,23 @@ from PySide6.QtWidgets import (
     QDialog,
     QDialogButtonBox,
     QDoubleSpinBox,
-    QFormLayout,
     QFileDialog,
+    QFormLayout,
     QHBoxLayout,
     QLabel,
     QLineEdit,
+    QListWidget,
     QMainWindow,
     QMessageBox,
     QPlainTextEdit,
     QProgressBar,
     QPushButton,
+    QStackedWidget,
     QVBoxLayout,
     QWidget,
 )
+
+from unigal.gui.theme import ThemeManager
 
 
 class Cancelled(Exception):
@@ -192,7 +196,8 @@ class MainWindow(QMainWindow):
     def __init__(self):
         super().__init__()
         self.setWindowTitle(f"UniGal-Unpacker v{__version__}")
-        self.resize(720, 600)
+        self.resize(1280, 800)
+        self.setMinimumSize(840, 600)
         self.setAcceptDrops(True)
 
         self.orchestrator = Orchestrator(default_registry())
@@ -204,109 +209,75 @@ class MainWindow(QMainWindow):
         self.key_blocks: list[int] | None = None
         from PySide6.QtCore import QSettings
         self.settings = QSettings("UniGal-Unpacker", "Desktop")
+        self._app = QApplication.instance()
+        self.theme = ThemeManager(self.settings)
 
         self._build_ui()
+        self.theme.apply(self._app)
 
     # -- 界面搭建 --------------------------------------------------
 
     def _build_ui(self):
-        central = QWidget()
-        self.setCentralWidget(central)
-        layout = QVBoxLayout(central)
-
-        title = QLabel("拖入封包文件，或点击按钮选择")
-        title.setAlignment(Qt.AlignCenter)
-        title.setStyleSheet("font-size: 16px; padding: 10px;")
-        layout.addWidget(title)
-
-        engines = self.orchestrator.registry.all()
-        engine_text = "已注册引擎: " + "、".join(
-            f"{a.display_name}({a.engine_id})" for a in engines
+        from unigal.gui.pages import (
+            EnginesPage,
+            HistoryPage,
+            SettingsPage,
+            WorkbenchPage,
         )
-        engine_label = QLabel(engine_text)
-        engine_label.setAlignment(Qt.AlignCenter)
-        engine_label.setStyleSheet("color: gray;")
-        layout.addWidget(engine_label)
 
-        # 文件选择 + 引擎选择
-        row1 = QHBoxLayout()
-        self.btn_select = QPushButton("选择封包 / 压缩包")
-        self.btn_select.clicked.connect(self._select_file)
-        row1.addWidget(self.btn_select, 2)
+        central = QWidget()
+        central.setObjectName("central")
+        self.setCentralWidget(central)
+        root = QHBoxLayout(central)
+        root.setContentsMargins(12, 12, 12, 12)
+        root.setSpacing(12)
 
-        self.btn_folder = QPushButton("选择游戏文件夹")
-        self.btn_folder.clicked.connect(self._select_folder)
-        row1.addWidget(self.btn_folder, 2)
+        # 左侧导航 rail
+        self.nav = QListWidget()
+        self.nav.setObjectName("rail")
+        self.nav.setFixedWidth(160)
+        self.nav.addItems(["工作台", "引擎", "历史", "设置"])
+        self.nav.currentRowChanged.connect(self._on_nav_changed)
+        root.addWidget(self.nav)
 
-        row1.addWidget(QLabel("引擎:"))
-        self.cmb_engine = QComboBox()
-        self.cmb_engine.addItem("自动识别", None)
-        for a in engines:
-            self.cmb_engine.addItem(f"{a.display_name} ({a.engine_id})", a.engine_id)
-        self.cmb_engine.currentIndexChanged.connect(self._on_engine_changed)
-        row1.addWidget(self.cmb_engine, 1)
-        layout.addLayout(row1)
+        # 页面容器
+        self.pages = QStackedWidget()
+        self.workbench = WorkbenchPage(self)
+        self.engines_page = EnginesPage()
+        self.history_page = HistoryPage()
+        self.settings_page = SettingsPage(self)
+        for page in (
+            self.workbench, self.engines_page, self.history_page, self.settings_page
+        ):
+            self.pages.addWidget(page)
+        root.addWidget(self.pages, 1)
 
-        # 当前文件
-        self.file_label = QLabel("未选择文件")
-        self.file_label.setAlignment(Qt.AlignCenter)
-        self.file_label.setWordWrap(True)
-        self.file_label.setStyleSheet("padding: 8px;")
-        layout.addWidget(self.file_label)
+        self.nav.setCurrentRow(0)
 
-        # 输出目录
-        row2 = QHBoxLayout()
-        row2.addWidget(QLabel("输出目录:"))
-        self.edit_output = QLineEdit()
-        self.edit_output.setPlaceholderText("留空则在封包同目录创建 <名称>_unpacked")
-        row2.addWidget(self.edit_output, 3)
-        self.btn_output = QPushButton("浏览")
-        self.btn_output.clicked.connect(self._choose_output)
-        row2.addWidget(self.btn_output, 1)
-        layout.addLayout(row2)
+        # 兼容代理：让旧测试与旧代码访问的控件名继续可用
+        # btn_settings 保留为一个不显示的哑按钮，_set_running 会禁用它，
+        # 但真正的设置入口在左侧导航栏（解包中不应禁用导航）。
+        self.btn_settings = QPushButton(self)
+        self.btn_settings.setVisible(False)
+        self.btn_select = self.workbench.btn_select
+        self.btn_folder = self.workbench.btn_folder
+        self.cmb_engine = self.workbench.cmb_engine
+        self.file_label = self.workbench.file_label
+        self.edit_output = self.workbench.edit_output
+        self.btn_output = self.workbench.btn_output
+        self.chk_organize = self.workbench.chk_organize
+        self.key_label = self.workbench.key_label
+        self.btn_key = self.workbench.btn_key
+        self.btn_unpack = self.workbench.btn_unpack
+        self.btn_cancel = self.workbench.btn_cancel
+        self.progress = self.workbench.progress
+        self.log = self.workbench.log
 
-        # 分类选项（批量/单包都生效）
-        self.chk_organize = QCheckBox("自动按资源类型分类到子目录（取消勾选则保留包内原始结构）")
-        self.chk_organize.setChecked(True)
-        layout.addWidget(self.chk_organize)
-
-        # 密钥块
-        row3 = QHBoxLayout()
-        row3.addWidget(QLabel("密钥块:"))
-        self.key_label = QLabel("未加载（仅 Cxdec 加密归档需要）")
-        self.key_label.setStyleSheet("color: gray;")
-        row3.addWidget(self.key_label, 3)
-        self.btn_key = QPushButton("选择…")
-        self.btn_key.clicked.connect(self._choose_key)
-        row3.addWidget(self.btn_key, 1)
-        layout.addLayout(row3)
-
-        # 操作按钮
-        row4 = QHBoxLayout()
-        self.btn_unpack = QPushButton("开始解包")
-        self.btn_unpack.setEnabled(False)
-        self.btn_unpack.clicked.connect(self._start_unpack)
-        self.btn_unpack.setStyleSheet("font-size: 14px; padding: 8px;")
-        row4.addWidget(self.btn_unpack, 2)
-
-        self.btn_cancel = QPushButton("取消")
-        self.btn_cancel.setEnabled(False)
-        self.btn_cancel.clicked.connect(self._cancel_unpack)
-        row4.addWidget(self.btn_cancel, 1)
-
-        self.btn_settings = QPushButton("设置")
-        self.btn_settings.clicked.connect(self._open_settings)
-        row4.addWidget(self.btn_settings, 1)
-        layout.addLayout(row4)
-
-        self.progress = QProgressBar()
-        self.progress.setRange(0, 100)
-        self.progress.setValue(0)
-        layout.addWidget(self.progress)
-
-        self.log = QPlainTextEdit()
-        self.log.setReadOnly(True)
-        layout.addWidget(self.log)
+    def _on_nav_changed(self, row: int):
+        if 0 <= row < self.pages.count():
+            self.pages.setCurrentIndex(row)
+            if row == 0:
+                self.workbench.setFocus()
 
     # -- 交互 ------------------------------------------------------
 
@@ -325,7 +296,10 @@ class MainWindow(QMainWindow):
         )
 
     def _open_settings(self):
-        SettingsDialog(self).exec()
+        """兼容入口：跳转到设置页（原为弹出 SettingsDialog）。"""
+        row = self.nav.findItems("设置", Qt.MatchExactly)
+        if row:
+            self.nav.setCurrentItem(row[0])
 
     def _select_file(self):
         path, _ = QFileDialog.getOpenFileName(
@@ -530,6 +504,7 @@ class MainWindow(QMainWindow):
 
 def main() -> int:
     app = QApplication(sys.argv)
+    app.setAttribute(Qt.AA_UseHighDpiPixmaps, True)
     win = MainWindow()
     win.show()
     return app.exec()
