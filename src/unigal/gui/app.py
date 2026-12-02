@@ -19,7 +19,6 @@ import sys
 from pathlib import Path
 
 from unigal import __version__, default_registry
-from unigal.core.keys import load_key_file
 from unigal.core.orchestrator import Orchestrator, UnpackerError
 
 # 顶层导入 PySide6（未安装时 import 报错，由 main() 捕获提示）
@@ -468,13 +467,18 @@ class MainWindow(QMainWindow):
         if not path:
             return
         try:
-            self.key_blocks = load_key_file(path)
+            from unigal.core.keys import prepare_key_file
+            self.key_blocks = prepare_key_file(path)
         except (OSError, ValueError) as e:
             self.key_blocks = None
             self._log(f"[错误] 密钥块加载失败: {e}")
             QMessageBox.critical(self, "密钥块", str(e))
             return
-        self.key_label.setText(f"{Path(path).name}（{len(self.key_blocks)} 个 u32）")
+        # .tjs 返回路径字符串（SenrenCxCrypt 需要整份脚本），
+        # 其它返回整数列表，显示要区分
+        detail = ("TJS 脚本" if isinstance(self.key_blocks, str)
+                  else f"{len(self.key_blocks)} 个 u32")
+        self.key_label.setText(f"{Path(path).name}（{detail}）")
         self.key_label.setStyleSheet("")
         self._log(f"已加载密钥块: {Path(path).name}")
 

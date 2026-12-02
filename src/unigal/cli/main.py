@@ -23,7 +23,7 @@ import sys
 from pathlib import Path
 
 from unigal import __version__, default_registry
-from unigal.core.keys import load_key_file
+from unigal.core.keys import load_key_file, prepare_key_file  # noqa: F401  (兼容旧引用)
 from unigal.core.orchestrator import Orchestrator, UnpackerError
 
 
@@ -191,7 +191,7 @@ def cmd_scan(args: argparse.Namespace) -> int:
     key = None
     if args.key_file:
         try:
-            key = load_key_file(args.key_file)
+            key = prepare_key_file(args.key_file)
         except (OSError, ValueError) as e:
             print(f"[错误] 无法读取密钥块: {e}", file=sys.stderr)
             return 2
@@ -246,7 +246,7 @@ def cmd_unpack(args: argparse.Namespace) -> int:
     key = None
     if args.key_file:
         try:
-            key = load_key_file(args.key_file)
+            key = prepare_key_file(args.key_file)
         except (OSError, ValueError) as e:
             print(f"[错误] 无法读取密钥块: {e}", file=sys.stderr)
             return 2
@@ -333,7 +333,7 @@ def cmd_list(args: argparse.Namespace) -> int:
     key = None
     if args.key_file:
         try:
-            key = load_key_file(args.key_file)
+            key = prepare_key_file(args.key_file)
         except (OSError, ValueError) as e:
             print(f"[错误] 无法读取密钥块: {e}", file=sys.stderr)
             return 2

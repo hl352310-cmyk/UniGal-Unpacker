@@ -15,10 +15,28 @@ import re
 import struct
 from pathlib import Path
 
-__all__ = ["CXDEC_BLOCK_SIZE", "load_key_file", "load_tjs_key_file"]
+__all__ = [
+    "CXDEC_BLOCK_SIZE", "load_key_file", "load_tjs_key_file",
+    "prepare_key_file",
+]
 
 #: Cxdec 密钥块字节数（1024 个 u32）
 CXDEC_BLOCK_SIZE = 4096
+
+
+def prepare_key_file(path: str | Path):
+    """为适配器准备 ``key`` 参数（CLI/GUI 共用）。
+
+    关键区别：``xp3filter.tjs`` 对普通 Cxdec 只是 ECB 来源，
+    但对 SenrenCxCrypt（千恋万花等）需要整份 TJS 脚本的字节码，
+    因此必须把**路径字符串**交给适配器，由它按引擎选择解密路径。
+    若在这里提前 ``load_tjs_key_file`` 提取 ECB，会走错分支，
+    解出来全是 hash 名的加密垃圾。
+    """
+    p = Path(path)
+    if p.suffix.lower() == ".tjs":
+        return str(p)
+    return load_key_file(p)
 
 
 def load_key_file(path: str | Path) -> list[int] | str:
