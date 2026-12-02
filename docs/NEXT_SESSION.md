@@ -1,5 +1,14 @@
 # 开工记录（2026-12-02）
 
+## 已完成：0.6.0 发布 ✅
+
+- 版本 0.5.1 → **0.6.0**，PyPI + GitHub Release 均已发布
+- 收录 G00 type3（388/388）与 LAC\0 音频归档（52378 条目）
+- 9 个引擎，380 项测试通过
+- 隔离 venv 验证：type3 .jpeg（ffd8/ffd9）、LAC 57 条目 OggS、9 引擎
+- tag `v0.6.0` → `3b8f60d`，Release 含 wheel + sdist
+- 产物上传继续用 curl（urllib 代理 502）
+
 ## 已完成：0.5.1 发布 ✅
 
 - 版本 0.5.0 → **0.5.1**，PyPI + GitHub Release 均已发布
