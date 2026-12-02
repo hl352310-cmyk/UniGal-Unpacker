@@ -411,6 +411,12 @@ python -m pytest -q --cov=unigal --cov-report=term-missing
 | `test_pak.py` | KCAP 索引、LZSS 解压（JIT/纯 Python 一致）、适配器、分类 |
 | `test_gui.py` | 窗口状态机、后台线程信号、取消（offscreen 无头运行） |
 
+## 桌面版（无需 Python）
+
+不想装 Python 的用户，直接下载 Windows 安装包，双击安装后从开始菜单打开：
+见 [GitHub Releases](https://github.com/hl352310-cmyk/UniGal-Unpacker/releases)
+的 `UniGal-Unpacker-<版本>-setup.exe`，使用说明见 `docs/DESKTOP.md`。
+
 ## 发布与 API 稳定性
 
 - `docs/API-STABILITY.md` — 冻结的公共 API、SemVer 策略、版本迁移
