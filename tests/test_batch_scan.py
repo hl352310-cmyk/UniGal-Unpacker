@@ -541,6 +541,7 @@ class TestRarFallbackDispatch:
     """覆盖 _extract_rar 的 rarfile 成功/失败与 fallback 派发。"""
 
     def test_rarfile_success_path(self, tmp_path, monkeypatch):
+        pytest.importorskip("rarfile")
         import rarfile
         from unigal.core.container import _extract_rar
 
@@ -573,6 +574,7 @@ class TestRarFallbackDispatch:
         assert (dest / "a.bin").read_bytes() == b"data"
 
     def test_rarfile_failure_uses_bsdtar(self, tmp_path, monkeypatch):
+        pytest.importorskip("rarfile")
         import rarfile
         from unigal.core.container import _extract_rar
 
@@ -592,8 +594,8 @@ class TestRarFallbackDispatch:
         assert called == ["fake-tar"]
 
     def test_no_backend_raises(self, tmp_path, monkeypatch):
+        pytest.importorskip("rarfile")
         import rarfile
-        import pytest
         from unigal.core.container import ContainerError, _extract_rar
 
         def boom(p):
@@ -611,6 +613,7 @@ class TestRarFallbackDispatch:
     """覆盖 _extract_rar 的 rarfile 成功/失败与 fallback 派发。"""
 
     def test_rarfile_success_path(self, tmp_path, monkeypatch):
+        pytest.importorskip("rarfile")
         import rarfile
         from unigal.core.container import _extract_rar
 
@@ -643,6 +646,7 @@ class TestRarFallbackDispatch:
         assert (dest / "a.bin").read_bytes() == b"data"
 
     def test_rarfile_failure_uses_bsdtar(self, tmp_path, monkeypatch):
+        pytest.importorskip("rarfile")
         import rarfile
         from unigal.core.container import _extract_rar
 
@@ -662,8 +666,8 @@ class TestRarFallbackDispatch:
         assert called == ["fake-tar"]
 
     def test_no_backend_raises(self, tmp_path, monkeypatch):
+        pytest.importorskip("rarfile")
         import rarfile
-        import pytest
         from unigal.core.container import ContainerError, _extract_rar
 
         def boom(p):
