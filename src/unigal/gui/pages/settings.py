@@ -1,12 +1,11 @@
 """设置页：外观 + 解包参数。
 
-沿用 Kazumi 的 SettingsTile 模式：内容区最大宽度 1000 居中，
+沿用 Kazumi 的 SettingsTile 模式：内容区最大宽度 960 居中，
 每行 = 左侧标题/描述 + 右侧控件，不用 QFormLayout（避免左对齐留白）。
 """
 
 from __future__ import annotations
 
-from PySide6.QtCore import Qt
 from PySide6.QtWidgets import (
     QCheckBox,
     QComboBox,
@@ -15,13 +14,13 @@ from PySide6.QtWidgets import (
     QHBoxLayout,
     QLabel,
     QPushButton,
-    QScrollArea,
     QSpinBox,
     QVBoxLayout,
     QWidget,
 )
 
 from unigal.gui.theme import SEED_LABELS, SEEDS
+from unigal.gui.widgets import ContentArea
 
 
 class SettingsPage(QWidget):
@@ -34,25 +33,20 @@ class SettingsPage(QWidget):
         self._build()
 
     def _build(self):
-        outer = QVBoxLayout(self)
-        outer.setContentsMargins(0, 0, 0, 0)
+        root = QVBoxLayout(self)
+        root.setContentsMargins(0, 0, 0, 0)
+        content = ContentArea()
+        root.addWidget(content)
 
-        scroll = QScrollArea()
-        scroll.setWidgetResizable(True)
-        container = QWidget()
-        inner = QVBoxLayout(container)
-        inner.setContentsMargins(32, 20, 32, 20)
-        inner.setSpacing(16)
-        container.setMaximumWidth(1000)
-        scroll.setWidget(container)
-        outer.addWidget(scroll)
+        layout = content.body
+        layout.setSpacing(16)
 
         title = QLabel("设置")
-        title.setObjectName("subtitle")
-        inner.addWidget(title)
+        title.setObjectName("title")
+        layout.addWidget(title)
 
         # -- 外观 --------------------------------------------------
-        appearance = self._section("外观", inner)
+        appearance = self._section("外观", layout)
         self.cmb_mode = QComboBox()
         self.cmb_mode.addItems(["跟随系统", "浅色", "深色"])
         self.cmb_mode.setCurrentIndex(
@@ -91,15 +85,17 @@ class SettingsPage(QWidget):
             self.chk_oled,
         ))
 
+        # 恢复默认：描边次按钮，放卡片右下角
+        reset_row = QHBoxLayout()
+        reset_row.addStretch(1)
         reset = QPushButton("恢复默认外观")
         reset.setObjectName("secondary")
         reset.clicked.connect(self._reset_appearance)
-        appearance.addLayout(self._tile(
-            "重置", "回到靛蓝 + 跟随系统 + OLED 关闭", reset
-        ))
+        reset_row.addWidget(reset)
+        appearance.addLayout(reset_row)
 
         # -- 解包 --------------------------------------------------
-        unpack = self._section("解包", inner)
+        unpack = self._section("解包", layout)
 
         settings = self.controller.settings
         self.spin_max = QDoubleSpinBox()
@@ -127,10 +123,10 @@ class SettingsPage(QWidget):
         ))
 
         # -- 关于 --------------------------------------------------
-        about = self._section("关于", inner)
+        about = self._section("关于", layout)
         from unigal import __version__
         v = QLabel(f"UniGal-Unpacker v{__version__}")
-        v.setObjectName("subtitle")
+        v.setObjectName("section-title")
         about.addWidget(v)
         for text in (
             "MIT 许可证",
@@ -141,15 +137,16 @@ class SettingsPage(QWidget):
             lbl.setObjectName("hint")
             about.addWidget(lbl)
 
-        inner.addStretch(1)
+        layout.addStretch(1)
 
     def _section(self, title: str, parent: QVBoxLayout) -> QVBoxLayout:
         frame = QFrame()
         frame.setObjectName("card")
         lay = QVBoxLayout(frame)
-        lay.setSpacing(8)
+        lay.setContentsMargins(16, 16, 16, 16)
+        lay.setSpacing(12)
         label = QLabel(title)
-        label.setObjectName("subtitle")
+        label.setObjectName("section-title")
         lay.addWidget(label)
         parent.addWidget(frame)
         return lay

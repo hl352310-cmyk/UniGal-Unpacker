@@ -207,12 +207,13 @@ def build_qss(p: Palette) -> str:
 QMainWindow, QWidget#central {{
     background: {p.surface};
 }}
+/* 三级按钮：primary 实心 / secondary 描边 / ghost 仅文字 */
 QPushButton {{
     background: {p.primary};
     color: {p.on_primary};
     border: none;
     border-radius: {MD_RADIUS}px;
-    padding: 8px 16px;
+    padding: 9px 24px;
     font-weight: 500;
 }}
 QPushButton:hover {{ background: {_shift(p.primary, lightness=0.06)}; }}
@@ -222,10 +223,27 @@ QPushButton:disabled {{
     color: {p.on_surface_variant};
 }}
 QPushButton#secondary {{
-    background: {p.surface_variant};
+    background: transparent;
     color: {p.on_surface};
     border: 1px solid {p.outline};
 }}
+QPushButton#secondary:hover {{ background: {p.surface_variant}; }}
+QPushButton#ghost {{
+    background: transparent;
+    color: {p.primary};
+    border: none;
+    padding: 9px 12px;
+}}
+QPushButton#ghost:hover {{ background: {p.surface_variant}; }}
+QToolButton#ghost-tool {{
+    background: transparent;
+    color: {p.on_surface_variant};
+    border: none;
+    padding: 9px 8px;
+    font-size: {FS_CAPTION}px;
+}}
+QToolButton#ghost-tool:hover {{ color: {p.primary}; }}
+QToolButton#ghost-tool::menu-indicator {{ image: none; }}
 QCheckBox, QRadioButton {{ spacing: {SAFE_SPACE}px; }}
 QComboBox, QLineEdit, QSpinBox, QDoubleSpinBox {{
     background: {p.surface_variant};
@@ -255,9 +273,18 @@ QFrame#card {{
     border-radius: {IMG_RADIUS}px;
     padding: {SAFE_SPACE}px;
 }}
-QLabel#title {{ font-size: {FS_TITLE}px; font-weight: 500; }}
-QLabel#subtitle {{ font-size: {FS_SUBTITLE}px; color: {p.on_surface_variant}; }}
+/* 文字四级层级：20 主标题 / 15 区块 / 13 正文 / 12 辅助 */
+QLabel#title {{ font-size: {FS_TITLE}px; font-weight: 500; color: {p.on_surface}; }}
+QLabel#section-title {{ font-size: {FS_SUBTITLE}px; font-weight: 500; color: {p.on_surface}; }}
+QLabel#subtitle {{ font-size: {FS_SUBTITLE}px; font-weight: 500; color: {p.on_surface}; }}
 QLabel#hint {{ font-size: {FS_CAPTION}px; color: {p.on_surface_variant}; }}
+QFrame#divider {{ background: {p.outline}; }}
+QLabel#drop-icon {{
+    background: {p.primary_container};
+    border-radius: 24px;
+    padding: 8px;
+    margin: 0 0 4px 0;
+}}
 QLabel#cap-badge {{
     background: {p.primary_container};
     color: {p.on_surface};

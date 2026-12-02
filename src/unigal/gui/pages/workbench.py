@@ -24,18 +24,22 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from unigal.gui.widgets import ContentArea
 
-def _upload_icon(color: str) -> QPixmap:
-    """24×24 上传箭头图标（代码绘制，不用外部素材）。"""
-    pm = QPixmap(24, 24)
+
+def _upload_icon(color: str, size: int = 32) -> QPixmap:
+    """上传箭头图标（代码绘制，不用外部素材）。"""
+    pm = QPixmap(size, size)
     pm.fill(Qt.transparent)
     p = QPainter(pm)
     p.setRenderHint(QPainter.Antialiasing)
-    p.setPen(QColor(color))
-    p.drawLine(12, 20, 12, 6)
-    p.drawLine(12, 6, 7, 11)
-    p.drawLine(12, 6, 17, 11)
-    p.drawRoundedRect(3, 21, 18, 2, 1, 1)
+    s = size / 24.0
+    p.setPen(QPen(QColor(color), max(1.5, 1.6 * s)))
+    p.drawLine(int(12 * s), int(20 * s), int(12 * s), int(7 * s))
+    p.drawLine(int(12 * s), int(7 * s), int(7 * s), int(12 * s))
+    p.drawLine(int(12 * s), int(7 * s), int(17 * s), int(12 * s))
+    p.drawRoundedRect(int(4 * s), int(20 * s), int(16 * s), int(2 * s),
+                      int(s), int(s))
     p.end()
     return pm
 
@@ -47,7 +51,7 @@ class DropCard(QFrame):
         super().__init__()
         self.setObjectName("dropcard")
         self._border = color
-        self.setMinimumHeight(160)
+        self.setMinimumHeight(180)
 
     def paintEvent(self, event):
         p = QPainter(self)
@@ -72,41 +76,35 @@ class WorkbenchPage(QWidget):
 
     def _build(self):
         root = QVBoxLayout(self)
-        root.setContentsMargins(16, 12, 16, 12)
-        root.setSpacing(10)
+        root.setContentsMargins(0, 0, 0, 0)
 
-        # 内容区最大宽度 1000 居中。
-        # 注意：不能对 inner 用 addWidget(..., Qt.AlignHCenter)——
-        # 该对齐标志会覆盖 Expanding 策略，让内容按 sizeHint 收缩成窄条。
-        from PySide6.QtWidgets import QSizePolicy
-        centered = QHBoxLayout()
-        inner = QWidget()
-        inner.setMaximumWidth(1000)
-        inner.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Preferred)
-        layout = QVBoxLayout(inner)
-        layout.setContentsMargins(0, 0, 0, 0)
-        layout.setSpacing(10)
-        centered.addStretch(1)
-        centered.addWidget(inner)  # 不带 stretch factor，靠 Expanding 吃满到上限
-        centered.addStretch(1)
-        root.addLayout(centered, 1)
-        self.inner = inner
+        content = ContentArea()
+        root.addWidget(content)
+        layout = content.body
+        layout.setSpacing(16)
 
-        title = QLabel("解包工作台")
-        title.setObjectName("subtitle")
-        layout.addWidget(title)
+        # 页眉：主标题 + 底部分隔线
+        page_title = QLabel("解包工作台")
+        page_title.setObjectName("title")
+        layout.addWidget(page_title)
+        line = QFrame()
+        line.setObjectName("divider")
+        line.setFixedHeight(1)
+        layout.addWidget(line)
 
         # 拖放区
         pal = self.controller.theme.palette(self.controller._app)
         drop = DropCard(pal.outline)
         drop_lay = QVBoxLayout(drop)
         drop_lay.setAlignment(Qt.AlignCenter)
-        drop_lay.setSpacing(6)
+        drop_lay.setSpacing(8)
 
         icon = QLabel()
-        icon.setPixmap(_upload_icon(pal.on_surface_variant))
+        icon.setPixmap(_upload_icon(pal.primary))
+        icon.setObjectName("drop-icon")
+        icon.setFixedSize(48, 48)  # 圆形背景只包图标，不拉成横幅
         icon.setAlignment(Qt.AlignCenter)
-        drop_lay.addWidget(icon)
+        drop_lay.addWidget(icon, 0, Qt.AlignCenter)
 
         hint = QLabel("把文件拖到这里")
         hint.setObjectName("subtitle")
@@ -122,12 +120,12 @@ class WorkbenchPage(QWidget):
         self.btn_select = QPushButton("选择封包 / 压缩包")
         self.btn_select.setObjectName("secondary")
         self.btn_select.clicked.connect(self.controller._select_file)
-        row1.addWidget(self.btn_select, 2)
+        row1.addWidget(self.btn_select, 1)
 
         self.btn_folder = QPushButton("选择游戏文件夹")
         self.btn_folder.setObjectName("secondary")
         self.btn_folder.clicked.connect(self.controller._select_folder)
-        row1.addWidget(self.btn_folder, 2)
+        row1.addWidget(self.btn_folder, 1)
         drop_lay.addLayout(row1)
         layout.addWidget(drop)
 
@@ -138,17 +136,9 @@ class WorkbenchPage(QWidget):
         layout.addWidget(self.file_label)
 
         # 高级选项（默认折叠，控件仍存在）
-        self.advanced_toggle = QToolButton()
-        self.advanced_toggle.setText("▸ 高级选项   引擎 · 输出目录 · 密钥块")
-        self.advanced_toggle.setToolButtonStyle(Qt.ToolButtonTextOnly)
-        self.advanced_toggle.setCheckable(True)
-        self.advanced_toggle.setChecked(False)
-        self.advanced_toggle.toggled.connect(self._on_advanced_toggled)
-        layout.addWidget(self.advanced_toggle)
-
         self.advanced = QWidget()
         cfg_lay = QVBoxLayout(self.advanced)
-        cfg_lay.setContentsMargins(12, 8, 12, 8)
+        cfg_lay.setContentsMargins(16, 12, 16, 12)
         cfg_lay.setSpacing(8)
 
         row_engine = QHBoxLayout()
@@ -171,9 +161,9 @@ class WorkbenchPage(QWidget):
         )
         row2.addWidget(self.edit_output, 3)
         self.btn_output = QPushButton("浏览")
-        self.btn_output.setObjectName("secondary")
+        self.btn_output.setObjectName("ghost")
         self.btn_output.clicked.connect(self.controller._choose_output)
-        row2.addWidget(self.btn_output, 1)
+        row2.addWidget(self.btn_output)
         cfg_lay.addLayout(row2)
 
         self.chk_organize = QCheckBox(
@@ -188,42 +178,61 @@ class WorkbenchPage(QWidget):
         self.key_label.setObjectName("hint")
         row3.addWidget(self.key_label, 3)
         self.btn_key = QPushButton("选择…")
-        self.btn_key.setObjectName("secondary")
+        self.btn_key.setObjectName("ghost")
         self.btn_key.clicked.connect(self.controller._choose_key)
-        row3.addWidget(self.btn_key, 1)
+        row3.addWidget(self.btn_key)
         cfg_lay.addLayout(row3)
 
         self.advanced.setVisible(False)
-        layout.addWidget(self.advanced)
 
-        # 开始解包：唯一实心主色按钮
+        # 操作行：主按钮（实心，自适应宽度）+ 次按钮（描边）+ 高级选项（幽灵）
+        actions = QHBoxLayout()
         self.btn_unpack = QPushButton("开始解包")
+        self.btn_unpack.setObjectName("primary")
         self.btn_unpack.setEnabled(False)
         self.btn_unpack.clicked.connect(self.controller._start_unpack)
-        layout.addWidget(self.btn_unpack)
+        actions.addWidget(self.btn_unpack)
 
         self.btn_cancel = QPushButton("取消")
         self.btn_cancel.setEnabled(False)
         self.btn_cancel.setObjectName("secondary")
         self.btn_cancel.clicked.connect(self.controller._cancel_unpack)
-        layout.addWidget(self.btn_cancel)
+        actions.addWidget(self.btn_cancel)
+
+        self.advanced_toggle = QToolButton()
+        self.advanced_toggle.setText("▸ 高级选项   引擎 · 输出目录 · 密钥块")
+        self.advanced_toggle.setToolButtonStyle(Qt.ToolButtonTextOnly)
+        self.advanced_toggle.setCheckable(True)
+        self.advanced_toggle.setChecked(False)
+        self.advanced_toggle.toggled.connect(self._on_advanced_toggled)
+        self.advanced_toggle.setObjectName("ghost-tool")
+        actions.addStretch(1)
+        actions.addWidget(self.advanced_toggle)
+        layout.addLayout(actions)
+        layout.addWidget(self.advanced)
 
         self.progress = QProgressBar()
         self.progress.setRange(0, 100)
         self.progress.setValue(0)
         layout.addWidget(self.progress)
 
+        # 日志区包进带标题的卡片
+        log_card = QFrame()
+        log_card.setObjectName("card")
+        log_lay = QVBoxLayout(log_card)
+        log_lay.setContentsMargins(12, 10, 12, 10)
+        log_lay.setSpacing(8)
+        log_title = QLabel("解包日志")
+        log_title.setObjectName("section-title")
+        log_lay.addWidget(log_title)
+
         self.log = QPlainTextEdit()
         self.log.setReadOnly(True)
-        self.log.setMaximumHeight(140)
+        self.log.setFixedHeight(160)
         self.log.setPlaceholderText("解包日志…")
-        layout.addWidget(self.log)
+        log_lay.addWidget(self.log)
+        layout.addWidget(log_card)
 
-        # P2 任务队列区预留
-        self.queue_placeholder = QLabel("任务队列将在后续版本开放")
-        self.queue_placeholder.setObjectName("hint")
-        self.queue_placeholder.setAlignment(Qt.AlignCenter)
-        layout.addWidget(self.queue_placeholder, 1)
         layout.addStretch(1)
 
     def _on_advanced_toggled(self, checked: bool):
@@ -234,11 +243,3 @@ class WorkbenchPage(QWidget):
 
     def append_log(self, text: str) -> None:
         self.log.appendPlainText(text)
-
-    def resizeEvent(self, event):
-        # inner 的 sizeHint 偏小，QHBox 的 stretch 不会把它撑到上限。
-        # 用 minimumWidth 动态锁定：窗口够宽时取 1000，窄窗口留 40px 边距。
-        if hasattr(self, "inner"):
-            self.inner.setMinimumWidth(min(1000, max(320, self.width() - 40)))
-        super().resizeEvent(event)
-

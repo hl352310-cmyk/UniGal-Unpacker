@@ -197,7 +197,7 @@ class MainWindow(QMainWindow):
     def __init__(self):
         super().__init__()
         self.setWindowTitle(f"UniGal-Unpacker v{__version__}")
-        self.resize(1280, 800)
+        self.resize(1200, 800)
         self.setMinimumSize(840, 600)
         self.setAcceptDrops(True)
 

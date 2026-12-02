@@ -13,6 +13,8 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from unigal.gui.widgets import ContentArea
+
 
 def _clock_icon(color: str) -> QPixmap:
     """48×48 简约时钟图标（代码绘制）。"""
@@ -36,42 +38,52 @@ class HistoryPage(QWidget):
         self._build()
 
     def _build(self):
-        root = QHBoxLayout(self)
-        root.setContentsMargins(16, 16, 16, 16)
+        root = QVBoxLayout(self)
+        root.setContentsMargins(0, 0, 0, 0)
+        content = ContentArea()
+        root.addWidget(content)
+
+        # 空状态卡片在内容区中垂直居中
+        layout = content.body
+        layout.addStretch(1)
 
         card = QFrame()
         card.setObjectName("card")
-        card.setMaximumWidth(460)
+        card.setFixedSize(400, 220)
         lay = QVBoxLayout(card)
-        lay.setSpacing(10)
+        lay.setSpacing(12)
         lay.setAlignment(Qt.AlignCenter)
+        lay.setContentsMargins(24, 24, 24, 24)
 
         from unigal.gui.theme import derive_palette
-        color = derive_palette("indigo", dark=False).outline
+        color = derive_palette("indigo", dark=False).primary
         icon = QLabel()
         icon.setPixmap(_clock_icon(color))
         icon.setAlignment(Qt.AlignCenter)
         lay.addWidget(icon)
 
         title = QLabel("还没有解包记录")
-        title.setObjectName("subtitle")
+        title.setObjectName("section-title")
         title.setAlignment(Qt.AlignCenter)
         lay.addWidget(title)
 
-        hint = QLabel(
-            "完成一次解包后，这里会显示文件路径、引擎和文件数"
-        )
+        hint = QLabel("完成一次解包后，这里会显示文件路径、引擎和文件数")
         hint.setObjectName("hint")
         hint.setWordWrap(True)
         hint.setAlignment(Qt.AlignCenter)
         lay.addWidget(hint)
 
         btn = QPushButton("去工作台")
-        btn.setObjectName("secondary")
+        btn.setObjectName("primary")
         btn.clicked.connect(self._go_workbench)
         lay.addWidget(btn, 0, Qt.AlignCenter)
 
-        root.addWidget(card, 0, Qt.AlignCenter)
+        center = QHBoxLayout()
+        center.addStretch(1)
+        center.addWidget(card)
+        center.addStretch(1)
+        layout.addLayout(center)
+        layout.addStretch(1)
 
     def _go_workbench(self):
         if self.controller is not None:

@@ -2,13 +2,14 @@
 
 from __future__ import annotations
 
+import colorsys
+
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import (
     QFrame,
     QGridLayout,
     QHBoxLayout,
     QLabel,
-    QScrollArea,
     QVBoxLayout,
     QWidget,
 )
@@ -16,6 +17,7 @@ from PySide6.QtWidgets import (
 from unigal import default_registry
 from unigal.core.engine import Capability
 from unigal.gui.theme import SEEDS, derive_palette
+from unigal.gui.widgets import ContentArea
 
 
 class EnginesPage(QWidget):
@@ -26,33 +28,26 @@ class EnginesPage(QWidget):
         self._build()
 
     def _build(self):
-        layout = QVBoxLayout(self)
-        layout.setContentsMargins(16, 12, 16, 12)
-        layout.setSpacing(8)
+        root = QVBoxLayout(self)
+        root.setContentsMargins(0, 0, 0, 0)
+        content = ContentArea()
+        root.addWidget(content)
+
+        layout = content.body
+        layout.setSpacing(16)
 
         title = QLabel("已注册引擎")
-        title.setObjectName("subtitle")
+        title.setObjectName("title")
         layout.addWidget(title)
 
         adapters = sorted(default_registry().all(), key=lambda a: a.engine_id)
-        stat = QLabel(
-            f"{len(adapters)} 个引擎 · 全部扩展名自动识别"
-        )
+        stat = QLabel(f"{len(adapters)} 个引擎 · 全部扩展名自动识别")
         stat.setObjectName("hint")
         layout.addWidget(stat)
 
-        scroll = QScrollArea()
-        scroll.setWidgetResizable(True)
-        container = QWidget()
-        outer = QVBoxLayout(container)
-        outer.setContentsMargins(0, 0, 0, 0)
-        inner = QWidget()
-        inner.setMaximumWidth(1000)
-        self.grid = QGridLayout(inner)
+        self.grid = QGridLayout()
         self.grid.setSpacing(12)
-        outer.addWidget(inner, 0, Qt.AlignHCenter)
-        scroll.setWidget(container)
-        layout.addWidget(scroll)
+        layout.addLayout(self.grid, 1)
 
         for adapter in adapters:
             self._cards.append(self._card(adapter))
@@ -63,34 +58,34 @@ class EnginesPage(QWidget):
         super().resizeEvent(event)
 
     def _relayout(self):
-        cols = 3 if self.width() >= 1100 else 2
+        cols = 3 if self.width() >= 1000 else 2
         for i, card in enumerate(self._cards):
             self.grid.addWidget(card, i // cols, i % cols)
 
     def _card(self, adapter) -> QFrame:
         card = QFrame()
         card.setObjectName("card")
-        card.setMinimumHeight(118)
+        card.setMinimumHeight(104)
 
         lay = QVBoxLayout(card)
+        lay.setContentsMargins(12, 10, 12, 10)
         lay.setSpacing(6)
 
-        # 顶部：32×32 圆角色块（首字母）+ 引擎名（subtitle 15px/500）
+        # 顶部：32×32 圆角色块（首字母）+ 引擎名
         head = QHBoxLayout()
         badge = QLabel(self._initial(adapter))
         badge.setFixedSize(32, 32)
         badge.setAlignment(Qt.AlignCenter)
         badge.setObjectName("engine-badge")
-        # 用不同 seed 的派生色做视觉锚点（确定性的：按 engine_id 哈希）
-        color = self._badge_color(adapter.engine_id)
         badge.setStyleSheet(
-            f"background: {color}; color: #FFFFFF; border-radius: 8px; "
+            f"background: {self._badge_color(adapter.engine_id)}; "
+            "color: #FFFFFF; border-radius: 8px; "
             "font-size: 13px; font-weight: 500;"
         )
         head.addWidget(badge)
 
         name = QLabel(adapter.display_name)
-        name.setObjectName("subtitle")
+        name.setObjectName("section-title")
         head.addWidget(name, 1)
         lay.addLayout(head)
 
@@ -110,7 +105,7 @@ class EnginesPage(QWidget):
         badges.addStretch(1)
         lay.addLayout(badges)
 
-        # 扩展名与 ID（hint 12px 灰）
+        # 扩展名与 ID（hint 12px 灰，弱化）
         ext_label = QLabel("扩展名: " + " ".join(adapter.extensions))
         id_label = QLabel(f"ID: {adapter.engine_id}")
         ext_label.setObjectName("hint")
@@ -128,7 +123,15 @@ class EnginesPage(QWidget):
 
     @staticmethod
     def _badge_color(engine_id: str) -> str:
-        keys = list(SEEDS)
-        idx = sum(ord(c) for c in engine_id) % len(keys)
-        # 都用中等明度版本，保证白字可读
-        return derive_palette(keys[idx], dark=False).primary
+        """同色系：靛蓝主色的 5 个明度档，按 engine_id 稳定分配。"""
+        base = derive_palette("indigo", dark=False).primary
+        r, g, b = (c / 255 for c in (
+            int(base[1:3], 16), int(base[3:5], 16), int(base[5:7], 16)
+        ))
+        h, _l, s = colorsys.rgb_to_hls(r, g, b)
+        shades = (0.42, 0.48, 0.54, 0.60, 0.66)
+        idx = sum(ord(c) for c in engine_id) % len(shades)
+        rr, gg, bb = colorsys.hls_to_rgb(h, shades[idx], s)
+        return "#{:02X}{:02X}{:02X}".format(
+            int(rr * 255), int(gg * 255), int(bb * 255)
+        )
