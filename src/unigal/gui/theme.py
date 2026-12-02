@@ -325,9 +325,11 @@ QPlainTextEdit, QTextEdit {{
 QFrame#card {{
     background: {p.surface_variant};
     border-radius: {IMG_RADIUS}px;
+    border: 1px solid transparent;
     /* 不用 QSS padding：它会参与布局计算，与 QVBoxLayout 的
        contentsMargins 叠加后把子控件压扁（实测高度只剩 0~3px）。 */
 }}
+QFrame#card:hover {{ border: 1px solid {p.primary}; }}
 /* 文字四级层级：20 主标题 / 15 区块 / 13 正文 / 12 辅助 */
 QLabel#title {{ font-size: {FS_TITLE}px; font-weight: 500; color: {p.on_surface}; }}
 QLabel#section-title {{ font-size: {FS_SUBTITLE}px; font-weight: 500; color: {p.on_surface}; }}
@@ -340,6 +342,11 @@ QLabel#drop-icon {{
     padding: 8px;
     margin: 0 0 4px 0;
 }}
+QWidget#settings-tile {{
+    background: transparent;
+    border-radius: 10px;
+}}
+QWidget#settings-tile:hover {{ background: {p.surface_variant}; }}
 QLabel#cap-badge {{
     background: {p.primary_container};
     color: {p.on_surface};
@@ -400,6 +407,23 @@ QToolButton#scheme-button:checked {{
     background: {p.primary_container};
     border: 2px solid {p.primary};
     color: {p.primary};
+}}
+QPushButton#about-pill {{
+    background: {p.surface_variant};
+    color: {p.on_surface_variant};
+    border: 1px solid {p.outline};
+    border-radius: 18px;
+    padding: 6px 20px;
+    font-size: {FS_CAPTION}px;
+}}
+QPushButton#about-pill:hover {{
+    background: {p.primary_container};
+    color: {p.primary};
+}}
+QPushButton#about-pill:checked {{
+    background: {p.primary_container};
+    color: {p.primary};
+    border: 1px solid {p.primary};
 }}
 QGroupBox {{
     border: 1px solid {p.outline};

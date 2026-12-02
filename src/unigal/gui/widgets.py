@@ -7,7 +7,46 @@
 from __future__ import annotations
 
 from PySide6.QtCore import QSize, Qt
-from PySide6.QtWidgets import QHBoxLayout, QSizePolicy, QVBoxLayout, QWidget
+from PySide6.QtGui import QColor, QPainter
+from PySide6.QtWidgets import (
+    QHBoxLayout, QSizePolicy, QStyle, QStyledItemDelegate, QVBoxLayout, QWidget,
+)
+
+class NoFocusFrameDelegate(QStyledItemDelegate):
+    """抹掉焦点实线框 + 绘制悬停高亮。
+
+    QSS 的 ::item:hover 对 QListWidget 不生效（Qt 限制），
+    必须在 delegate 的 paint() 里根据 State_MouseOver 自绘底色。
+    """
+
+    def __init__(self, parent=None, hover_color: str | None = None,
+                 radius: int = 8):
+        super().__init__(parent)
+        self.hover_color = hover_color
+        self.radius = radius
+
+    def paint(self, painter, option, index):
+        option.state &= ~QStyle.StateFlag.State_HasFocus
+
+        # 悬停时先画一层圆角底色（选中项不叠加，避免盖住选中态）
+        if (option.state & QStyle.StateFlag.State_MouseOver
+                and not option.state & QStyle.StateFlag.State_Selected):
+            color = self.hover_color
+            if color is None:
+                color = option.palette.color(
+                    option.palette.ColorGroup.Current,
+                    option.palette.ColorRole.AlternateBase,
+                ).name()
+            painter.save()
+            painter.setRenderHint(QPainter.Antialiasing)
+            painter.setPen(Qt.NoPen)
+            painter.setBrush(QColor(color))
+            rect = option.rect.adjusted(1, 1, -1, -1)
+            painter.drawRoundedRect(rect, self.radius, self.radius)
+            painter.restore()
+
+        super().paint(painter, option, index)
+
 
 #: 统一内容区参数（与 P1 审美方案一致）
 CONTENT_MAX_WIDTH = 960

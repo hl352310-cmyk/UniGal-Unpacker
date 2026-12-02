@@ -30,6 +30,7 @@ from PySide6.QtWidgets import (
 )
 
 from unigal.gui.theme import SEED_LABELS, SEEDS
+from unigal.gui.widgets import NoFocusFrameDelegate
 
 
 def _read_bool(settings, key: str, default: bool = True) -> bool:
@@ -91,17 +92,41 @@ class SettingsPage(QWidget):
         icons = make_nav_icons(
             self.controller.theme.palette(self.controller._app).on_surface
         )
-        for label, _method, icon_idx in self.GROUPS:
+        # 导航只显示前 5 组；「关于」改成页面底部的胶囊按钮（Kazumi 风格）
+        for label, _method, icon_idx in self.GROUPS[:5]:
             item = QListWidgetItem(icons[icon_idx % len(icons)], label)
             item.setSizeHint(QSize(148, 40))
             self.group_nav.addItem(item)
+        self.group_nav.setMouseTracking(True)
+        pal = self.controller.theme.palette(self.controller._app)
+        self.group_nav.setItemDelegate(
+            NoFocusFrameDelegate(self.group_nav, pal.surface_variant, radius=20)
+        )
         self.group_nav.currentRowChanged.connect(self._on_group_changed)
         root.addWidget(self.group_nav)
 
         # -- 右侧内容栈 ------------------------------------------
+        # 右侧 = 内容栈 + 底部「关于」胶囊按钮（Kazumi 风格）
+        right = QVBoxLayout()
+        right.setContentsMargins(0, 0, 0, 0)
+        right.setSpacing(0)
+
         self.group_stack = QStackedWidget()
         self.group_stack.setObjectName("settings-stack")
-        root.addWidget(self.group_stack, 1)
+        right.addWidget(self.group_stack, 1)
+
+        about_row = QHBoxLayout()
+        about_row.setContentsMargins(0, 8, 0, 16)
+        about_row.addStretch(1)
+        self.btn_about = QPushButton("关于 UniGal-Unpacker")
+        self.btn_about.setObjectName("about-pill")
+        self.btn_about.setCheckable(True)
+        self.btn_about.clicked.connect(self._show_about_page)
+        about_row.addWidget(self.btn_about)
+        about_row.addStretch(1)
+        right.addLayout(about_row)
+
+        root.addLayout(right, 1)
 
         settings = self.controller.settings
         for label, method_name, _icon_idx in self.GROUPS:
@@ -505,6 +530,8 @@ class SettingsPage(QWidget):
         """
         tile = QWidget()
         tile.setObjectName("settings-tile")
+        tile.setAttribute(Qt.WA_Hover, True)
+        tile.setAttribute(Qt.WA_StyledBackground, True)
         tile.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Minimum)
         row = QHBoxLayout(tile)
         row.setContentsMargins(0, 0, 0, 0)
@@ -540,6 +567,15 @@ class SettingsPage(QWidget):
     def _on_group_changed(self, row: int):
         if 0 <= row < self.group_stack.count():
             self.group_stack.setCurrentIndex(row)
+        btn = getattr(self, "btn_about", None)
+        if btn is not None and btn.isChecked():
+            btn.setChecked(False)
+
+    def _show_about_page(self):
+        """切到关于页（stack 最后一页），并清除左侧导航选中态。"""
+        self.group_stack.setCurrentIndex(self.group_stack.count() - 1)
+        self.group_nav.setCurrentRow(-1)
+        self.btn_about.setChecked(True)
 
     def _refresh_swatch(self):
         """同步隐藏 combo 与徽章选中态（reset 路径调用）。"""

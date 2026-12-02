@@ -2,9 +2,10 @@
 
 from __future__ import annotations
 
-from PySide6.QtCore import Qt
+from PySide6.QtCore import QEasingCurve, QPropertyAnimation, Qt
 from PySide6.QtWidgets import (
     QFrame,
+    QGraphicsOpacityEffect,
     QGridLayout,
     QHBoxLayout,
     QLabel,
@@ -61,6 +62,37 @@ class EnginesPage(QWidget):
     def resizeEvent(self, event):
         self._relayout()
         super().resizeEvent(event)
+
+    def showEvent(self, event):
+        """首次显示时卡片错峰淡入（每张延迟 20ms，总共 260ms）。"""
+        super().showEvent(event)
+        if getattr(self, "_intro_played", False) or not self._cards:
+            return
+        from unigal.gui.theme import DURATION_SHORT, anim_duration
+        app = self.controller._app if self.controller else None
+        duration = anim_duration(DURATION_SHORT, app)
+        if duration <= 0:
+            self._intro_played = True
+            return
+        self._intro_played = True
+        for i, card in enumerate(self._cards):
+            effect = QGraphicsOpacityEffect(card)
+            effect.setOpacity(0.0)
+            card.setGraphicsEffect(effect)
+            anim = QPropertyAnimation(effect, b"opacity", card)
+            anim.setDuration(duration)
+            anim.setStartValue(0.0)
+            anim.setEndValue(1.0)
+            anim.setEasingCurve(QEasingCurve.OutCubic)
+            # 用 QTimer 错峰启动
+            from PySide6.QtCore import QTimer
+            QTimer.singleShot(
+                i * 20,
+                lambda a=anim, c=card: (
+                    a.start(),
+                    a.finished.connect(lambda: c.setGraphicsEffect(None)),
+                ),
+            )
 
     def _relayout(self):
         cols = 3 if self.width() >= 1000 else 2

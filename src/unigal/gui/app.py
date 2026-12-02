@@ -281,19 +281,15 @@ class MainWindow(QMainWindow):
         # 选中态一致性：delegate 画 item 时抹掉 State_HasFocus，
         # 避免 Qt 给「刚点击的项」额外画一圈焦点框，而初始选中项没有。
         # 只去掉焦点框，不影响键盘上下键切换 currentRow。
-        from PySide6.QtWidgets import QStyle, QStyledItemDelegate
-
-        class _NoFocusFrameDelegate(QStyledItemDelegate):
-            def paint(self, painter, option, index):
-                option.state &= ~QStyle.StateFlag.State_HasFocus
-                super().paint(painter, option, index)
-
-        self.nav.setItemDelegate(_NoFocusFrameDelegate(self.nav))
+        from unigal.gui.widgets import NoFocusFrameDelegate
+        self.nav.setMouseTracking(True)  # 让 delegate 收到 State_MouseOver
+        self.nav.setItemDelegate(NoFocusFrameDelegate(self.nav, radius=8))
         self.nav.currentRowChanged.connect(self._on_nav_changed)
         root.addWidget(self.nav)
 
-        # 独立的滑动指示条（盖在导航项左侧，用 pos 动画跟随选中项）
-        self.nav_indicator = QFrame(self.nav)
+        # 独立的滑动指示条：放到 viewport 里，pos 与 visualItemRect 同坐标系，
+        # 避免 QListWidget 的 padding 让指示条偏到边缘外
+        self.nav_indicator = QFrame(self.nav.viewport())
         self.nav_indicator.setObjectName("nav-indicator")
         self.nav_indicator.setFixedSize(3, 28)
         self.nav_indicator.setAttribute(Qt.WA_TransparentForMouseEvents, True)
@@ -617,8 +613,22 @@ class MainWindow(QMainWindow):
         anim.setEndValue(target)
         anim.start()
 
+    def _flash_complete(self):
+        """完成微动效：进度条短暂闪 success 色，300ms 后恢复。"""
+        from PySide6.QtCore import QTimer
+        from unigal.gui.theme import DURATION_MEDIUM, anim_duration
+
+        if anim_duration(DURATION_MEDIUM, self._app) <= 0:
+            return
+        success = self.theme.palette(self._app).success
+        self.progress.setStyleSheet(
+            f"QProgressBar::chunk {{ background: {success}; border-radius: 8px; }}"
+        )
+        QTimer.singleShot(300, lambda: self.progress.setStyleSheet(""))
+
     def _on_finished(self, result):
         self.progress.setValue(100)
+        self._flash_complete()
         self._log(f"解包完成: {result.engine_name}")
         self._log(f"输出目录: {result.output_dir}")
         self._log(f"共解出 {result.total} 个文件")
@@ -634,6 +644,7 @@ class MainWindow(QMainWindow):
 
     def _on_batch_finished(self, report):
         self.progress.setValue(100)
+        self._flash_complete()
         self._log(f"批量扫描完成: 发现 {report.archives_found} 个封包")
         self._log(f"成功解包: {len(report.results)} 个")
         self._log(f"共解出 {report.total_files} 个文件，失败 {report.total_failed}")
