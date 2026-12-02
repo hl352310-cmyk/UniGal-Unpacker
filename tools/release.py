@@ -173,8 +173,15 @@ def step_publish(v: str) -> None:
     env = os.environ.copy()
     env["TWINE_USERNAME"] = "__token__"
     env["TWINE_PASSWORD"] = token
+    # dist/ 下还有 desktop/、installer/ 等目录，只上传本版本的构建产物文件
+    artifacts = [
+        p for p in (ROOT / "dist").iterdir()
+        if p.is_file() and p.suffix in (".whl", ".gz") and v in p.name
+    ]
+    if len(artifacts) != 2:
+        raise ReleaseError(f"待上传产物数量异常: {[p.name for p in artifacts]}")
     cp = subprocess.run(
-        [sys.executable, "-m", "twine", "upload", *map(str, (ROOT / "dist").glob("*"))],
+        [sys.executable, "-m", "twine", "upload", *map(str, artifacts)],
         cwd=ROOT, env=env, text=True,
     )
     if cp.returncode != 0:
@@ -217,7 +224,9 @@ def step_github(v: str) -> None:
     print(f"  Release: {rel['html_url']}")
 
     for asset in sorted((ROOT / "dist").iterdir()):
-        if not asset.is_file():
+        if not asset.is_file() or asset.suffix not in (".whl", ".gz"):
+            continue
+        if v not in asset.name:
             continue
         data = asset.read_bytes()
         url = f"https://uploads.github.com/repos/{REPO}/releases/{release_id}/assets?name={asset.name}"
