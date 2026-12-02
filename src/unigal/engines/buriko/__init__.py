@@ -57,7 +57,12 @@ class BurikoAdapter(EngineAdapter):
     ) -> UnpackResult:
         result = UnpackResult(archive_path=archive_path, engine_name=self.display_name)
         with open_archive(archive_path) as data:
-            entries = _arc.parse_arc(data)
+            try:
+                entries = _arc.parse_arc(data)
+            except ValueError as exc:
+                result.warnings.append(f"ARC20 索引解析失败: {exc}")
+                result.failed += 1
+                return result
             total = len(entries)
             alloc = PathAllocator(output_dir)
             for i, e in enumerate(entries):

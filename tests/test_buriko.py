@@ -72,6 +72,30 @@ class TestBse:
         assert arc.strip_bse(b"ordinary data") == b"ordinary data"
 
 
+def _build_dsc(output: bytes, symbols: list[int]) -> bytes:
+    """构造最小合法 DSC 流。symbols 为 Huffman 树里的字节符号（depth=1）。
+
+    深度表按 ``(src - update_key()) & 0xFF`` 解码，这里反推 src。
+    """
+    dec = arc._BgiDecoderBase(b"", 0, 0, 0x20)
+    keys = [dec.update_key() for _ in range(512)]
+    depths = [1 if i in symbols else 0 for i in range(512)]
+    table = bytes((d + k) & 0xFF for d, k in zip(depths, keys))
+
+    bits = ""
+    for c in output:
+        idx = symbols.index(c)
+        bits += "0" if idx == 0 else "1"
+    bits += "0" * ((8 - len(bits) % 8) % 8)
+    stream = bytes(int(bits[i:i + 8], 2) for i in range(0, len(bits), 8))
+
+    head = bytearray(arc.DSC_MAGIC.ljust(0x10, b"\0"))
+    head += struct.pack("<I", 0)  # key
+    head += struct.pack("<II", len(output), len(output))  # size, dec_count
+    head += b"\0" * (0x20 - len(head))
+    return bytes(head) + table + stream
+
+
 class TestDsc:
     def test_rot_helpers(self):
         assert arc._rotl8(0b10000001, 1) == 0b00000011
@@ -81,6 +105,22 @@ class TestDsc:
         with pytest.raises(ValueError):
             arc.decompress_dsc(b"not dsc")
 
+    def test_huffman_decode(self):
+        out = b"ABABBA"
+        assert arc.decompress_dsc(_build_dsc(out, [0x41, 0x42])) == out
+
+    def test_huffman_eof(self):
+        # dec_count 比位流能提供的符号多 → 位流提前结束
+        blob = bytearray(_build_dsc(b"AB", [0x41, 0x42]))
+        struct.pack_into("<I", blob, 0x18, 100)
+        with pytest.raises(ValueError, match="提前结束"):
+            arc.decompress_dsc(bytes(blob))
+
+    def test_single_symbol(self):
+        # 只有一个符号时树会退化，但应能解码
+        out = b"AAAA"
+        assert arc.decompress_dsc(_build_dsc(out, [0x41])) == out
+
 
 class TestClassify:
     def test_kinds(self):
@@ -88,3 +128,99 @@ class TestClassify:
         assert classify("voice/v001.ogg") == ResourceKind.AUDIO
         assert classify("scn/_bp") == ResourceKind.SCRIPT
         assert classify("unknown.xyz") == ResourceKind.MISC
+
+
+class TestBurikoAdapter:
+    def test_list_and_unpack(self, tmp_path):
+        from unigal import BurikoAdapter
+
+        p = tmp_path / "autoload.arc"
+        p.write_bytes(_build_arc([("bg/bg001.bmp", b"BM" + b"\0" * 14), ("scn/_bp", b"script")]))
+        ad = BurikoAdapter()
+        assert ad.can_handle(p)
+        assert [e.name for e in ad.list_entries(p)] == ["bg/bg001.bmp", "scn/_bp"]
+        result = ad.unpack(p, tmp_path / "out")
+        assert result.failed == 0
+        assert len(result.items) == 2
+        assert result.items[0].path.read_bytes().startswith(b"BM")
+
+    def test_can_handle_rejects_other(self, tmp_path):
+        from unigal import BurikoAdapter
+
+        p = tmp_path / "x.arc"
+        p.write_bytes(b"NOPE ARC20" + b"\0" * 32)
+        assert not BurikoAdapter().can_handle(p)
+        assert not BurikoAdapter().can_handle(tmp_path / "missing.arc")
+
+    def test_unpack_filter_and_progress(self, tmp_path):
+        from unigal import BurikoAdapter
+        from unigal.core.filters import FilterSpec
+
+        p = tmp_path / "a.arc"
+        p.write_bytes(_build_arc([("keep.bmp", b"BM"), ("skip.txt", b"xx")]))
+        seen: list[int] = []
+        result = BurikoAdapter().unpack(
+            p, tmp_path / "out",
+            filters=FilterSpec(include=["*.bmp"]),
+            progress=lambda done, total: seen.append(done),
+        )
+        assert result.failed == 0
+        assert [i.original_name for i in result.items] == ["keep.bmp"]
+        assert result.skipped == 1
+        assert seen == [1, 2]
+
+    def test_unpack_bad_archive(self, tmp_path):
+        from unigal import BurikoAdapter
+
+        p = tmp_path / "bad.arc"
+        p.write_bytes(b"BURIKO ARC20" + b"\xff" * 16)
+        result = BurikoAdapter().unpack(p, tmp_path / "out")
+        assert result.items == []
+
+
+class TestBurikoAdapter:
+    def test_list_and_unpack(self, tmp_path):
+        from unigal import BurikoAdapter
+
+        p = tmp_path / "autoload.arc"
+        p.write_bytes(_build_arc([("bg/bg001.bmp", b"BM" + b"\0" * 14), ("scn/_bp", b"script")]))
+        ad = BurikoAdapter()
+        assert ad.can_handle(p)
+        assert [e.name for e in ad.list_entries(p)] == ["bg/bg001.bmp", "scn/_bp"]
+        result = ad.unpack(p, tmp_path / "out")
+        assert result.failed == 0
+        assert len(result.items) == 2
+        assert result.items[0].path.read_bytes().startswith(b"BM")
+
+    def test_can_handle_rejects_other(self, tmp_path):
+        from unigal import BurikoAdapter
+
+        p = tmp_path / "x.arc"
+        p.write_bytes(b"NOPE ARC20" + b"\0" * 32)
+        assert not BurikoAdapter().can_handle(p)
+        assert not BurikoAdapter().can_handle(tmp_path / "missing.arc")
+
+    def test_unpack_filter_and_progress(self, tmp_path):
+        from unigal import BurikoAdapter
+        from unigal.core.filters import FilterSpec
+
+        p = tmp_path / "a.arc"
+        p.write_bytes(_build_arc([("keep.bmp", b"BM"), ("skip.txt", b"xx")]))
+        seen: list[int] = []
+        result = BurikoAdapter().unpack(
+            p, tmp_path / "out",
+            filters=FilterSpec(include=["*.bmp"]),
+            progress=lambda done, total: seen.append(done),
+        )
+        assert result.failed == 0
+        assert [i.original_name for i in result.items] == ["keep.bmp"]
+        assert result.skipped == 1
+        assert seen == [1, 2]
+
+    def test_unpack_bad_archive(self, tmp_path):
+        from unigal import BurikoAdapter
+
+        p = tmp_path / "bad.arc"
+        p.write_bytes(b"BURIKO ARC20" + b"\xff" * 16)
+        result = BurikoAdapter().unpack(p, tmp_path / "out")
+        assert result.items == []
