@@ -554,6 +554,7 @@ class KirikiriAdapter(EngineAdapter):
             out_path = alloc.allocate(final_name)
             out_path.parent.mkdir(parents=True, exist_ok=True)
             out_path.write_bytes(content)
+            final_path = out_path   # 可能被 pimg 解码改为指向首个 PNG
 
             metadata = {
                 "segments": len(entry.segments),
@@ -574,10 +575,14 @@ class KirikiriAdapter(EngineAdapter):
                 decoded = self._try_decode_pimg(content, out_path, result)
                 if decoded:
                     metadata["decoded_png"] = [str(p) for p in decoded]
+                    if not out_path.exists():
+                        # 原始 pimg 已删除：item 指向首个 PNG，语义才正确
+                        final_path = decoded[0]
+                        metadata["pimg_chunks"] = len(decoded)
 
             item = ResourceItem(
                 original_name=rel_name,
-                path=out_path,
+                path=final_path,
                 size=entry.comp_size,
                 uncompressed_size=entry.orig_size,
                 compressed=any(s.compressed for s in entry.segments),
@@ -607,7 +612,11 @@ class KirikiriAdapter(EngineAdapter):
 
     @staticmethod
     def _try_decode_pimg(content: bytes, pimg_path, result) -> list[Path]:
-        """把 PSB 容器拆块解码成 PNG，返回写出的路径列表（不抛异常）。"""
+        """把 PSB 容器拆块解码成 PNG，返回写出的路径列表（不抛异常）。
+
+        全部块解码成功时删除原始 ``.pimg``：它是用户打不开的私有格式，
+        内容已完整转到 PNG；有块失败时保留原文件，避免丢失数据。
+        """
         try:
             images = _pimg.decode_pimg(content)
         except (_psb.PsbFormatError, ValueError) as e:
@@ -616,11 +625,13 @@ class KirikiriAdapter(EngineAdapter):
 
         multi = len(images) > 1
         written: list[Path] = []
+        failed = False
         # 注意不能用 pimg_path.stem：归档内路径可能带子目录（如 backlog_@cursor/lay.png），
         # stem 会包含 "/"，拼出来的名字再交给 with_name 会抛 ValueError。
         base = pimg_path.name.rsplit(".", 1)[0]
         for im in images:
             if not im.ok:
+                failed = True
                 result.warnings.append(
                     f"pimg 块 {im.name or im.index} 解码失败 {pimg_path.name}: {im.error}"
                 )
@@ -633,6 +644,12 @@ class KirikiriAdapter(EngineAdapter):
             out = pimg_path.with_name(name)
             out.write_bytes(im.png)
             written.append(out)
+        # 全部块成功才删原始 pimg；有失败则保留供用户手动处理
+        if written and not failed:
+            try:
+                pimg_path.unlink()
+            except OSError:
+                pass
         return written
 
     def _parse_encrypted(self, data, cx, result) -> tuple[list, int]:
