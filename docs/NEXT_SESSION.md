@@ -46,11 +46,11 @@
 
 > 上传 Release 产物时 `uploads.github.com` 代理 502，改用 curl 成功。
 
-## 当前状态（2026-12-02 10:52 校正）
+## 当前状态（2026-12-02 11:09 校正）
 
-- 版本：**1.0.0 稳定版**（已发布），tag `v1.0.0` → `db6e2b6`
+- 版本：**1.0.1**（已发布），tag `v1.0.1` → `0b932b3`
 - 工作区：干净，`main` 与 `origin/main` 同步
-- 测试：**403 项通过**；CI 6 job 全绿
+- 测试：**417 项通过**；CI 6 job 全绿（覆盖率 75.33%，门槛 73%）
 - 引擎：**12 个**（yu-ris / kirikiri / renpy / reallive / pak / buriko /
   g00 / keypak / lac / kif / ovk / owp）
 - 公共 API 已冻结（`docs/API-STABILITY.md`），冻结断言不要动
