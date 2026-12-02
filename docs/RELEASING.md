@@ -1,6 +1,6 @@
 # 发布操作手册
 
-本文件记录 0.1.0 / 0.1.1 / 0.2.0 / 0.3.0 / 0.4.0 / 0.5.0 的发布状态。
+本文件记录 0.1.0 / 0.1.1 / 0.2.0 / 0.3.0 / 0.4.0 / 0.5.0 / 0.5.1 的发布状态。
 
 **PyPI 已发布**：
 - https://pypi.org/project/unigal-unpacker/0.1.0/
@@ -9,13 +9,16 @@
 - https://pypi.org/project/unigal-unpacker/0.3.0/
 - https://pypi.org/project/unigal-unpacker/0.4.0/
 - https://pypi.org/project/unigal-unpacker/0.5.0/
+- https://pypi.org/project/unigal-unpacker/0.5.1/
 
 各版本均用隔离 venv 从 PyPI 安装验证：API / CLI / 真实解包端到端全部通过。
 
-**GitHub**：六个版本的提交与 tag 均已推送，Release 均已创建（2026-12-01）：
+**GitHub**：七个版本的提交与 tag 均已推送，Release 均已创建
+（0.5.1 于 2026-12-02）：
 
 | 版本 | tag | Release | 构建产物 |
 |---|---|---|---|
+| 0.5.1 | `v0.5.1` → `3b824a3` | ✅ | wheel + sdist |
 | 0.5.0 | `v0.5.0` → `9c736ce` | ✅ | wheel + sdist |
 | 0.4.0 | `v0.4.0` → `f476055` | ✅ | wheel + sdist |
 | 0.3.0 | `v0.3.0` → `8db8c6b` | ✅ | wheel + sdist |
