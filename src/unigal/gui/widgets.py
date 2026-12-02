@@ -37,7 +37,10 @@ class ContentArea(QWidget):
         self.inner = QWidget()
         self.inner.setObjectName("content-inner")
         self.inner.setMaximumWidth(CONTENT_MAX_WIDTH)
-        self.inner.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Preferred)
+        # 垂直必须 Expanding：outer 是 QHBoxLayout，它只管水平伸展，
+        # 若 inner 垂直方向是 Preferred，长页面（如设置页）的子控件
+        # 会被布局器压扁到只有几像素高。
+        self.inner.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Expanding)
 
         self.body = QVBoxLayout(self.inner)
         self.body.setContentsMargins(0, 0, 0, 0)

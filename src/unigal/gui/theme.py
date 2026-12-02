@@ -271,7 +271,8 @@ QPlainTextEdit, QTextEdit {{
 QFrame#card {{
     background: {p.surface_variant};
     border-radius: {IMG_RADIUS}px;
-    padding: {SAFE_SPACE}px;
+    /* 不用 QSS padding：它会参与布局计算，与 QVBoxLayout 的
+       contentsMargins 叠加后把子控件压扁（实测高度只剩 0~3px）。 */
 }}
 /* 文字四级层级：20 主标题 / 15 区块 / 13 正文 / 12 辅助 */
 QLabel#title {{ font-size: {FS_TITLE}px; font-weight: 500; color: {p.on_surface}; }}

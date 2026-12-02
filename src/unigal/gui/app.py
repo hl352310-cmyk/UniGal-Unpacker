@@ -196,10 +196,24 @@ class SettingsDialog(QDialog):
 class MainWindow(QMainWindow):
     def __init__(self):
         super().__init__()
+        from PySide6.QtCore import QSettings
+
+        self.settings = QSettings("UniGal-Unpacker", "Desktop")
+        self._app = QApplication.instance()
+        self.theme = ThemeManager(self.settings)
+
         self.setWindowTitle(f"UniGal-Unpacker v{__version__}")
-        self.resize(1200, 800)
         self.setMinimumSize(840, 600)
         self.setAcceptDrops(True)
+
+        remember = str(self.settings.value("remember_geometry", "true")).lower() in (
+            "true", "1", "yes"
+        )
+        geometry = self.settings.value("window_geometry")
+        if remember and geometry:
+            self.restoreGeometry(geometry)
+        else:
+            self.resize(1200, 800)
 
         self.orchestrator = Orchestrator(default_registry())
         self.worker: UnpackWorker | None = None
@@ -208,10 +222,6 @@ class MainWindow(QMainWindow):
         self.batch_mode = False
         self.rar_unavailable = False
         self.key_blocks: list[int] | None = None
-        from PySide6.QtCore import QSettings
-        self.settings = QSettings("UniGal-Unpacker", "Desktop")
-        self._app = QApplication.instance()
-        self.theme = ThemeManager(self.settings)
 
         self._build_ui()
         self.theme.apply(self._app)
@@ -244,6 +254,18 @@ class MainWindow(QMainWindow):
             item = QListWidgetItem(icon, name)
             item.setSizeHint(QSize(104, 36))
             self.nav.addItem(item)
+
+        # 选中态一致性：delegate 画 item 时抹掉 State_HasFocus，
+        # 避免 Qt 给「刚点击的项」额外画一圈焦点框，而初始选中项没有。
+        # 只去掉焦点框，不影响键盘上下键切换 currentRow。
+        from PySide6.QtWidgets import QStyle, QStyledItemDelegate
+
+        class _NoFocusFrameDelegate(QStyledItemDelegate):
+            def paint(self, painter, option, index):
+                option.state &= ~QStyle.StateFlag.State_HasFocus
+                super().paint(painter, option, index)
+
+        self.nav.setItemDelegate(_NoFocusFrameDelegate(self.nav))
         self.nav.currentRowChanged.connect(self._on_nav_changed)
         root.addWidget(self.nav)
 
@@ -259,7 +281,9 @@ class MainWindow(QMainWindow):
             self.pages.addWidget(page)
         root.addWidget(self.pages, 1)
 
-        self.nav.setCurrentRow(0)
+        startup = max(0, min(self.pages.count() - 1,
+                             int(self.settings.value("startup_page", 0))))
+        self.nav.setCurrentRow(startup)
 
         # 兼容代理：让旧测试与旧代码访问的控件名继续可用
         # btn_settings 保留为一个不显示的哑按钮，_set_running 会禁用它，
@@ -369,7 +393,8 @@ class MainWindow(QMainWindow):
         fmt = detect_container_format(path)
         self.batch_mode = path.is_dir() or fmt is not None
         self.file_label.setText(str(path) + ("  [批量扫描]" if self.batch_mode else ""))
-        self.edit_output.setText(str(path.with_name(f"{path.stem}_unpacked")))
+        suffix = str(self.settings.value("output_suffix", "_unpacked"))
+        self.edit_output.setText(str(path.with_name(f"{path.stem}{suffix}")))
 
         self.rar_unavailable = False
         if self.batch_mode:
@@ -418,6 +443,8 @@ class MainWindow(QMainWindow):
             f"{self.current_archive.stem}_unpacked"
         )
 
+        self.settings.setValue("last_output_dir", str(output_dir))
+
         self._set_running(True)
         self.progress.setValue(0)
         self._log(f"开始解包: {self.current_archive.name}")
@@ -465,7 +492,10 @@ class MainWindow(QMainWindow):
         for w in result.warnings:
             self._log(f"[警告] {w}")
         self._set_running(False)
-        QMessageBox.information(self, "完成", f"解包完成，共 {result.total} 个文件")
+        if str(self.settings.value("notify_on_complete", "true")).lower() in (
+            "true", "1", "yes"
+        ):
+            QMessageBox.information(self, "完成", f"解包完成，共 {result.total} 个文件")
 
     def _on_batch_finished(self, report):
         self.progress.setValue(100)
@@ -478,10 +508,13 @@ class MainWindow(QMainWindow):
         for err in report.errors:
             self._log(f"[提示] {err}")
         self._set_running(False)
-        QMessageBox.information(
-            self, "批量解包完成",
-            f"发现 {report.archives_found} 个封包，解出 {report.total_files} 个文件",
-        )
+        if str(self.settings.value("notify_on_complete", "true")).lower() in (
+            "true", "1", "yes"
+        ):
+            QMessageBox.information(
+                self, "批量解包完成",
+                f"发现 {report.archives_found} 个封包，解出 {report.total_files} 个文件",
+            )
 
     def _on_failed(self, msg: str):
         self._log(f"[错误] {msg}")
@@ -507,6 +540,15 @@ class MainWindow(QMainWindow):
 
     def _log(self, text: str):
         self.log.appendPlainText(text)
+
+    def closeEvent(self, event):
+        """退出时保存窗口几何，供「记住窗口大小与位置」使用。"""
+        remember = str(self.settings.value("remember_geometry", "true")).lower() in (
+            "true", "1", "yes"
+        )
+        if remember:
+            self.settings.setValue("window_geometry", self.saveGeometry())
+        super().closeEvent(event)
 
 
 def main() -> int:

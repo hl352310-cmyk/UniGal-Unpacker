@@ -169,7 +169,10 @@ class WorkbenchPage(QWidget):
         self.chk_organize = QCheckBox(
             "自动按资源类型分类到子目录（取消勾选则保留包内原始结构）"
         )
-        self.chk_organize.setChecked(True)
+        default_organize = self.controller.settings.value("default_organize", "true")
+        self.chk_organize.setChecked(
+            str(default_organize).lower() in ("true", "1", "yes")
+        )
         cfg_lay.addWidget(self.chk_organize)
 
         row3 = QHBoxLayout()
@@ -230,6 +233,9 @@ class WorkbenchPage(QWidget):
         self.log.setReadOnly(True)
         self.log.setFixedHeight(160)
         self.log.setPlaceholderText("解包日志…")
+        self.log.setMaximumBlockCount(
+            int(self.controller.settings.value("log_max_lines", 500))
+        )
         log_lay.addWidget(self.log)
         layout.addWidget(log_card)
 

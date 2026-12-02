@@ -1,11 +1,18 @@
-"""设置页：外观 + 解包参数。
+"""设置页：外观 / 解包 / 界面 / 性能 / 存储与日志 / 关于。
 
-沿用 Kazumi 的 SettingsTile 模式：内容区最大宽度 960 居中，
-每行 = 左侧标题/描述 + 右侧控件，不用 QFormLayout（避免左对齐留白）。
+参照 Kazumi 的分类组织方式，但每一选项都接到真实行为：
+- 解包项 → UnpackWorker 参数
+- 界面项 → MainWindow 启动时与 closeEvent
+- 性能项 → 只读展示可选加速依赖状态
 """
 
 from __future__ import annotations
 
+import importlib.util
+
+from PySide6.QtCore import QUrl, Qt
+from PySide6.QtGui import QDesktopServices
+from PySide6.QtWidgets import QSizePolicy
 from PySide6.QtWidgets import (
     QCheckBox,
     QComboBox,
@@ -13,7 +20,9 @@ from PySide6.QtWidgets import (
     QFrame,
     QHBoxLayout,
     QLabel,
+    QLineEdit,
     QPushButton,
+    QScrollArea,
     QSpinBox,
     QVBoxLayout,
     QWidget,
@@ -21,6 +30,25 @@ from PySide6.QtWidgets import (
 
 from unigal.gui.theme import SEED_LABELS, SEEDS
 from unigal.gui.widgets import ContentArea
+
+
+def _read_bool(settings, key: str, default: bool = True) -> bool:
+    """QSettings 跨版本可能返回 bool 或字符串，统一读取。"""
+    value = settings.value(key, default)
+    if isinstance(value, bool):
+        return value
+    return str(value).lower() in ("true", "1", "yes")
+
+
+def _acceleration_status() -> tuple[str, str]:
+    """只读展示可选加速依赖是否安装。"""
+    numpy_ok = importlib.util.find_spec("numpy") is not None
+    numba_ok = importlib.util.find_spec("numba") is not None
+    if numpy_ok and numba_ok:
+        return "已启用", "numpy + numba 已安装，图像解码使用 JIT 加速"
+    if numpy_ok:
+        return "部分启用", "仅 numpy 可用；安装 numba 可获得 JIT 加速"
+    return "未启用", "未安装可选加速依赖，功能完整但处理速度较慢"
 
 
 class SettingsPage(QWidget):
@@ -35,8 +63,16 @@ class SettingsPage(QWidget):
     def _build(self):
         root = QVBoxLayout(self)
         root.setContentsMargins(0, 0, 0, 0)
+
+        # 设置项变多后内容高度超过窗口，必须用 QScrollArea 包裹，
+        # 否则布局器会把各 card 内的 tile 压扁到几像素。
+        scroll = QScrollArea()
+        scroll.setWidgetResizable(True)
+        scroll.setFrameShape(QScrollArea.NoFrame)
+        root.addWidget(scroll)
+
         content = ContentArea()
-        root.addWidget(content)
+        scroll.setWidget(content)
 
         layout = content.body
         layout.setSpacing(16)
@@ -45,8 +81,22 @@ class SettingsPage(QWidget):
         title.setObjectName("title")
         layout.addWidget(title)
 
-        # -- 外观 --------------------------------------------------
+        settings = self.controller.settings
+
+        self._build_appearance(layout)
+        self._build_unpack(layout, settings)
+        self._build_interface(layout, settings)
+        self._build_performance(layout)
+        self._build_storage(layout, settings)
+        self._build_about(layout)
+
+        layout.addStretch(1)
+
+    # -- 外观 ------------------------------------------------------
+
+    def _build_appearance(self, layout):
         appearance = self._section("外观", layout)
+
         self.cmb_mode = QComboBox()
         self.cmb_mode.addItems(["跟随系统", "浅色", "深色"])
         self.cmb_mode.setCurrentIndex(
@@ -55,7 +105,7 @@ class SettingsPage(QWidget):
             )
         )
         self.cmb_mode.currentIndexChanged.connect(self._on_appearance_changed)
-        appearance.addLayout(self._tile(
+        appearance.addWidget(self._tile(
             "主题模式", "跟随系统 / 浅色 / 深色", self.cmb_mode
         ))
 
@@ -66,12 +116,14 @@ class SettingsPage(QWidget):
         if idx >= 0:
             self.cmb_seed.setCurrentIndex(idx)
         self.cmb_seed.currentIndexChanged.connect(self._on_seed_changed)
+        self.cmb_seed.setMinimumWidth(140)
         self.seed_swatch = QLabel()
         self.seed_swatch.setFixedSize(20, 20)
         seed_row = QHBoxLayout()
-        seed_row.addWidget(self.cmb_seed, 1)
+        seed_row.setContentsMargins(0, 0, 0, 0)
+        seed_row.addWidget(self.cmb_seed)
         seed_row.addWidget(self.seed_swatch)
-        appearance.addLayout(self._tile(
+        appearance.addWidget(self._tile(
             "主题色", "决定按钮、进度条与选中态颜色", seed_row
         ))
         self._refresh_swatch()
@@ -79,13 +131,12 @@ class SettingsPage(QWidget):
         self.chk_oled = QCheckBox()
         self.chk_oled.setChecked(self.controller.theme.oled)
         self.chk_oled.stateChanged.connect(self._on_appearance_changed)
-        appearance.addLayout(self._tile(
+        appearance.addWidget(self._tile(
             "OLED 纯黑",
             "深色模式下使用纯黑背景，可省电并减少发光",
             self.chk_oled,
         ))
 
-        # 恢复默认：描边次按钮，放卡片右下角
         reset_row = QHBoxLayout()
         reset_row.addStretch(1)
         reset = QPushButton("恢复默认外观")
@@ -94,10 +145,11 @@ class SettingsPage(QWidget):
         reset_row.addWidget(reset)
         appearance.addLayout(reset_row)
 
-        # -- 解包 --------------------------------------------------
+    # -- 解包 ------------------------------------------------------
+
+    def _build_unpack(self, layout, settings):
         unpack = self._section("解包", layout)
 
-        settings = self.controller.settings
         self.spin_max = QDoubleSpinBox()
         self.spin_max.setRange(0.0, 1024.0)
         self.spin_max.setDecimals(1)
@@ -107,7 +159,7 @@ class SettingsPage(QWidget):
         self.spin_max.valueChanged.connect(
             lambda v: settings.setValue("max_extract_gb", v)
         )
-        unpack.addLayout(self._tile(
+        unpack.addWidget(self._tile(
             "解压上限", "0 = 不限制（风险自负）；压缩包解压时生效", self.spin_max
         ))
 
@@ -118,11 +170,135 @@ class SettingsPage(QWidget):
         self.spin_group.valueChanged.connect(
             lambda v: settings.setValue("group_threshold", v)
         )
-        unpack.addLayout(self._tile(
+        unpack.addWidget(self._tile(
             "每目录文件上限", "输出分组超过此值则按文件名前缀细分", self.spin_group
         ))
 
-        # -- 关于 --------------------------------------------------
+        self.chk_default_organize = QCheckBox()
+        self.chk_default_organize.setChecked(
+            _read_bool(settings, "default_organize", True)
+        )
+        self.chk_default_organize.stateChanged.connect(
+            lambda: settings.setValue(
+                "default_organize", self.chk_default_organize.isChecked()
+            )
+        )
+        unpack.addWidget(self._tile(
+            "默认按类型分类",
+            "新建解包任务时默认勾选；关闭则保留包内原始结构",
+            self.chk_default_organize,
+        ))
+
+        self.edit_suffix = QLineEdit(
+            str(settings.value("output_suffix", "_unpacked"))
+        )
+        self.edit_suffix.setPlaceholderText("_unpacked")
+        self.edit_suffix.setMaximumWidth(180)
+        self.edit_suffix.editingFinished.connect(
+            lambda: settings.setValue(
+                "output_suffix", self.edit_suffix.text().strip() or "_unpacked"
+            )
+        )
+        unpack.addWidget(self._tile(
+            "输出目录后缀", "自动填充输出路径时附加在封包名后", self.edit_suffix
+        ))
+
+        self.chk_notify = QCheckBox()
+        self.chk_notify.setChecked(_read_bool(settings, "notify_on_complete", True))
+        self.chk_notify.stateChanged.connect(
+            lambda: settings.setValue(
+                "notify_on_complete", self.chk_notify.isChecked()
+            )
+        )
+        unpack.addWidget(self._tile(
+            "完成后弹出提示", "关闭后仅在日志区显示结果，不打断操作", self.chk_notify
+        ))
+
+    # -- 界面 ------------------------------------------------------
+
+    def _build_interface(self, layout, settings):
+        interface = self._section("界面", layout)
+
+        self.cmb_startup = QComboBox()
+        self.cmb_startup.addItems(["工作台", "引擎", "历史", "设置"])
+        self.cmb_startup.setCurrentIndex(
+            max(0, min(3, int(settings.value("startup_page", 0))))
+        )
+        self.cmb_startup.currentIndexChanged.connect(
+            lambda i: settings.setValue("startup_page", i)
+        )
+        interface.addWidget(self._tile(
+            "启动页面", "下次启动时打开的页面", self.cmb_startup
+        ))
+
+        self.chk_geometry = QCheckBox()
+        self.chk_geometry.setChecked(
+            _read_bool(settings, "remember_geometry", True)
+        )
+        self.chk_geometry.stateChanged.connect(
+            lambda: settings.setValue(
+                "remember_geometry", self.chk_geometry.isChecked()
+            )
+        )
+        interface.addWidget(self._tile(
+            "记住窗口大小与位置", "下次启动恢复上次的窗口布局", self.chk_geometry
+        ))
+
+        self.spin_log_lines = QSpinBox()
+        self.spin_log_lines.setRange(50, 5000)
+        self.spin_log_lines.setSingleStep(50)
+        self.spin_log_lines.setValue(int(settings.value("log_max_lines", 500)))
+        self.spin_log_lines.valueChanged.connect(self._on_log_lines_changed)
+        interface.addWidget(self._tile(
+            "日志保留行数", "超出后自动丢弃旧日志，避免长时间运行占用内存",
+            self.spin_log_lines,
+        ))
+
+    # -- 性能 ------------------------------------------------------
+
+    def _build_performance(self, layout):
+        performance = self._section("性能", layout)
+        status, detail = _acceleration_status()
+        status_label = QLabel(status)
+        status_label.setObjectName("section-title")
+        performance.addWidget(status_label)
+        hint = QLabel(detail)
+        hint.setObjectName("hint")
+        hint.setWordWrap(True)
+        performance.addWidget(hint)
+        note = QLabel(
+            "加速依赖为可选安装，不影响功能正确性；逐像素结果一致。"
+        )
+        note.setObjectName("hint")
+        note.setWordWrap(True)
+        performance.addWidget(note)
+
+    # -- 存储与日志 ------------------------------------------------
+
+    def _build_storage(self, layout, settings):
+        storage = self._section("存储与日志", layout)
+
+        self.btn_open_output = QPushButton("打开上次输出目录")
+        self.btn_open_output.setObjectName("secondary")
+        last_output = str(settings.value("last_output_dir", ""))
+        self.btn_open_output.setEnabled(bool(last_output))
+        self.btn_open_output.clicked.connect(self._open_last_output)
+        storage.addWidget(self._tile(
+            "输出目录", "在文件管理器中查看上一次解包的结果",
+            self.btn_open_output,
+        ))
+
+        reset_all = QPushButton("恢复全部默认设置")
+        reset_all.setObjectName("secondary")
+        reset_all.clicked.connect(self._reset_all)
+        storage.addWidget(self._tile(
+            "重置", "清除所有偏好设置并恢复默认值（不影响已解包文件）",
+            reset_all,
+        ))
+
+    # -- 关于 ------------------------------------------------------
+
+    def _build_about(self, layout):
         about = self._section("关于", layout)
         from unigal import __version__
         v = QLabel(f"UniGal-Unpacker v{__version__}")
@@ -137,7 +313,7 @@ class SettingsPage(QWidget):
             lbl.setObjectName("hint")
             about.addWidget(lbl)
 
-        layout.addStretch(1)
+    # -- 辅助 ------------------------------------------------------
 
     def _section(self, title: str, parent: QVBoxLayout) -> QVBoxLayout:
         frame = QFrame()
@@ -151,9 +327,19 @@ class SettingsPage(QWidget):
         parent.addWidget(frame)
         return lay
 
-    def _tile(self, title: str, desc: str, control) -> QHBoxLayout:
-        """Kazumi SettingsTile 模式：左侧标题+描述，右侧控件。"""
-        row = QHBoxLayout()
+    def _tile(self, title: str, desc: str, control) -> QWidget:
+        """Kazumi SettingsTile 模式：左侧标题+描述，右侧控件。
+
+        返回 QWidget 而非 QHBoxLayout：QWidget 有独立的 sizeHint，
+        多个 tile 放进 QVBoxLayout 时才能正确计算各自高度，不会重叠。
+        """
+        tile = QWidget()
+        tile.setObjectName("settings-tile")
+        tile.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Minimum)
+        row = QHBoxLayout(tile)
+        row.setContentsMargins(0, 0, 0, 0)
+        row.setSpacing(16)
+
         text = QVBoxLayout()
         t = QLabel(title)
         d = QLabel(desc)
@@ -161,12 +347,25 @@ class SettingsPage(QWidget):
         d.setWordWrap(True)
         text.addWidget(t)
         text.addWidget(d)
+        text.addStretch(1)
         row.addLayout(text, 1)
+
+        holder = QWidget()
+        holder.setMinimumWidth(240)
         if isinstance(control, QHBoxLayout):
-            row.addLayout(control)
+            holder.setLayout(control)
         else:
-            row.addWidget(control)
-        return row
+            h = QHBoxLayout(holder)
+            h.setContentsMargins(0, 0, 0, 0)
+            # 右对齐且不拉伸：QCheckBox 被拉伸成 240x16 后，
+            # hitButton() 对中心点返回 False，鼠标点击落在热区外，
+            # 看起来就像「复选框点不动」。
+            h.setAlignment(Qt.AlignRight)
+            h.addWidget(control, 0, Qt.AlignRight)
+        row.addWidget(holder, 0, Qt.AlignRight)
+        return tile
+
+    # -- 事件 ------------------------------------------------------
 
     def _refresh_swatch(self):
         key = self.controller.theme.seed
@@ -187,6 +386,31 @@ class SettingsPage(QWidget):
             mode=mode, oled=self.chk_oled.isChecked()
         )
         self.controller.theme.apply(self.controller._app)
+
+    def _on_log_lines_changed(self, value: int):
+        self.controller.settings.setValue("log_max_lines", value)
+        self.controller.workbench.log.setMaximumBlockCount(value)
+
+    def _open_last_output(self):
+        path = str(self.controller.settings.value("last_output_dir", ""))
+        if path:
+            QDesktopServices.openUrl(QUrl.fromLocalFile(path))
+
+    def _reset_all(self):
+        self.controller.settings.clear()
+        self.controller.theme.set(mode="system", seed="indigo", oled=False)
+        self.controller.theme.apply(self.controller._app)
+        self.cmb_mode.setCurrentIndex(0)
+        self.cmb_seed.setCurrentIndex(self.cmb_seed.findData("indigo"))
+        self.chk_oled.setChecked(False)
+        self.chk_default_organize.setChecked(True)
+        self.edit_suffix.setText("_unpacked")
+        self.chk_notify.setChecked(True)
+        self.cmb_startup.setCurrentIndex(0)
+        self.chk_geometry.setChecked(True)
+        self.spin_log_lines.setValue(500)
+        self._refresh_swatch()
+        self.btn_open_output.setEnabled(False)
 
     def _reset_appearance(self):
         self.controller.theme.set(mode="system", seed="indigo", oled=False)
