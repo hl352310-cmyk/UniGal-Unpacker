@@ -2,8 +2,6 @@
 
 from __future__ import annotations
 
-import colorsys
-
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import (
     QFrame,
@@ -16,13 +14,14 @@ from PySide6.QtWidgets import (
 
 from unigal import default_registry
 from unigal.core.engine import Capability
-from unigal.gui.theme import SEEDS, derive_palette
+from unigal.gui.theme import derive_palette
 from unigal.gui.widgets import ContentArea
 
 
 class EnginesPage(QWidget):
-    def __init__(self):
+    def __init__(self, controller=None):
         super().__init__()
+        self.controller = controller
         self.setObjectName("engines")
         self._cards = []
         self._build()
@@ -42,7 +41,13 @@ class EnginesPage(QWidget):
 
         adapters = sorted(default_registry().all(), key=lambda a: a.engine_id)
         stat = QLabel(f"{len(adapters)} 个引擎 · 全部扩展名自动识别")
-        stat.setObjectName("hint")
+        stat.setObjectName("engine-stat")
+        if self.controller is not None:
+            p = self.controller.theme.palette(self.controller._app)
+            stat.setStyleSheet(
+                f"background: {p.tertiary}; color: #FFFFFF; "
+                "border-radius: 8px; padding: 6px 12px;"
+            )
         layout.addWidget(stat)
 
         self.grid = QGridLayout()
@@ -121,17 +126,31 @@ class EnginesPage(QWidget):
             return "".join(seg[0] for seg in name.split("-")[:2]).upper()
         return name[:2].upper()
 
-    @staticmethod
-    def _badge_color(engine_id: str) -> str:
-        """同色系：靛蓝主色的 5 个明度档，按 engine_id 稳定分配。"""
-        base = derive_palette("indigo", dark=False).primary
-        r, g, b = (c / 255 for c in (
-            int(base[1:3], 16), int(base[3:5], 16), int(base[5:7], 16)
-        ))
-        h, _l, s = colorsys.rgb_to_hls(r, g, b)
-        shades = (0.42, 0.48, 0.54, 0.60, 0.66)
-        idx = sum(ord(c) for c in engine_id) % len(shades)
-        rr, gg, bb = colorsys.hls_to_rgb(h, shades[idx], s)
-        return "#{:02X}{:02X}{:02X}".format(
-            int(rr * 255), int(gg * 255), int(bb * 255)
-        )
+    def _badge_color(self, engine_id: str) -> str:
+        """用当前主题的 5 档卡片色，按 engine_id 稳定分配（换主题色联动）。"""
+        if self.controller is not None:
+            tones = self.controller.theme.palette(self.controller._app).card_tones
+        else:
+            tones = derive_palette("indigo", dark=False).card_tones
+        idx = sum(ord(c) for c in engine_id) % len(tones)
+        return tones[idx]
+
+    def refresh_theme(self) -> None:
+        """主题变更后刷新卡片色块与统计条。"""
+        for i, card in enumerate(self._cards):
+            badge = card.findChild(QLabel, "engine-badge")
+            if badge is not None:
+                adapter = sorted(default_registry().all(), key=lambda a: a.engine_id)[i]
+                badge.setStyleSheet(
+                    f"background: {self._badge_color(adapter.engine_id)}; "
+                    "color: #FFFFFF; border-radius: 8px; "
+                    "font-size: 13px; font-weight: 500;"
+                )
+        if self.controller is not None:
+            p = self.controller.theme.palette(self.controller._app)
+            stat = self.findChild(QLabel, "engine-stat")
+            if stat is not None:
+                stat.setStyleSheet(
+                    f"background: {p.tertiary}; color: #FFFFFF; "
+                    "border-radius: 8px; padding: 6px 12px;"
+                )

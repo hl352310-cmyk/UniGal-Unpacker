@@ -86,6 +86,9 @@ class UnpackWorker(QThread):
         organize_by_kind: bool = True,
         max_total_size: int = 10 * 1024**3,
         group_threshold: int = 300,
+        report: bool = False,
+        recursive: bool = True,
+        verify_magic: bool = True,
         parent=None,
     ):
         super().__init__(parent)
@@ -98,6 +101,9 @@ class UnpackWorker(QThread):
         self.organize_by_kind = organize_by_kind
         self.max_total_size = max_total_size
         self.group_threshold = group_threshold
+        self.report = report
+        self.recursive = recursive
+        self.verify_magic = verify_magic
         self._cancel_requested = False
 
     def request_cancel(self) -> None:
@@ -114,7 +120,7 @@ class UnpackWorker(QThread):
             if self.batch:
                 from unigal.core.batch import scan_unpack
 
-                report = scan_unpack(
+                scan_report = scan_unpack(
                     self.archive_path,
                     self.output_dir,
                     self.orchestrator.registry,
@@ -124,16 +130,20 @@ class UnpackWorker(QThread):
                     progress=lambda done, total, _name: self._on_progress(done, total),
                     key=self.key,
                     engine=self.engine,
+                    report=self.report,
+                    recursive=self.recursive,
+                    verify_magic=self.verify_magic,
                 )
-                self.batch_finished.emit(report)
+                self.batch_finished.emit(scan_report)
             else:
                 result = self.orchestrator.unpack(
                     self.archive_path,
                     self.output_dir,
-                    classify=True,
+                    classify=self.organize_by_kind,
                     progress=self._on_progress,
                     engine=self.engine,
                     key=self.key,
+                    report=self.report,
                 )
                 self.finished_ok.emit(result)
         except Cancelled:
@@ -291,7 +301,7 @@ class MainWindow(QMainWindow):
         # 页面容器
         self.pages = QStackedWidget()
         self.workbench = WorkbenchPage(self)
-        self.engines_page = EnginesPage()
+        self.engines_page = EnginesPage(self)
         self.history_page = HistoryPage(self)
         self.settings_page = SettingsPage(self)
         for page in (
@@ -322,6 +332,26 @@ class MainWindow(QMainWindow):
         self.btn_cancel = self.workbench.btn_cancel
         self.progress = self.workbench.progress
         self.log = self.workbench.log
+
+        # 键盘快捷键（P2c）
+        from PySide6.QtGui import QKeySequence, QShortcut
+        self.shortcut_open = QShortcut(QKeySequence.Open, self)
+        self.shortcut_open.activated.connect(self._open_file_shortcut)
+        self.shortcut_cancel = QShortcut(QKeySequence("Esc"), self)
+        self.shortcut_cancel.activated.connect(self._cancel_unpack)
+        self.shortcut_unpack = QShortcut(QKeySequence("Ctrl+Return"), self)
+        self.shortcut_unpack.activated.connect(self._start_unpack)
+
+    def _open_file_shortcut(self):
+        """Ctrl+O：切回工作台并打开文件选择框。"""
+        self.nav.setCurrentRow(0)
+        self._select_file()
+
+    def apply_theme(self) -> None:
+        """统一入口：应用主题并刷新随主题变化的页面。"""
+        self.theme.apply(self._app)
+        if hasattr(self, "engines_page"):
+            self.engines_page.refresh_theme()
 
     def _fade_in_page(self, page: QWidget) -> None:
         """页面切换淡入；系统要求减少动画时直接跳过。"""
@@ -467,6 +497,7 @@ class MainWindow(QMainWindow):
         )
 
         self.current_archive = path
+        self._record_recent(str(path))
         fmt = detect_container_format(path)
         self.batch_mode = path.is_dir() or fmt is not None
         self.file_label.setText(str(path) + ("  [批量扫描]" if self.batch_mode else ""))
@@ -541,6 +572,15 @@ class MainWindow(QMainWindow):
             organize_by_kind=self.chk_organize.isChecked(),
             max_total_size=SettingsDialog._max_bytes_from_settings(self.settings),
             group_threshold=int(self.settings.value("group_threshold", 300)),
+            report=str(self.settings.value("write_report", "false")).lower() in (
+                "true", "1", "yes"
+            ),
+            recursive=str(self.settings.value("batch_recursive", "true")).lower() in (
+                "true", "1", "yes"
+            ),
+            verify_magic=str(self.settings.value("verify_magic", "true")).lower() in (
+                "true", "1", "yes"
+            ),
         )
         self.worker.progress.connect(self._on_progress)
         self.worker.finished_ok.connect(self._on_finished)
@@ -650,10 +690,40 @@ class MainWindow(QMainWindow):
         self._busy_dots = (getattr(self, "_busy_dots", 0) + 1) % 4
         self.btn_unpack.setText("解包中" + "·" * self._busy_dots)
 
+    def _recent_files(self) -> list[str]:
+        raw = self.settings.value("recent_files", "")
+        return [p for p in str(raw).split("|") if p]
+
+    def _record_recent(self, path: str) -> None:
+        items = self._recent_files()
+        if path in items:
+            items.remove(path)
+        items.insert(0, path)
+        self.settings.setValue("recent_files", "|".join(items[:5]))
+        # 同步工作台下拉（若已构建）
+        combo = getattr(getattr(self, "workbench", None), "cmb_recent", None)
+        if combo is not None:
+            combo.blockSignals(True)
+            combo.clear()
+            combo.addItem("最近文件…", None)
+            for item in items[:5]:
+                combo.addItem(Path(item).name, item)
+            combo.setCurrentIndex(0)
+            combo.blockSignals(False)
+
+    def _open_recent(self, index: int) -> None:
+        if index <= 0:
+            return
+        path = self.workbench.cmb_recent.itemData(index)
+        if path and Path(path).exists():
+            self._set_archive(Path(path))
+
     def _log(self, text: str):
         """按前缀给日志着色，便于扫读（错误红 / 警告橙 / 完成绿）。"""
         from PySide6.QtGui import QTextCharFormat
+        from datetime import datetime
 
+        # 先按原始前缀判色，再加时间戳（避免时间戳破坏前缀匹配）
         color = None
         if text.startswith("[错误]"):
             color = "danger"
@@ -661,6 +731,11 @@ class MainWindow(QMainWindow):
             color = "warning"
         elif text.startswith(("解包完成", "批量扫描完成")):
             color = "success"
+
+        if str(self.settings.value("log_timestamp", "false")).lower() in (
+            "true", "1", "yes"
+        ):
+            text = f"[{datetime.now():%H:%M:%S}] {text}"
 
         fmt = QTextCharFormat()
         if color is not None:
@@ -673,6 +748,10 @@ class MainWindow(QMainWindow):
         cursor.insertText(text + "\n", fmt)
         cursor.movePosition(cursor.MoveOperation.End)
         self.log.setTextCursor(cursor)
+        if str(self.settings.value("log_auto_scroll", "true")).lower() in (
+            "true", "1", "yes"
+        ):
+            self.log.ensureCursorVisible()
 
     def closeEvent(self, event):
         """退出时保存窗口几何，供「记住窗口大小与位置」使用。"""

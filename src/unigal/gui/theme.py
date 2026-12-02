@@ -104,6 +104,10 @@ class Palette:
     success: str
     warning: str
     danger: str
+    #: 第三色相与 5 档卡片色（配色体系升级；默认值兼容旧构造点）
+    tertiary: str = "#6750A4"
+    on_tertiary: str = "#FFFFFF"
+    card_tones: tuple[str, ...] = ("#E8EAF6", "#C5CAE9", "#9FA8DA", "#5C6BC0", "#3949AB")
 
     def qcolor(self, name: str) -> QColor:
         return QColor(getattr(self, name))
@@ -178,11 +182,34 @@ def derive_palette(seed: str, dark: bool, oled: bool = False) -> Palette:
 
     on_primary = "#000000" if (dark and oled) else _on_color(primary)
 
+    # 三通道配色：secondary 同色相低饱和，tertiary 互补色相（+150°）
+    # 全部从同一个 seed 派生，换主题色时整组联动。
+    r, g, b = (c / 255 for c in _hex_to_rgb(base))
+    h, _l, _s = colorsys.rgb_to_hls(r, g, b)
+    tertiary_hue = (h + 150 / 360.0) % 1.0
+    tertiary = _rgb_to_hex(
+        tuple(c * 255 for c in colorsys.hls_to_rgb(
+            tertiary_hue, 0.62 if dark else 0.48, 0.32
+        ))
+    )
+    # 5 档卡片色：从 primary 派生，低饱和避免花哨
+    if dark:
+        tone_levels = (0.34, 0.30, 0.26, 0.22, 0.18)
+        tones = tuple(_set_hls(base, lightness=lv, saturation=0.28)
+                      for lv in tone_levels)
+    else:
+        tone_levels = (0.92, 0.86, 0.80, 0.72, 0.64)
+        tones = tuple(_set_hls(base, lightness=lv, saturation=0.36)
+                      for lv in tone_levels)
+
     return Palette(
         primary=primary,
         on_primary=on_primary,
         primary_container=primary_container,
         secondary=secondary,
+        tertiary=tertiary,
+        on_tertiary=_on_color(tertiary),
+        card_tones=tones,
         surface=surface,
         surface_variant=surface_variant,
         on_surface=on_surface,
@@ -360,6 +387,20 @@ QListWidget#settings-nav::item:selected {{
     font-weight: 500;
 }}
 QWidget#settings-page {{ background: {p.surface}; }}
+QToolButton#scheme-button {{
+    background: transparent;
+    border: 2px solid transparent;
+    border-radius: 12px;
+    padding: 6px 8px;
+    color: {p.on_surface_variant};
+    font-size: {FS_CAPTION}px;
+}}
+QToolButton#scheme-button:hover {{ background: {p.surface_variant}; }}
+QToolButton#scheme-button:checked {{
+    background: {p.primary_container};
+    border: 2px solid {p.primary};
+    color: {p.primary};
+}}
 QGroupBox {{
     border: 1px solid {p.outline};
     border-radius: {MD_RADIUS}px;
@@ -374,6 +415,40 @@ QToolTip {{
     padding: 4px 8px;
 }}
 """
+
+
+def make_scheme_badge(seed: str, size: int = 36, selected: bool = False) -> QIcon:
+    """配色方案的双色圆徽章：上半浅色 + 下半主色（Kazumi 风格，自绘）。
+
+    selected 时加一圈主色外环，与 Kazumi 截图的选中态同构。
+    """
+    from PySide6.QtGui import QBrush, QPen
+
+    pm = QPixmap(size, size)
+    pm.fill(Qt.transparent)
+    p = QPainter(pm)
+    p.setRenderHint(QPainter.Antialiasing)
+
+    p_light = derive_palette(seed, dark=False)
+    p_dark = derive_palette(seed, dark=True)
+    r = (size - 2) / 2
+
+    if selected:
+        p.setPen(QPen(QColor(p_light.primary), 2))
+        p.drawEllipse(0, 0, size - 1, size - 1)
+
+    # 用裁剪画上下双色半圆
+    p.setPen(Qt.NoPen)
+    p.setClipRect(0, 0, size, size // 2)
+    p.setBrush(QBrush(QColor(p_light.card_tones[1])))
+    p.drawEllipse(1, 1, int(r * 2), int(r * 2))
+    p.setClipping(False)
+    p.setClipRect(0, size // 2, size, size - size // 2)
+    p.setBrush(QBrush(QColor(p_dark.primary)))
+    p.drawEllipse(1, 1, int(r * 2), int(r * 2))
+    p.setClipping(False)
+    p.end()
+    return QIcon(pm)
 
 
 def make_nav_icons(color: str) -> list[QIcon]:

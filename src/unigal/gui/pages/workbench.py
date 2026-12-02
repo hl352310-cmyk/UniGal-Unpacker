@@ -7,6 +7,8 @@
 
 from __future__ import annotations
 
+from pathlib import Path
+
 from PySide6.QtCore import Qt
 from PySide6.QtGui import QColor, QPainter, QPen, QPixmap
 from PySide6.QtWidgets import (
@@ -132,7 +134,7 @@ class WorkbenchPage(QWidget):
         row1 = QHBoxLayout()
         self.btn_select = QPushButton("选择封包 / 压缩包")
         self.btn_select.setObjectName("secondary")
-        self.btn_select.setToolTip("打开单个封包或 ZIP / RAR / 7z 压缩包")
+        self.btn_select.setToolTip("打开单个封包或 ZIP / RAR / 7z 压缩包（Ctrl+O）")
         self.btn_select.clicked.connect(self.controller._select_file)
         row1.addWidget(self.btn_select, 1)
 
@@ -190,6 +192,17 @@ class WorkbenchPage(QWidget):
             str(default_organize).lower() in ("true", "1", "yes")
         )
         cfg_lay.addWidget(self.chk_organize)
+
+        # 最近文件（MRU）
+        recent_row = QHBoxLayout()
+        recent_row.addWidget(QLabel("最近文件:"))
+        self.cmb_recent = QComboBox()
+        self.cmb_recent.addItem("最近文件…", None)
+        for item in self.controller._recent_files()[:5]:
+            self.cmb_recent.addItem(Path(item).name, item)
+        self.cmb_recent.currentIndexChanged.connect(self.controller._open_recent)
+        recent_row.addWidget(self.cmb_recent, 1)
+        cfg_lay.addLayout(recent_row)
 
         row3 = QHBoxLayout()
         row3.addWidget(QLabel("密钥块:"))

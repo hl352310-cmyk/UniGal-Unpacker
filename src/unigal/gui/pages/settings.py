@@ -160,6 +160,7 @@ class SettingsPage(QWidget):
             "主题模式", "跟随系统 / 浅色 / 深色", self.cmb_mode
         ))
 
+        # 隐藏的 combo：作为 seed 数据源，供 reset 等既有代码使用
         self.cmb_seed = QComboBox()
         for key in SEEDS:
             self.cmb_seed.addItem(SEED_LABELS.get(key, key), key)
@@ -167,17 +168,42 @@ class SettingsPage(QWidget):
         if idx >= 0:
             self.cmb_seed.setCurrentIndex(idx)
         self.cmb_seed.currentIndexChanged.connect(self._on_seed_changed)
-        self.cmb_seed.setMinimumWidth(140)
+        self.cmb_seed.setVisible(False)
+
+        # 配色方案：9 个双色圆徽章网格（Kazumi 风格）
+        scheme_label = QLabel("配色方案")
+        scheme_label.setObjectName("section-title")
+        appearance.addWidget(scheme_label)
+
+        from PySide6.QtCore import QSize
+        from PySide6.QtWidgets import QButtonGroup, QToolButton
+        from unigal.gui.theme import make_scheme_badge
+
+        self.scheme_group = QButtonGroup(self)
+        self.scheme_group.setExclusive(True)
+        from PySide6.QtWidgets import QGridLayout
+        grid = QGridLayout()
+        grid.setSpacing(6)
+        self.scheme_buttons = {}
+        current = self.controller.theme.seed
+        for i, key in enumerate(SEEDS):
+            btn = QToolButton()
+            btn.setObjectName("scheme-button")
+            btn.setIcon(make_scheme_badge(key, 36, key == current))
+            btn.setIconSize(QSize(36, 36))
+            btn.setToolButtonStyle(Qt.ToolButtonTextUnderIcon)
+            btn.setText(SEED_LABELS.get(key, key))
+            btn.setCheckable(True)
+            btn.setChecked(key == current)
+            btn.setProperty("seed", key)
+            self.scheme_group.addButton(btn)
+            self.scheme_buttons[key] = btn
+            grid.addWidget(btn, i // 3, i % 3)
+        appearance.addLayout(grid)
+        self.scheme_group.buttonClicked.connect(self._on_scheme_clicked)
+        # 兼容旧代码引用的 seed_swatch（隐藏）
         self.seed_swatch = QLabel()
-        self.seed_swatch.setFixedSize(20, 20)
-        seed_row = QHBoxLayout()
-        seed_row.setContentsMargins(0, 0, 0, 0)
-        seed_row.addWidget(self.cmb_seed)
-        seed_row.addWidget(self.seed_swatch)
-        appearance.addWidget(self._tile(
-            "主题色", "决定按钮、进度条与选中态颜色", seed_row
-        ))
-        self._refresh_swatch()
+        self.seed_swatch.setVisible(False)
 
         self.chk_oled = QCheckBox()
         self.chk_oled.setChecked(self.controller.theme.oled)
@@ -265,6 +291,42 @@ class SettingsPage(QWidget):
             "完成后弹出提示", "关闭后仅在日志区显示结果，不打断操作", self.chk_notify
         ))
 
+        # 以下三项透传给 core（CLI 已有，GUI 新暴露）
+        self.chk_report = QCheckBox()
+        self.chk_report.setChecked(_read_bool(settings, "write_report", False))
+        self.chk_report.stateChanged.connect(
+            lambda: settings.setValue("write_report", self.chk_report.isChecked())
+        )
+        unpack.addWidget(self._tile(
+            "写入 JSON 报告",
+            "解包后在输出目录生成 unigal-report.json，便于核对文件清单",
+            self.chk_report,
+        ))
+
+        self.chk_recursive = QCheckBox()
+        self.chk_recursive.setChecked(_read_bool(settings, "batch_recursive", True))
+        self.chk_recursive.stateChanged.connect(
+            lambda: settings.setValue(
+                "batch_recursive", self.chk_recursive.isChecked()
+            )
+        )
+        unpack.addWidget(self._tile(
+            "批量递归扫描",
+            "扫描文件夹时递归子目录；关闭则只处理顶层文件",
+            self.chk_recursive,
+        ))
+
+        self.chk_verify_magic = QCheckBox()
+        self.chk_verify_magic.setChecked(_read_bool(settings, "verify_magic", True))
+        self.chk_verify_magic.stateChanged.connect(
+            lambda: settings.setValue("verify_magic", self.chk_verify_magic.isChecked())
+        )
+        unpack.addWidget(self._tile(
+            "校验文件魔数",
+            "批量识别时读取文件头确认引擎，可避免假扩展名误判",
+            self.chk_verify_magic,
+        ))
+
     # -- 界面 ------------------------------------------------------
 
     def _build_interface(self, layout, settings):
@@ -303,6 +365,29 @@ class SettingsPage(QWidget):
         interface.addWidget(self._tile(
             "日志保留行数", "超出后自动丢弃旧日志，避免长时间运行占用内存",
             self.spin_log_lines,
+        ))
+
+        self.chk_log_scroll = QCheckBox()
+        self.chk_log_scroll.setChecked(_read_bool(settings, "log_auto_scroll", True))
+        self.chk_log_scroll.stateChanged.connect(
+            lambda: settings.setValue(
+                "log_auto_scroll", self.chk_log_scroll.isChecked()
+            )
+        )
+        interface.addWidget(self._tile(
+            "日志自动滚动",
+            "新日志追加时滚到底部；关闭可停在当前位置回看",
+            self.chk_log_scroll,
+        ))
+
+        self.chk_log_time = QCheckBox()
+        self.chk_log_time.setChecked(_read_bool(settings, "log_timestamp", False))
+        self.chk_log_time.stateChanged.connect(
+            lambda: settings.setValue("log_timestamp", self.chk_log_time.isChecked())
+        )
+        interface.addWidget(self._tile(
+            "日志带时间戳", "每行前显示 HH:MM:SS，便于排查长时间任务",
+            self.chk_log_time,
         ))
 
     # -- 性能 ------------------------------------------------------
@@ -457,24 +542,42 @@ class SettingsPage(QWidget):
             self.group_stack.setCurrentIndex(row)
 
     def _refresh_swatch(self):
-        key = self.controller.theme.seed
-        from unigal.gui.theme import derive_palette
-        color = derive_palette(key, dark=False).primary
-        self.seed_swatch.setStyleSheet(
-            f"background: {color}; border-radius: 4px; border: 1px solid #888;"
-        )
+        """同步隐藏 combo 与徽章选中态（reset 路径调用）。"""
+        if getattr(self, "_syncing_scheme", False):
+            return
+        self._syncing_scheme = True
+        try:
+            key = self.controller.theme.seed
+            idx = self.cmb_seed.findData(key)
+            if idx >= 0:
+                self.cmb_seed.setCurrentIndex(idx)
+            from unigal.gui.theme import make_scheme_badge
+            for seed_key, btn in self.scheme_buttons.items():
+                selected = seed_key == key
+                btn.setChecked(selected)
+                btn.setIcon(make_scheme_badge(seed_key, 36, selected))
+        finally:
+            self._syncing_scheme = False
+
+    def _on_scheme_clicked(self, button):
+        key = button.property("seed")
+        if not key:
+            return
+        self.controller.theme.set(seed=key)
+        self._refresh_swatch()
+        self.controller.apply_theme()
 
     def _on_seed_changed(self):
         self.controller.theme.set(seed=self.cmb_seed.currentData())
         self._refresh_swatch()
-        self.controller.theme.apply(self.controller._app)
+        self.controller.apply_theme()
 
     def _on_appearance_changed(self):
         mode = ["system", "light", "dark"][self.cmb_mode.currentIndex()]
         self.controller.theme.set(
             mode=mode, oled=self.chk_oled.isChecked()
         )
-        self.controller.theme.apply(self.controller._app)
+        self.controller.apply_theme()
 
     def _on_log_lines_changed(self, value: int):
         self.controller.settings.setValue("log_max_lines", value)
@@ -502,13 +605,16 @@ class SettingsPage(QWidget):
         from PySide6.QtWidgets import QMessageBox
         self.controller.settings.clear()
         self.controller.theme.set(mode="system", seed="indigo", oled=False)
-        self.controller.theme.apply(self.controller._app)
+        self.controller.apply_theme()
         self.cmb_mode.setCurrentIndex(0)
         self.cmb_seed.setCurrentIndex(self.cmb_seed.findData("indigo"))
         self.chk_oled.setChecked(False)
         self.chk_default_organize.setChecked(True)
         self.edit_suffix.setText("_unpacked")
         self.chk_notify.setChecked(True)
+        self.chk_report.setChecked(False)
+        self.chk_recursive.setChecked(True)
+        self.chk_verify_magic.setChecked(True)
         self.cmb_startup.setCurrentIndex(0)
         self.chk_geometry.setChecked(True)
         self.spin_log_lines.setValue(500)
@@ -524,4 +630,4 @@ class SettingsPage(QWidget):
         self.cmb_seed.setCurrentIndex(self.cmb_seed.findData("indigo"))
         self.chk_oled.setChecked(False)
         self._refresh_swatch()
-        self.controller.theme.apply(self.controller._app)
+        self.controller.apply_theme()
