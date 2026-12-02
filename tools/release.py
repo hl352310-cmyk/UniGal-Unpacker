@@ -254,8 +254,12 @@ def step_verify(v: str) -> None:
     print("[verify] GitHub Release")
     rel = api("GET", f"{API}/releases/tags/v{v}")
     names = [a["name"] for a in rel["assets"]]
-    if len(names) != 2:
-        raise ReleaseError(f"Release 产物数异常: {names}")
+    # 至少要有 wheel/sdist；桌面版 installer 是额外可选产物
+    if not any(n.endswith(".whl") and v in n for n in names) or not any(
+        n.endswith(".tar.gz") and v in n for n in names
+    ):
+        raise ReleaseError(f"Release 缺少 wheel/sdist: {names}")
+    print(f"  产物: {', '.join(names)}")
 
     print("[verify] CI")
     runs = api("GET", f"{API}/actions/runs?per_page=1")
