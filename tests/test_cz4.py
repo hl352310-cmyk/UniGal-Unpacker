@@ -56,7 +56,7 @@ class TestCz4Decode:
         data = _cz4_header(1, 1) + _cz4_literal(b"\x10\x20\x30\x40")
         img = cz4.decode_cz(data)
         assert (img.width, img.height, img.version) == (1, 1, 4)
-        assert img.rgba == b"\x30\x20\x10\x40"  # BGRA -> RGBA
+        assert img.rgba == b"\x10\x20\x30\x40"  # CZ4 RGB 平面保持 RGB
 
     def test_3x1_delta(self):
         # CZ4 内部布局：RGB 平面（3*3=9 字节）+ alpha 平面（3 字节）
@@ -65,7 +65,7 @@ class TestCz4Decode:
         data = _cz4_header(3, 1) + _cz4_literal(plane)
         img = cz4.decode_cz(data)
         assert len(img.rgba) == 3 * 4
-        assert img.rgba[:8] == b"\x03\x02\x01\x0a\x06\x05\x04\x14"
+        assert img.rgba[:8] == b"\x01\x02\x03\x0a\x04\x05\x06\x14"
 
     def test_truncated_block(self):
         data = _cz4_header(1, 1)

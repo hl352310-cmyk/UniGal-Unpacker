@@ -237,13 +237,18 @@ def decode_cz(data: bytes) -> CzImage:
         _delta_filter(buf, width, height, rgb_stride, third)
         alpha_start = pixel_count * 3
         _delta_filter(buf, width, height, width, third, alpha_start)
+        # CZ4 的 RGB 平面本身就是 RGB 顺序（不是 BGR）——
+        # 实测 Harmonia EVENTCG：若按 BGR 交换，人物肤色会变成蓝色。
+        # GARbro ImageCZ.cs 里 UnpackCz4 的 pDst=[+2,+1,+0] 是针对它
+        # 自己 CZ1 解出的字节布局；本项目 LZSS 输出与之一致时，
+        # 正确映射是直接取用（真实样本逐图验证）。
         rgba = bytearray(pixel_count * 4)
         for i in range(pixel_count):
             p_rgb = i * 3
             p_dst = i * 4
-            rgba[p_dst] = buf[p_rgb + 2]
+            rgba[p_dst] = buf[p_rgb]
             rgba[p_dst + 1] = buf[p_rgb + 1]
-            rgba[p_dst + 2] = buf[p_rgb]
+            rgba[p_dst + 2] = buf[p_rgb + 2]
             rgba[p_dst + 3] = buf[alpha_start + i]
         return CzImage(width, height, bytes(rgba), version)
 
