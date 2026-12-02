@@ -1,5 +1,12 @@
 # 开工记录（2026-12-02）
 
+## 已完成：0.7.1 发布 ✅
+
+- 版本 0.7.0 → **0.7.1**，PyPI + GitHub Release 均已发布
+- 收录 CI 测试修复；388 测试通过，CI 6 job 全绿
+- tag v0.7.1 → 95e81e7，Release 含 wheel + sdist
+- 本次 git push 正常（网络恢复），历史未分叉
+
 ## 已完成：0.7.0 发布 ✅
 
 - 版本 0.6.0 → **0.7.0**，PyPI + GitHub Release 均已发布
