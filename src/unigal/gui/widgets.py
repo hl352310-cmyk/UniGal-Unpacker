@@ -6,10 +6,13 @@
 
 from __future__ import annotations
 
-from PySide6.QtCore import QSize, Qt
+from PySide6.QtCore import (
+    QEasingCurve, QEvent, QRectF, QSize, Qt, QVariantAnimation,
+)
 from PySide6.QtGui import QColor, QPainter
 from PySide6.QtWidgets import (
-    QHBoxLayout, QSizePolicy, QStyle, QStyledItemDelegate, QVBoxLayout, QWidget,
+    QHBoxLayout, QListWidget, QSizePolicy, QStyle, QStyledItemDelegate,
+    QVBoxLayout, QWidget,
 )
 
 class NoFocusFrameDelegate(QStyledItemDelegate):
@@ -46,6 +49,69 @@ class NoFocusFrameDelegate(QStyledItemDelegate):
             painter.restore()
 
         super().paint(painter, option, index)
+
+
+class CapsuleNavList(QListWidget):
+    """带滑动胶囊选中态的列表。
+
+    用事件过滤器在 viewport 的 Paint 事件里先画胶囊（item 文字之前），
+    这样胶囊在底层、文字在上层，且不受 delegate 的 item rect 裁剪。
+    QSS 的 ::item:selected 背景须设为 transparent，否则双重底色。
+    """
+
+    def __init__(self, parent=None, capsule_color: str = "", radius: int = 20):
+        super().__init__(parent)
+        self.capsule_color = capsule_color
+        self.radius = radius
+        self._capsule_y = 0.0
+        self._capsule_h = 40.0
+        self._visible = False
+        self._anim = None
+        self.viewport().installEventFilter(self)
+
+    def set_capsule_geometry(self, y: float, h: float) -> None:
+        self._capsule_h = h
+
+    def set_position(self, y: float) -> None:
+        self._capsule_y = float(y)
+        self.viewport().update()
+
+    def position(self) -> float:
+        return self._capsule_y
+
+    def set_visible(self, visible: bool) -> None:
+        self._visible = visible
+        self.viewport().update()
+
+    def animate_to(self, target_y: float, duration: int) -> None:
+        if duration <= 0:
+            self.set_position(target_y)
+            return
+        if self._anim is None:
+            self._anim = QVariantAnimation(self)
+            self._anim.setEasingCurve(QEasingCurve.OutCubic)
+            self._anim.valueChanged.connect(self.set_position)
+        self._anim.stop()
+        self._anim.setDuration(duration)
+        self._anim.setStartValue(self._capsule_y)
+        self._anim.setEndValue(float(target_y))
+        self._anim.start()
+
+    def eventFilter(self, obj, event):
+        if obj is self.viewport() and event.type() == QEvent.Paint:
+            if self._visible and self.count() > 0:
+                rect = self.visualItemRect(self.item(0))
+                painter = QPainter(obj)
+                painter.setRenderHint(QPainter.Antialiasing)
+                painter.setPen(Qt.NoPen)
+                painter.setBrush(QColor(self.capsule_color))
+                capsule = QRectF(
+                    1, self._capsule_y + 1,
+                    rect.width() - 2, self._capsule_h - 2,
+                )
+                painter.drawRoundedRect(capsule, self.radius, self.radius)
+                painter.end()
+        return super().eventFilter(obj, event)
 
 
 #: 统一内容区参数（与 P1 审美方案一致）

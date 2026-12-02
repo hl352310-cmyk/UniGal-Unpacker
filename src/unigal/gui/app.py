@@ -282,8 +282,14 @@ class MainWindow(QMainWindow):
         # 避免 Qt 给「刚点击的项」额外画一圈焦点框，而初始选中项没有。
         # 只去掉焦点框，不影响键盘上下键切换 currentRow。
         from unigal.gui.widgets import NoFocusFrameDelegate
+        from unigal.gui.theme import _rgba
         self.nav.setMouseTracking(True)  # 让 delegate 收到 State_MouseOver
-        self.nav.setItemDelegate(NoFocusFrameDelegate(self.nav, radius=8))
+        self.nav.setItemDelegate(
+            NoFocusFrameDelegate(
+                self.nav, _rgba(self.theme.palette(self._app).primary, 0.10),
+                radius=8,
+            )
+        )
         self.nav.currentRowChanged.connect(self._on_nav_changed)
         root.addWidget(self.nav)
 

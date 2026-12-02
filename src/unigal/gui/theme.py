@@ -122,6 +122,13 @@ def _rgb_to_hex(rgb: tuple[int, int, int]) -> str:
     return "#{:02X}{:02X}{:02X}".format(*(max(0, min(255, int(x))) for x in rgb))
 
 
+def _rgba(hex_color: str, alpha: float) -> str:
+    """把 #RRGGBB 转为 #AARRGGBB（Qt 的 QColor/QSS 都支持此格式）。"""
+    r, g, b = _hex_to_rgb(hex_color)
+    a = max(0, min(255, int(alpha * 255)))
+    return f"#{a:02X}{r:02X}{g:02X}{b:02X}"
+
+
 def _shift(hex_color: str, *, lightness: float, saturation: float | None = None) -> str:
     """在 HSL 空间调整明度/饱和度，返回新十六进制色。"""
     r, g, b = (c / 255 for c in _hex_to_rgb(hex_color))
@@ -281,14 +288,17 @@ QPushButton#secondary {{
     color: {p.on_surface};
     border: 1px solid {p.outline};
 }}
-QPushButton#secondary:hover {{ background: {p.surface_variant}; }}
+QPushButton#secondary:hover {{
+    background: {_rgba(p.primary, 0.12)};
+    border-color: {p.primary};
+}}
 QPushButton#ghost {{
     background: transparent;
     color: {p.primary};
     border: none;
     padding: 9px 12px;
 }}
-QPushButton#ghost:hover {{ background: {p.surface_variant}; }}
+QPushButton#ghost:hover {{ background: {_rgba(p.primary, 0.12)}; }}
 QToolButton#ghost-tool {{
     background: transparent;
     color: {p.on_surface_variant};
@@ -347,6 +357,11 @@ QWidget#settings-tile {{
     border-radius: 10px;
 }}
 QWidget#settings-tile:hover {{ background: {p.surface_variant}; }}
+QLabel#success-hint {{
+    color: {p.success};
+    font-size: {FS_CAPTION}px;
+    padding: 2px 0;
+}}
 QLabel#cap-badge {{
     background: {p.primary_container};
     color: {p.on_surface};
@@ -389,7 +404,7 @@ QListWidget#settings-nav::item {{
 }}
 QListWidget#settings-nav::item:hover {{ background: {p.surface_variant}; }}
 QListWidget#settings-nav::item:selected {{
-    background: {p.primary_container};
+    background: transparent;   /* 胶囊由 CapsuleNavList 自绘并动画 */
     color: {p.primary};
     font-weight: 500;
 }}

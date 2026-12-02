@@ -30,7 +30,7 @@ from PySide6.QtWidgets import (
 )
 
 from unigal.gui.theme import SEED_LABELS, SEEDS
-from unigal.gui.widgets import NoFocusFrameDelegate
+from unigal.gui.widgets import CapsuleNavList, NoFocusFrameDelegate
 
 
 def _read_bool(settings, key: str, default: bool = True) -> bool:
@@ -86,7 +86,10 @@ class SettingsPage(QWidget):
         root.setSpacing(0)
 
         # -- 左侧分组导航 ----------------------------------------
-        self.group_nav = QListWidget()
+        pal = self.controller.theme.palette(self.controller._app)
+        self.group_nav = CapsuleNavList(
+            self, capsule_color=pal.primary_container, radius=20
+        )
         self.group_nav.setObjectName("settings-nav")
         self.group_nav.setFixedWidth(168)
         icons = make_nav_icons(
@@ -98,9 +101,11 @@ class SettingsPage(QWidget):
             item.setSizeHint(QSize(148, 40))
             self.group_nav.addItem(item)
         self.group_nav.setMouseTracking(True)
-        pal = self.controller.theme.palette(self.controller._app)
+        from unigal.gui.theme import _rgba
         self.group_nav.setItemDelegate(
-            NoFocusFrameDelegate(self.group_nav, pal.surface_variant, radius=20)
+            NoFocusFrameDelegate(
+                self.group_nav, _rgba(pal.primary, 0.10), radius=20
+            )
         )
         self.group_nav.currentRowChanged.connect(self._on_group_changed)
         root.addWidget(self.group_nav)
@@ -167,6 +172,10 @@ class SettingsPage(QWidget):
             self.group_stack.addWidget(page)
 
         self.group_nav.setCurrentRow(0)
+        # 首次定位胶囊（延后到布局完成后）；此前不显示，避免闪现在 0 位
+        self.group_nav.set_visible(False)
+        from PySide6.QtCore import QTimer
+        QTimer.singleShot(0, self._init_capsule)
 
     # -- 外观 ------------------------------------------------------
 
@@ -423,6 +432,11 @@ class SettingsPage(QWidget):
         self.accel_status = QLabel()
         self.accel_status.setObjectName("section-title")
         performance.addWidget(self.accel_status)
+        # 检测反馈提示（默认隐藏，点击「重新检测」后短暂显示）
+        self.accel_feedback = QLabel()
+        self.accel_feedback.setObjectName("success-hint")
+        self.accel_feedback.setVisible(False)
+        performance.addWidget(self.accel_feedback)
         self.accel_detail = QLabel()
         self.accel_detail.setObjectName("hint")
         self.accel_detail.setWordWrap(True)
@@ -437,10 +451,10 @@ class SettingsPage(QWidget):
 
         # 交互：重新检测 + 安装说明
         actions = QHBoxLayout()
-        btn_recheck = QPushButton("重新检测")
-        btn_recheck.setObjectName("secondary")
-        btn_recheck.clicked.connect(self._refresh_accel)
-        actions.addWidget(btn_recheck)
+        self.btn_recheck = QPushButton("重新检测")
+        self.btn_recheck.setObjectName("secondary")
+        self.btn_recheck.clicked.connect(self._on_recheck_clicked)
+        actions.addWidget(self.btn_recheck)
 
         btn_help = QPushButton("安装说明")
         btn_help.setObjectName("ghost")
@@ -448,6 +462,26 @@ class SettingsPage(QWidget):
         actions.addWidget(btn_help)
         actions.addStretch(1)
         performance.addLayout(actions)
+
+    def _on_recheck_clicked(self):
+        """点击后给明确反馈：按钮短暂变「检测中…」+ 状态旁显示时间戳。"""
+        from datetime import datetime
+        from PySide6.QtCore import QTimer
+
+        self.btn_recheck.setText("检测中…")
+        self.btn_recheck.setEnabled(False)
+
+        def done():
+            self._refresh_accel()
+            self.btn_recheck.setText("重新检测")
+            self.btn_recheck.setEnabled(True)
+            self.accel_feedback.setText(
+                f"✓ 已重新检测 · {datetime.now():%H:%M:%S}"
+            )
+            self.accel_feedback.setVisible(True)
+            QTimer.singleShot(2500, lambda: self.accel_feedback.setVisible(False))
+
+        QTimer.singleShot(250, done)
 
     def _refresh_accel(self):
         status, detail = _acceleration_status()
@@ -564,6 +598,15 @@ class SettingsPage(QWidget):
 
     # -- 事件 ------------------------------------------------------
 
+    def _init_capsule(self):
+        row = self.group_nav.currentRow()
+        if row < 0:
+            return
+        rect = self.group_nav.visualItemRect(self.group_nav.item(row))
+        self.group_nav.set_capsule_geometry(rect.top(), rect.height())
+        self.group_nav.set_position(rect.top())
+        self.group_nav.set_visible(True)
+
     def _on_group_changed(self, row: int):
         if 0 <= row < self.group_stack.count():
             self.group_stack.setCurrentIndex(row)
@@ -571,10 +614,26 @@ class SettingsPage(QWidget):
         if btn is not None and btn.isChecked():
             btn.setChecked(False)
 
+        # 胶囊滑动到新选中项
+        nav = getattr(self, "group_nav", None)
+        if nav is None or not hasattr(nav, "animate_to"):
+            return
+        if 0 <= row < nav.count() and getattr(nav, "_visible", False):
+            rect = nav.visualItemRect(nav.item(row))
+            nav.set_capsule_geometry(rect.top(), rect.height())
+            from unigal.gui.theme import DURATION_SHORT, anim_duration
+            nav.animate_to(
+                rect.top(),
+                anim_duration(DURATION_SHORT, self.controller._app),
+            )
+        else:
+            nav.set_visible(False)
+
     def _show_about_page(self):
         """切到关于页（stack 最后一页），并清除左侧导航选中态。"""
         self.group_stack.setCurrentIndex(self.group_stack.count() - 1)
         self.group_nav.setCurrentRow(-1)
+        self.group_nav.set_visible(False)
         self.btn_about.setChecked(True)
 
     def _refresh_swatch(self):
