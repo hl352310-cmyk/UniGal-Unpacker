@@ -715,3 +715,145 @@ class TestRarFallbackDispatch:
         )
         with pytest.raises(ContainerError, match="后端"):
             _extract_rar(tmp_path / "x.rar", tmp_path, 10**9)
+
+
+class TestOrganizeHelpers:
+    """分类搬移的边界：重名、文件已被移走、搬移失败。"""
+
+    def _result(self, paths):
+        from unigal.core.models import ResourceItem, ResourceKind, UnpackResult
+
+        r = UnpackResult(archive_path=Path("x.ovk"), engine_name="测试")
+        for path in paths:
+            item = ResourceItem(
+                original_name=path.name, path=path, size=1, uncompressed_size=1
+            )
+            item.kind = ResourceKind.AUDIO
+            r.items.append(item)
+        return r
+
+    def test_unique_appends_numeric_suffix(self, tmp_path):
+        from unigal.core.batch import _unique
+
+        used: dict = {}
+        base = tmp_path / "a.png"
+        assert _unique(base, used) == base
+        assert _unique(base, used).name == "a_1.png"
+        assert _unique(base, used).name == "a_2.png"
+
+    def test_organize_moves_files_into_kind_dir(self, tmp_path):
+        from unigal.core.batch import _organize_result
+
+        src = tmp_path / "raw"
+        src.mkdir()
+        (src / "v1.ogg").write_bytes(b"OggS")
+        result = self._result([src / "v1.ogg"])
+
+        _organize_result(result, tmp_path / "pkg")
+
+        assert (tmp_path / "pkg" / "audio" / "v1.ogg").is_file()
+        assert result.items[0].path == tmp_path / "pkg" / "audio" / "v1.ogg"
+
+    def test_organize_skips_missing_file(self, tmp_path):
+        from unigal.core.batch import _organize_result
+
+        result = self._result([tmp_path / "gone.ogg"])
+        _organize_result(result, tmp_path / "pkg")
+        assert not (tmp_path / "pkg" / "audio" / "gone.ogg").exists()
+        assert result.items[0].path == tmp_path / "gone.ogg"
+
+    def test_organize_keeps_going_when_move_fails(self, tmp_path, monkeypatch):
+        """单个文件搬不动时记 warning，不能让整批失败。"""
+        from unigal.core import batch
+
+        src = tmp_path / "raw"
+        src.mkdir()
+        (src / "v1.ogg").write_bytes(b"OggS")
+        result = self._result([src / "v1.ogg"])
+
+        def boom(*_a, **_kw):
+            raise OSError("磁盘满")
+
+        monkeypatch.setattr(batch.shutil, "move", boom)
+        batch._organize_result(result, tmp_path / "pkg")
+
+        assert result.warnings and "分类移动失败" in result.warnings[0]
+        assert (src / "v1.ogg").is_file(), "移动失败时文件应留在原处"
+
+    def test_unique_name_avoids_existing_package_dir(self, tmp_path):
+        from unigal.core.batch import _unique_name
+
+        (tmp_path / "game").mkdir()
+        assert _unique_name("game", tmp_path) == "game_1"
+        (tmp_path / "game_1").mkdir()
+        assert _unique_name("game", tmp_path) == "game_2"
+        assert _unique_name("fresh", tmp_path) == "fresh"
+
+
+class TestBatchDegradation:
+    def test_container_source_is_reported(self, tmp_path, game_dir):
+        z = tmp_path / "game.zip"
+        with zipfile.ZipFile(z, "w") as f:
+            f.write(game_dir / "voice" / "v0001.ovk", "voice/v0001.ovk")
+        rep = scan_unpack(z, tmp_path / "out", default_registry())
+        assert rep.archives_found == 1
+        assert any("压缩包" in e for e in rep.errors)
+
+    def test_archive_failure_recorded_but_batch_continues(self, game_dir, tmp_path,
+                                                         monkeypatch):
+        """单包解包抛异常时记入 errors，其它包照常处理。"""
+        from unigal.core.orchestrator import Orchestrator
+
+        real = Orchestrator.unpack
+
+        def flaky(self, archive_path, *args, **kwargs):
+            if Path(archive_path).name == "v0001.ovk":
+                raise RuntimeError("模拟解包崩溃")
+            return real(self, archive_path, *args, **kwargs)
+
+        monkeypatch.setattr(Orchestrator, "unpack", flaky)
+        rep = scan_unpack(game_dir, tmp_path / "out", default_registry())
+
+        assert rep.results == []
+        assert len(rep.errors) == 1
+        assert "模拟解包崩溃" in rep.errors[0]
+        # 报告仍然要写出来，否则用户看不到失败原因
+        assert (tmp_path / "out" / "unigal-scan-report.json").is_file()
+
+
+class TestSingleFileStaging:
+    """``SINGLE_FILE_EXTS``（.g00/.g01/.owp）走 staging 再按前缀分组。"""
+
+    @pytest.fixture
+    def g00_dir(self, tmp_path):
+        from test_g00 import _build_type0
+
+        game = tmp_path / "game"
+        game.mkdir()
+        (game / "ev001.g00").write_bytes(
+            _build_type0(1, 1, b"\x10\x20\x30")
+        )
+        (game / "ev002.g00").write_bytes(
+            _build_type0(1, 1, b"\x40\x50\x60")
+        )
+        return game
+
+    def test_single_files_go_to_kind_group_dirs(self, g00_dir, tmp_path):
+        out = tmp_path / "out"
+        rep = scan_unpack(g00_dir, out, default_registry())
+
+        assert rep.archives_found == 2
+        assert rep.total_files == 2
+        pngs = sorted(p.name for p in out.rglob("*.png"))
+        assert len(pngs) == 2
+        # staging 用完必须清掉，不能留垃圾目录
+        assert not (out / "_staging").exists()
+
+    def test_single_files_flat_mode(self, g00_dir, tmp_path):
+        out = tmp_path / "out"
+        rep = scan_unpack(
+            g00_dir, out, default_registry(), organize_by_kind=False
+        )
+        assert rep.total_files == 2
+        assert (out / "_all").is_dir()
+        assert not (out / "_staging").exists()

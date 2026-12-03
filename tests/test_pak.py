@@ -213,3 +213,93 @@ class TestPakClassify:
     ])
     def test_classify(self, path, kind):
         assert classify(path) is kind
+
+
+class TestPakParsingErrorRecovery:
+    """索引损坏时的降级行为：跳过坏条目而不是整包失败。"""
+
+    def test_truncated_record_breaks_loop(self):
+        """count 声明多于实际记录时，末尾截断的记录直接放弃。"""
+        data = bytearray(build_pak([("a.tga", b"xx")]))
+        struct.pack_into("<I", data, 12, 2)        # 谎报 count=2
+        arc = pak.parse_pak(bytes(data))
+        assert [e.name for e in arc.entries] == ["a.tga"]
+
+    def test_empty_name_skipped(self):
+        """名字字段全 0 的条目无法落盘，必须跳过。"""
+        data = build_pak([("", b"xx"), ("b.tga", b"yy")])
+        arc = pak.parse_pak(data)
+        assert [e.name for e in arc.entries] == ["b.tga"]
+
+    def test_non_cp932_name_falls_back_to_gbk(self):
+        """cp932 解不出来的名字走 gbk + replace 兜底，不能抛异常。"""
+        data = bytearray(build_pak([("a.tga", b"xx")]))
+        data[20:24] = b"\x81\x20\x85\x40"        # cp932 非法多字节序列
+        arc = pak.parse_pak(bytes(data))
+        assert len(arc.entries) == 1
+        assert arc.entries[0].name          # 有名字（替换字符也算）
+
+    def test_compressed_entry_with_short_length_skipped(self):
+        """压缩条目长度不足 8 字节（放不下压缩头）时跳过。"""
+        data = bytearray(build_pak([("a.tga", b"AB"), ("b.tga", b"CD")],
+                                   compressed=True))
+        struct.pack_into("<I", data, 16 + 40, 4)   # 第一条 length=4
+        arc = pak.parse_pak(bytes(data))
+        assert [e.name for e in arc.entries] == ["b.tga"]
+
+
+class TestLzssPurePython:
+    """``_decompress_lzss_py`` 是 numba 缺失时的参考实现，必须独立可测。"""
+
+    def test_all_literals(self):
+        payload = bytes([0xFF, ord("A"), ord("B"), ord("C")])
+        assert pak._decompress_lzss_py(payload, 3) == b"ABC"
+
+    def test_backref(self):
+        payload = bytes([0x07, 0x41, 0x42, 0x43, 0x00, 0x00])
+        assert pak._decompress_lzss_py(payload, 6) == b"ABCABC"
+
+    def test_reloads_flag_byte_every_8_items(self):
+        payload = bytearray()
+        text = b"0123456789"
+        for i in range(0, len(text), 8):
+            chunk = text[i:i + 8]
+            payload.append((1 << len(chunk)) - 1)
+            payload += chunk
+        assert pak._decompress_lzss_py(bytes(payload), 10) == text
+
+    def test_truncated_literal_raises(self):
+        # flag 说下一位是字面量，但流已经到底
+        with pytest.raises(pak.PakDecompressError, match="长度不符"):
+            pak._decompress_lzss_py(bytes([0x01]), 1)
+
+    def test_truncated_backref_raises(self):
+        # flag 说下一位是 backref，但只剩 0 字节
+        with pytest.raises(pak.PakDecompressError, match="长度不符"):
+            pak._decompress_lzss_py(bytes([0x00]), 1)
+
+    def test_dispatch_without_numba(self, monkeypatch):
+        """环境没有 numba 时 `decompress_lzss` 走纯 Python 路径。"""
+        monkeypatch.setattr(pak, "_HAS_NUMBA", False)
+        payload = bytes([0xFF, ord("A"), ord("B")])
+        assert pak.decompress_lzss(payload, 2) == b"AB"
+
+
+class TestExtractFallback:
+    def test_corrupt_compressed_entry_returns_raw(self):
+        """压缩条目解压失败时回退原始字节，避免单条坏数据丢文件。"""
+        data = build_pak([("a.tga", b"ABC")], compressed=True)
+        arc = pak.parse_pak(data)
+        entry = arc.entries[0]
+        assert entry.compressed
+        # 压缩头声明的原始大小与实际 LZSS 流不符 → 解压必然失败
+        broken = struct.unpack("<II", data[entry.offset:entry.offset + 8])
+        assert broken[1] == 3
+        raw = pak.extract_entry(data, entry)
+        assert raw == data[entry.offset:entry.offset + entry.packed_size]
+
+    def test_decompress_false_returns_stored_bytes(self):
+        data = build_pak([("a.tga", b"ABC")], compressed=True)
+        entry = pak.parse_pak(data).entries[0]
+        raw = pak.extract_entry(data, entry, decompress=False)
+        assert raw == data[entry.offset:entry.offset + entry.packed_size]

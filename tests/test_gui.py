@@ -199,3 +199,145 @@ class TestBatchGui:
         assert rep.archives_found == 2
         assert len(rep.results) == 2
         assert (tmp_path / "out" / "config" / "other").is_dir()
+
+
+@pytest.fixture
+def isolated_window(qapp, tmp_path):
+    """把 QSettings 换成临时 ini，避免读写开发机/CI 上的真实配置。"""
+    from PySide6.QtCore import QSettings
+
+    win = MainWindow()
+    win.settings = QSettings(
+        str(tmp_path / "settings.ini"), QSettings.Format.IniFormat
+    )
+    yield win
+    win._set_running(False)
+    win.close()
+    qapp.processEvents()
+
+
+class TestSettingsDialog:
+    def test_max_extract_bytes_from_ini(self, qapp, tmp_path):
+        from PySide6.QtCore import QSettings
+
+        from unigal.gui.app import SettingsDialog
+
+        s = QSettings(str(tmp_path / "s.ini"), QSettings.Format.IniFormat)
+        s.setValue("max_extract_gb", 2.5)
+        assert SettingsDialog._max_bytes_from_settings(s) == int(2.5 * 1024**3)
+
+    def test_zero_means_unlimited(self, qapp, tmp_path):
+        from PySide6.QtCore import QSettings
+
+        from unigal.gui.app import SettingsDialog
+
+        s = QSettings(str(tmp_path / "s.ini"), QSettings.Format.IniFormat)
+        s.setValue("max_extract_gb", 0)
+        assert SettingsDialog._max_bytes_from_settings(s) == 0
+
+    def test_dialog_saves_both_settings(self, qapp, tmp_path, monkeypatch):
+        """点「确定」后两个设置项都要落到 QSettings（漏存 = 用户设置丢失）。"""
+        from PySide6.QtCore import QSettings
+
+        from unigal.gui import app as app_mod
+
+        # 对话框自己会 new 一个 QSettings，这里把它指到临时 ini
+        real_settings = QSettings
+
+        def factory(*_a, **_kw):
+            return real_settings(
+                str(tmp_path / "dialog.ini"), real_settings.Format.IniFormat
+            )
+
+        monkeypatch.setattr("PySide6.QtCore.QSettings", factory)
+        dlg = app_mod.SettingsDialog()
+        dlg.spin_max.setValue(1.5)
+        dlg.spin_group.setValue(120)
+        dlg._save()
+
+        check = real_settings(str(tmp_path / "dialog.ini"),
+                              real_settings.Format.IniFormat)
+        assert float(check.value("max_extract_gb")) == 1.5
+        assert int(check.value("group_threshold")) == 120
+        assert dlg.max_extract_bytes == int(1.5 * 1024**3)
+
+
+class TestHistoryStorage:
+    def test_corrupt_history_json_returns_empty(self, isolated_window):
+        isolated_window.settings.setValue("unpack_history", "{not json")
+        assert isolated_window._load_history() == []
+
+    def test_history_is_not_a_list(self, isolated_window):
+        isolated_window.settings.setValue("unpack_history", '{"a": 1}')
+        assert isolated_window._load_history() == []
+
+    def test_same_source_and_output_updates_in_place(self, isolated_window):
+        """同源同输出重复解包只保留一条（否则历史会被垃圾记录刷屏）。"""
+        w = isolated_window
+        w._record_history("D:/a.xp3", engine="Kirikiri", files=3, output="D:/o")
+        w._record_history("D:/a.xp3", engine="Kirikiri", files=9, output="D:/o")
+
+        items = w._load_history()
+        assert len(items) == 1
+        assert items[0]["files"] == 9, "重复记录应更新数量而不是追加"
+
+    def test_newest_record_first(self, isolated_window):
+        w = isolated_window
+        w._record_history("D:/a.xp3", engine="A", files=1, output="D:/o1")
+        w._record_history("D:/b.xp3", engine="B", files=1, output="D:/o2")
+        assert [i["source"] for i in w._load_history()] == ["D:/b.xp3", "D:/a.xp3"]
+
+    def test_history_capped_at_50(self, isolated_window):
+        w = isolated_window
+        for i in range(60):
+            w._record_history(f"D:/a{i}.xp3", engine="A", files=1, output=f"D:/o{i}")
+        assert len(w._load_history()) == 50
+
+
+class TestRecentFiles:
+    def test_records_most_recent_first_and_dedupes(self, isolated_window, xp3):
+        w = isolated_window
+        w._set_archive(xp3)
+        assert w._recent_files()[0] == str(xp3)
+
+        w._set_archive(xp3)          # 同一个文件不应该出现两次
+        assert w._recent_files().count(str(xp3)) == 1
+
+    def _row_of(self, window, path) -> int:
+        combo = window.workbench.cmb_recent
+        return next(
+            i for i in range(combo.count()) if combo.itemData(i) == str(path)
+        )
+
+    def test_open_recent_ignores_placeholder_row(self, isolated_window, xp3,
+                                                 tmp_path):
+        w = isolated_window
+        other = tmp_path / "other.xp3"
+        other.write_bytes(xp3.read_bytes())
+        w._set_archive(xp3)
+        w._set_archive(other)
+
+        w._open_recent(0)            # 第 0 行是「最近文件…」占位
+        assert w.current_archive == other, "占位行不应该触发切换"
+
+    def test_open_recent_switches_archive(self, isolated_window, xp3, tmp_path):
+        w = isolated_window
+        other = tmp_path / "other.xp3"
+        other.write_bytes(xp3.read_bytes())
+        w._set_archive(xp3)
+        w._set_archive(other)
+
+        w._open_recent(self._row_of(w, xp3))
+        assert w.current_archive == xp3
+
+    def test_open_recent_skips_deleted_file(self, isolated_window, xp3, tmp_path):
+        w = isolated_window
+        other = tmp_path / "other.xp3"
+        other.write_bytes(xp3.read_bytes())
+        w._set_archive(xp3)
+        w._set_archive(other)
+        row = self._row_of(w, other)
+        other.unlink()
+
+        w._open_recent(row)
+        assert w.current_archive == other, "文件已删除时不应切换（也不应崩）"

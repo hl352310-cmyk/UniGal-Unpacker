@@ -2,6 +2,29 @@
 
 ## [Unreleased]
 
+### 修复
+
+- **SPRB 片尾长图无法识别**：`is_g00()` 用硬高度上限 `h > 8192` 判断，
+  把合法的竖向滚动片尾图（1920×28000 等 4 个 g00 type2）误判为非 G00。
+  改为总像素上限 `w * h > 100_000_000`，既放行超长图又限制画布内存。
+  实测 SPRB/g00 全目录 7897 个 `.g00` 全部通过、0 误判，
+  4 个片尾图均解出有效 PNG。字段结构与自洽校验见 `docs/SAMPLE_COVERAGE.md`。
+- **Kirikiri 适配器死代码重复**：`_IMAGE_SIGS` 与 `sniff_image_ext()`
+  在 `kirikiri/__init__.py` 中完整重复定义两次（第二份为死代码），
+  删除冗余 26 行。两份若日后改岔会变成隐性 bug。
+
+### 测试基建
+
+- 新增 GUI 端到端冒烟测试 `tests/test_gui_smoke.py`（10 用例）：
+  真实跨线程链路 `_start_unpack → UnpackWorker → 历史落库`，
+  覆盖历史记录、进度回调、按钮状态机、取消流程，并含「批量进度卡 50%」回归。
+- 新增 g00 测试 `tests/test_g00_type2.py`（29 用例）、`tests/test_g00_edge.py`（17 用例）。
+  其中 `TestPixelCapGuard` 用纯合成头部覆盖像素上限的放行/拒绝/边界，
+  含 `>` 与 `>=` 的语义钉死——确保 CI 无真实样本时该修复仍有护栏。
+- 扩充 hxv4 / hxv4_crypto / pak / keypak / batch / gui 测试共 151 项。
+- 覆盖率 **79% → 85%**：hxv4.py 41%→100%、hxv4_crypto.py 54%→100%、
+  pak.py 60%→100%、keypak/__init__.py 61%→100%、gui/app.py 51%→81%。
+
 ## [1.4.3] - 2026-12-02
 
 ### 修复（真实游戏样本驱动）
