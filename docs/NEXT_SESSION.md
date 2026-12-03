@@ -9,7 +9,6 @@
 - 公共 API 已冻结并遵循 SemVer（`docs/API-STABILITY.md`），冻结断言不要动
 
 ### 2026-12-03 质量轮（QA 判 NoOne 通过）
-
 - is_g00 高度上限修复（SPRB 4 张片尾长图）+ kirikiri 死代码重复清理（-26 行）
 - 测试 545 → 740（+195），覆盖率 79% → 85%
 - 新增 GUI 端到端冒烟，覆盖用户高频报障的 GUI 链路
@@ -41,6 +40,33 @@
       已 importorskip + Pillow 入 dev extras（b3488ef）；
       门槛按 CI 实测定为 74%（bd46413），五平台已全绿
 - [x] 补覆盖率：pac 适配器 30%→100%、gui/widgets 56%→100%（6f73450）
+
+### 2026-12-03 性能轮（用户报「某些引擎解包慢」）
+
+**结果：KIF 85.7s → 9.1s（9.4x）**，其余引擎也有 1.5~2.3x 提升。
+
+定位与修复（都是用 `tools/bench_unpack.py` 先量再改）：
+1. `decipher_stream` 的字节反转是 Python 逐 8 字节循环，10MB 要 1.2s，
+   占总解密耗时 72% → numpy 向量化（快 130x），无 numpy 时回退原实现
+2. `parse_kif` 每个条目单独 Blowfish 解密（5700 条约 2s）→ 批量解密
+3. `_dec_name` 用 `bytes.find()` 线性查表（近千万次调用）→ 256 项预索引
+   + 增量取模；评分加剪枝（上限 1.0，超不过就跳过）
+4. 逐文件 `mkdir(parents=True)` → `PathAllocator.ensure_parent()` 目录缓存，
+   推广到 11 个引擎（keypak 2.3x、ovk 1.5x）
+
+**顺带修正**：明文文件名不再被 52-shift 爆破"逆变换"成乱码
+（`AMA_ama_001_001.ogg` → `zmx_VIT_001_001.vCB`）。已核对 45 个真实 KIF
+包、40480 条加密条目，输出零变化（加密包名字本就混淆）。
+
+**新增工具**：`tools/bench_unpack.py`（各引擎真实封包解包速率基准）。
+**新增测试**：`tests/test_kif_perf_guards.py`（23 项等价性护栏）。
+
+**本轮踩的坑**：
+- `pytest --basetemp=<固定目录>` 在本机会 ERROR（清空目录失败），
+  导致 5 个测试假失败。要看真实结果就用默认临时目录
+- `test_gui_smoke` 的 `window` fixture 在 `MainWindow()` **之后**才替换
+  QSettings，而 HistoryPage 构造时已读过真实历史 → 开发机上有历史记录时
+  「空状态」断言失败。已修复为替换后调 `history_page.refresh()`
 
 ### 下一步候选（按价值排序）
 

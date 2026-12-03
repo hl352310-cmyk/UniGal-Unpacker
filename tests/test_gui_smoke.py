@@ -80,6 +80,10 @@ def window(qapp, tmp_path: Path):
     win.settings.setValue("notify_on_complete", "false")
     win.settings.setValue("progress_percent_position", "side")
     win.settings.setValue("log_timestamp", "false")
+    # HistoryPage 在 MainWindow() 构造时就已经用真实 QSettings 读过一次历史，
+    # 因此开发机上存在历史记录时，「空状态卡片」断言会失败。替换 settings
+    # 后必须重新 refresh，让历史页改用这个空的临时配置。
+    win.history_page.refresh()
     yield win
     win._set_running(False)          # 停掉 busy 动画定时器
     win.worker = None                # 避免 fixture 收尾时线程仍在跑

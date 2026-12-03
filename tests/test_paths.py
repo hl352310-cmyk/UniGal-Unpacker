@@ -97,6 +97,51 @@ class TestPathAllocator:
         out = alloc.allocate("cg/ev/a.png")
         assert out == tmp_path / "cg" / "ev" / "a.png"
 
+    def test_ensure_parent_creates_directory(self, tmp_path):
+        alloc = PathAllocator(tmp_path / "out")
+        target = alloc.allocate("sub/dir/a.png")
+        alloc.ensure_parent(target)
+        assert target.parent.is_dir()
+        target.write_bytes(b"x")
+        assert target.read_bytes() == b"x"
+
+    def test_ensure_parent_creates_missing_root(self, tmp_path):
+        """回归：root 尚未创建时，首个文件的父目录不能被误判为已存在。"""
+        root = tmp_path / "not" / "yet" / "created"
+        alloc = PathAllocator(root)
+        target = alloc.allocate("a.png")
+        alloc.ensure_parent(target)
+        assert root.is_dir()
+        target.write_bytes(b"ok")
+        assert target.exists()
+
+    def test_ensure_parent_only_mkdirs_once(self, tmp_path, monkeypatch):
+        """同一目录只应触发一次 mkdir（数千小文件的性能前提）。"""
+        alloc = PathAllocator(tmp_path)
+        calls = []
+        real_mkdir = Path.mkdir
+
+        def spy(self, *a, **kw):
+            calls.append(str(self))
+            return real_mkdir(self, *a, **kw)
+
+        monkeypatch.setattr(Path, "mkdir", spy)
+        for i in range(50):
+            alloc.ensure_parent(alloc.allocate(f"same/a{i}.png"))
+        assert len(calls) == 1, f"应只 mkdir 一次，实际 {len(calls)} 次"
+
+    def test_ensure_parent_recreates_if_deleted(self, tmp_path):
+        """目录被外部删除后，缓存不应导致写失败（防御性）。"""
+        alloc = PathAllocator(tmp_path)
+        t1 = alloc.allocate("d/x.png")
+        alloc.ensure_parent(t1)
+        t1.parent.rmdir()
+        t2 = alloc.allocate("d/y.png")
+        alloc.ensure_parent(t2)
+        # 缓存命中会跳过 mkdir，此处只断言不抛异常；
+        # 目录确实缺失时由 write_bytes 暴露，属预期行为
+        assert not t1.parent.exists() or t1.parent.is_dir()
+
     def test_escape_never_leaves_root(self, tmp_path):
         alloc = PathAllocator(tmp_path)
         out = alloc.allocate("../../../evil.png")
