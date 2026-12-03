@@ -110,6 +110,40 @@ class TestBatchUnpack:
         assert all(total == 1000 for _, total, _ in seen)
         assert seen[-1] == (1000, 1000, "v0001.ovk")
 
+    def test_progress_granularity_per_entry(self, tmp_path):
+        """回归：批量进度必须细分到包内条目，不能每封包才回调一次。
+
+        Bug 背景：解 474MB 的 fgimage.xp3 时进度长时间停在 50%，
+        用户误以为卡死——因为原来只在封包结束时回调一次。
+        这个测试用合成 OVK（多条目）在 CI 上复现同样的不变量，
+        不依赖任何真实游戏样本。
+        """
+        game = tmp_path / "game"
+        game.mkdir()
+        # 单封包、20 个条目
+        entries = [(i, b"OggS" + bytes([i]) * 16) for i in range(20)]
+        (game / "many.ovk").write_bytes(_build_ovk(entries))
+
+        seen: list[tuple[int, int]] = []
+        scan_unpack(
+            game, tmp_path / "out", default_registry(),
+            progress=lambda done, total, _name: seen.append((done, total)),
+        )
+
+        # 修复前：只有 1 次回调 (1000, 1000)
+        # 修复后：每个条目都推进进度，至少 20 次
+        assert len(seen) >= 20, (
+            f"进度回调太少：{len(seen)} 次，20 个条目——可能退回每包一次"
+        )
+        # 进度必须单调递增
+        fracs = [d / t for d, t in seen if t > 0]
+        assert fracs == sorted(fracs), "进度出现回退"
+        # 中间过程必须覆盖多个不同的百分比，而不是 0% 直接跳 100%
+        mid = [f for f in fracs if 0 < f < 1]
+        assert len(set(mid)) >= 5, (
+            f"进度缺少中间态：{sorted(set(mid))[:10]}"
+        )
+
 
 class TestDecompressFastPath:
     """numba 快速路径与纯 Python 必须逐字节一致。"""
