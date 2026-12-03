@@ -63,7 +63,21 @@ jobs:
           # 无样本模拟覆盖率 77%（本机含样本 79%）。门槛设 75%，
           # 留 2% 余量避免加模块就红。
           COV_MIN: "75"
-        run: python -m pytest -q -rf --tb=line --cov=unigal --cov-report=term-missing --cov-fail-under=$COV_MIN
+        run: |
+          set +e
+          python -m pytest -q -rf --tb=short --cov=unigal --cov-report=term-missing --cov-fail-under=$COV_MIN 2>&1 | tee pytest.log
+          status=${PIPESTATUS[0]}
+          if [ "$status" -ne 0 ]; then
+            echo "::error::pytest exited $status"
+            # 把失败测试名与断言摘要写成 annotation，便于无日志权限时定位
+            grep -E "^(FAILED|ERROR)" pytest.log | head -30 | while IFS= read -r line; do
+              echo "::error title=pytest-failure::$line"
+            done
+            grep -E "Total coverage|Required test coverage" pytest.log | head -3 | while IFS= read -r line; do
+              echo "::error title=coverage::$line"
+            done
+            exit 1
+          fi
 
   lint:
     name: 语法与导入检查
