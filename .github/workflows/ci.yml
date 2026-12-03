@@ -59,10 +59,10 @@ jobs:
         env:
           QT_QPA_PLATFORM: offscreen
           # CI 上没有真实游戏样本，约 25 个依赖样本的测试会 skip。
-          # 2026-12-03 补齐 pac 适配器与 gui/widgets 合成测试后，
-          # 无样本模拟覆盖率 77%（本机含样本 79%）。门槛设 75%，
-          # 留 2% 余量避免加模块就红。
-          COV_MIN: "75"
+          # 2026-12-03 实际五平台覆盖率 74.25%~74.36%（本机含样本 79%）。
+          # 门槛设 74%，比原 73% 提升 1%，留 ~0.3% 余量。
+          # 注意：本地模拟无样本得 77% 偏乐观，以 CI 实测为准。
+          COV_MIN: "74"
         run: |
           set +e
           python -m pytest -q -rf --tb=short --cov=unigal --cov-report=term-missing --cov-fail-under=$COV_MIN 2>&1 | tee pytest.log

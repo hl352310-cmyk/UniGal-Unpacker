@@ -9,8 +9,13 @@ import pytest
 
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
-from PySide6.QtWidgets import QApplication  # noqa: E402
-from PySide6.QtCore import QSettings  # noqa: E402
+pytest.importorskip("PySide6", reason="GUI 测试需要 PySide6")
+
+try:
+    from PySide6.QtWidgets import QApplication  # noqa: E402
+    from PySide6.QtCore import QSettings  # noqa: E402
+except ImportError as _e:  # Linux 缺 libEGL 等系统库
+    pytest.skip(f"PySide6 依赖的系统库缺失: {_e}", allow_module_level=True)
 
 from unigal.gui.pages.history import HistoryPage  # noqa: E402
 

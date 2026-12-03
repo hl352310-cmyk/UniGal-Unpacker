@@ -35,9 +35,14 @@
 
 ## 工程化约束
 
-- CI 覆盖率门槛现为 **75%**（2026-12-03 从 73% 提升）：补齐 pac 适配器
-  与 gui/widgets 合成测试后，无样本模拟覆盖率 77%，本机 79%。
-  门槛留 2% 余量。再提门槛前先确认四平台 CI 实际基线稳定高于 77%
+- CI 覆盖率门槛现为 **74%**（2026-12-03 从 73% 提升）：补齐 pac 适配器
+  与 gui/widgets 合成测试后，**CI 五平台实测 74.25%~74.36%**（本机含样本 79%）。
+  教训：本地用 `--deselect` 模拟无样本得 77% 偏乐观，实际 CI 更低，
+  提门槛必须以 CI 实测为准。下次提到 75% 前先积累两次绿色基线
+- **CI 曾从 1.4.0 起连续失败**：`test_cz4` 裸 `from PIL import Image`，
+  Pillow 不在依赖里，CI 收集期 ImportError 五平台全挂。已改
+  `pytest.importorskip` + 把 Pillow 加进 dev extras。新测试引入第三方
+  import 必须先确认它在 pyproject 的 dev 依赖里
 - 回归清单只存校验值与构造脚本，不含版权素材
   （Sanoba Witch、千恋万花、Kanon/Harmonia、SPRB、白色相簿2、灰色的果实）
 - 新增样本清单时同步更新 `tests/data/*.json` 与对应回放测试
