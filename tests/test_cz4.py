@@ -89,7 +89,10 @@ class TestPngEncoding:
         assert png[-12:-8] == struct.pack(">I", 0)  # IEND 长度
 
     def test_png_is_decodable(self):
-        from PIL import Image
+        # Pillow 是可选的验证依赖：CI 的 [dev] 未装时跳过，
+        # 不能让 ImportError 在收集期弄挂整个 test run
+        # （1.4.0~1.4.3 CI 五平台持续失败就是这个原因）。
+        Image = pytest.importorskip("PIL.Image")
         import io
         img = cz4.CzImage(2, 1, b"\xFF\x00\x00\xFF\x00\xFF\x00\xFF", 4)
         png = cz4.to_png(img)
