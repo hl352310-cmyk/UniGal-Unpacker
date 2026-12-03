@@ -4,7 +4,7 @@
 
 一个跨引擎的视觉小说（Galgame）解包编排器。目标是为不同游戏引擎（YU-RIS、Kirikiri、Ren'Py 等）提供**统一的解包入口**，屏蔽底层格式差异，支持资源自动分类和批量流水线处理。
 
-> ✅ **稳定版 1.4.4**。公共 API 自 0.5.0 冻结并遵循 SemVer（见 `docs/API-STABILITY.md`）。
+> ✅ **稳定版 1.4.5**。公共 API 自 0.5.0 冻结并遵循 SemVer（见 `docs/API-STABILITY.md`）。
 > 已内置 YU-RIS、Kirikiri、Ren'Py、RealLive、KCAP PAK、BURIKO ARC20、RealLive G00、
 > Key PAK、LAC0 Audio PAK、CatSystem2 KIF、RealLive OVK、OWP 音频、PAC Archive **十三个引擎**。
 
