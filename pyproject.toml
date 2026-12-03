@@ -40,8 +40,11 @@ gui = ["PySide6>=6.5"]
 # 不装也能跑，只是慢；装了逐像素结果完全一致
 fast = ["numpy>=1.24", "numba>=0.60"]
 # 开发依赖
-# Pillow 用于测试里校验生成的 PNG 能否被标准解码器打开
-dev = ["pytest>=7", "pytest-cov", "Pillow>=9"]
+# Pillow：测试里校验生成的 PNG 能被标准解码器打开
+# pycryptodome：测试 HXV4 的 XChaCha20 加解密（产品侧是可选依赖，
+#   缺它时功能会给出安装提示；但 CI 若不装，这条链路就永远测不到，
+#   曾因此漏过一个红测试）
+dev = ["pytest>=7", "pytest-cov", "Pillow>=9", "pycryptodome>=3.19"]
 
 [project.scripts]
 unigal = "unigal.cli.main:main"

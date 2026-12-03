@@ -58,11 +58,11 @@ jobs:
         shell: bash
         env:
           QT_QPA_PLATFORM: offscreen
-          # CI 上没有真实游戏样本，约 25 个依赖样本的测试会 skip。
-          # 2026-12-03 实际五平台覆盖率 74.25%~74.36%（本机含样本 79%）。
-          # 门槛设 74%，比原 73% 提升 1%，留 ~0.3% 余量。
-          # 注意：本地模拟无样本得 77% 偏乐观，以 CI 实测为准。
-          COV_MIN: "74"
+          # 门槛须随实测抬升，否则覆盖率上涨后护栏形同虚设。
+          # 2026-12-03 上一轮实测 74.25~74.36% 时门槛 74；
+          # 本轮补测试后实测 80.74~80.84%，据此提到 80（留约 0.7 余量）。
+          # 每次大幅提升覆盖率后，务必读 CI annotation 的实测值再调。
+          COV_MIN: "80"
         run: |
           set +e
           python -m pytest -q -rf --tb=short --cov=unigal --cov-report=term-missing --cov-fail-under=$COV_MIN 2>&1 | tee pytest.log

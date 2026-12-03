@@ -534,6 +534,9 @@ class TestTjsReader:
 
 class TestDecryptPayload:
     def test_rejects_short_payload(self, program):
+        # 缺 PyCryptodome 时，decrypt 会先报「需要 PyCryptodome」，
+        # 走不到长度校验分支——必须跳过，否则 CI（未装该包）必红。
+        pytest.importorskip("Crypto.Cipher.ChaCha20_Poly1305")
         with pytest.raises(hc.Hxv4Error, match="太短"):
             hc.decrypt_hxv4_payload(b"\x00" * 20, 0, program)
 
