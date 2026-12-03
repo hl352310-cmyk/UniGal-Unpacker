@@ -59,10 +59,10 @@ jobs:
         env:
           QT_QPA_PLATFORM: offscreen
           # CI 上没有真实游戏样本，约 25 个依赖样本的测试会 skip。
-          # 2026-12-02 补 BURIKO DSC/适配器合成测试后，四平台基线 75.1%~75.2%
-          # （本机有样本时 79%）。门槛设 73%，留 2% 余量避免每次加模块就红；
-          # 等基线稳定高于 77% 再考虑提到 75%。
-          COV_MIN: "73"
+          # 2026-12-03 补齐 pac 适配器与 gui/widgets 合成测试后，
+          # 无样本模拟覆盖率 77%（本机含样本 79%）。门槛设 75%，
+          # 留 2% 余量避免加模块就红。
+          COV_MIN: "75"
         run: python -m pytest -q --cov=unigal --cov-report=term-missing --cov-fail-under=$COV_MIN
 
   lint:
