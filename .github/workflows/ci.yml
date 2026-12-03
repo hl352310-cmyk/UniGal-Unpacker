@@ -63,7 +63,7 @@ jobs:
           # 无样本模拟覆盖率 77%（本机含样本 79%）。门槛设 75%，
           # 留 2% 余量避免加模块就红。
           COV_MIN: "75"
-        run: python -m pytest -q --cov=unigal --cov-report=term-missing --cov-fail-under=$COV_MIN
+        run: python -m pytest -q -rf --tb=line --cov=unigal --cov-report=term-missing --cov-fail-under=$COV_MIN
 
   lint:
     name: 语法与导入检查
