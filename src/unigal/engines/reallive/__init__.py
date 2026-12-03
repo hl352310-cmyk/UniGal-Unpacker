@@ -107,7 +107,7 @@ class RealLiveAdapter(EngineAdapter):
                 try:
                     raw = _nsa.extract_entry(data, arc, entry)
                     out_path = alloc.allocate(entry.name)
-                    out_path.parent.mkdir(parents=True, exist_ok=True)
+                    alloc.ensure_parent(out_path)
                     out_path.write_bytes(raw)
                     result.items.append(ResourceItem(
                         original_name=entry.name,

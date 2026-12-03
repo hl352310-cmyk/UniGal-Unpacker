@@ -104,7 +104,7 @@ class YuRisAdapter(EngineAdapter):
 
             # 落盘路径经过安全清洗，保证不会逃逸出 output_dir
             out_path = alloc.allocate(rel_name)
-            out_path.parent.mkdir(parents=True, exist_ok=True)
+            alloc.ensure_parent(out_path)
             out_path.write_bytes(content)
 
             item = ResourceItem(

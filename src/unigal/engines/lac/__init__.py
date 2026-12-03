@@ -85,7 +85,7 @@ class LacAdapter(EngineAdapter):
                 try:
                     content = _lac.extract(data, entry)
                     out = alloc.allocate(name)
-                    out.parent.mkdir(parents=True, exist_ok=True)
+                    alloc.ensure_parent(out)
                     out.write_bytes(content)
                     result.items.append(
                         ResourceItem(

@@ -311,7 +311,7 @@ class KirikiriAdapter(EngineAdapter):
                 continue
 
             out_path = alloc.allocate(out_name)
-            out_path.parent.mkdir(parents=True, exist_ok=True)
+            alloc.ensure_parent(out_path)
             out_path.write_bytes(im.png)
 
             item = ResourceItem(
@@ -526,7 +526,7 @@ class KirikiriAdapter(EngineAdapter):
 
             # 落盘路径经过安全清洗，保证不会逃逸出 output_dir
             out_path = alloc.allocate(final_name)
-            out_path.parent.mkdir(parents=True, exist_ok=True)
+            alloc.ensure_parent(out_path)
             out_path.write_bytes(content)
             final_path = out_path   # 可能被 pimg 解码改为指向首个 PNG
 

@@ -85,7 +85,7 @@ class KifAdapter(EngineAdapter):
                 try:
                     content = _kif.extract(data, entry, arc)
                     out = alloc.allocate(name)
-                    out.parent.mkdir(parents=True, exist_ok=True)
+                    alloc.ensure_parent(out)
                     out.write_bytes(content)
                     result.items.append(
                         ResourceItem(

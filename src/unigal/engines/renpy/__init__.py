@@ -139,7 +139,7 @@ class RenPyAdapter(EngineAdapter):
                 continue
 
             out_path = alloc.allocate(entry.name)
-            out_path.parent.mkdir(parents=True, exist_ok=True)
+            alloc.ensure_parent(out_path)
             out_path.write_bytes(content)
 
             item = ResourceItem(

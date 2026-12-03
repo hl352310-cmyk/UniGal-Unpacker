@@ -91,7 +91,7 @@ class PacSignedAdapter(EngineAdapter):
                 try:
                     raw = _pac.extract_entry(data, entry)
                     out = alloc.allocate(entry.name)
-                    out.parent.mkdir(parents=True, exist_ok=True)
+                    alloc.ensure_parent(out)
                     out.write_bytes(raw)
                     result.items.append(ResourceItem(
                         original_name=entry.name,

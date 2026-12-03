@@ -81,7 +81,7 @@ class BurikoAdapter(EngineAdapter):
                         progress(i + 1, total)
                     continue
                 out_path = alloc.allocate(rel)
-                out_path.parent.mkdir(parents=True, exist_ok=True)
+                alloc.ensure_parent(out_path)
                 out_path.write_bytes(content)
                 item = ResourceItem(
                     original_name=rel,

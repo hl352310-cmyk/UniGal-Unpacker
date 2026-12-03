@@ -104,7 +104,7 @@ class KeyPakAdapter(EngineAdapter):
                                 f"CZ 图片解码失败 {name}: {e}（已保留原始数据）"
                             )
                     out = alloc.allocate(name)
-                    out.parent.mkdir(parents=True, exist_ok=True)
+                    alloc.ensure_parent(out)
                     out.write_bytes(content)
                     result.items.append(
                         ResourceItem(
