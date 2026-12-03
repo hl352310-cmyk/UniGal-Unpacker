@@ -20,6 +20,18 @@ import zlib
 
 U32 = 0xFFFFFFFF
 
+#: 单字节 XOR 的 translate 映射表，按 key 缓存（key 只有 256 种）。
+_XOR_TABLES: dict[int, bytes] = {}
+
+
+def _xor_table(key: int) -> bytes:
+    """返回把每个字节异或 ``key`` 的 256 项映射表（供 bytes.translate）。"""
+    tbl = _XOR_TABLES.get(key)
+    if tbl is None:
+        tbl = bytes(i ^ key for i in range(256))
+        _XOR_TABLES[key] = tbl
+    return tbl
+
 
 def _s32(x: int) -> int:
     """转为 32 位有符号（模拟 TJS 整数语义）。"""
@@ -255,9 +267,10 @@ class CxdecTjs:
             out[key2 - offset] ^= key9
         if key1 >= offset and key1 < offset + len(out):
             out[key1 - offset] ^= key8
-        for i in range(len(out)):
-            out[i] ^= key10
-        return bytes(out)
+        # 全局单字节 XOR 用 translate 在 C 层完成。
+        # 逐字节 `out[i] ^= key10` 实测 1.3G 要 45s（仅 29MB/s），
+        # 是多条目加密包解包的主要瓶颈。
+        return bytes(out).translate(_xor_table(key10))
 
     def decrypt(self, h: int, offset: int, data: bytes) -> bytes:
         """解密一段数据。h = entry.adler32，offset = 段内逻辑偏移。"""
