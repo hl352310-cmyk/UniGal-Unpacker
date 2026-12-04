@@ -18,7 +18,10 @@ Cxdec 加密说明：
 from __future__ import annotations
 
 import zlib
+from collections import deque
+from concurrent.futures import Future, ThreadPoolExecutor
 from pathlib import Path
+from typing import NamedTuple
 
 from unigal.core.engine import EngineAdapter
 from unigal.core.models import ArchiveEntry, Capability, ResourceItem, UnpackResult
@@ -33,6 +36,10 @@ from . import psb as _psb
 from . import xp3 as _xp3
 
 
+#: 落盘线程数。实测 44113 个 ~29KB 文件：串行 43-45s、4 线程 17-18s、
+#: 8 线程 19s；超过 4 只会加剧磁盘/元数据争用。
+_WRITE_WORKERS = 4
+
 #: 常见图片格式 magic -> 正确扩展名
 _IMAGE_SIGS = (
     (b"\x89PNG\r\n\x1a\n", ".png"),
@@ -41,6 +48,28 @@ _IMAGE_SIGS = (
     (b"GIF89a", ".gif"),
     (b"BM", ".bmp"),
 )
+
+
+class _PendingWrite(NamedTuple):
+    """一个已入队的条目结果。
+
+    入队顺序即 entry 顺序；出队（回收）也严格按此顺序，因此
+    ``result.items``、warnings 和 progress 回调与原串行实现完全一致。
+    ``kind`` 为 ``skip`` / ``error`` 时只是占位，不产生写盘任务。
+    """
+
+    index: int
+    kind: str
+    size: int = 0
+    future: Future | None = None
+    entry: object | None = None
+    rel_name: str = ""
+    out_path: Path | None = None
+    final_name: str = ""
+    content: bytes = b""
+    ext: str = ""
+    real_ext: str | None = None
+    error: BaseException | None = None
 
 
 def sniff_image_ext(data: bytes) -> str | None:
@@ -418,7 +447,12 @@ class KirikiriAdapter(EngineAdapter):
         hxv4_program=None,
         cxdec_tjs=None,
     ) -> None:
-        """把索引条目逐个落盘（在 mmap 上下文内调用）。"""
+        """把索引条目逐个落盘（在 mmap 上下文内调用）。
+
+        解密、路径分配、结果填充与进度回调仍全部在主线程按 entry 顺序完成；
+        只有耗时的 ``write_bytes`` 交给小线程池重叠执行。实测 1.3G / 44113
+        个小文件里写盘占整包解包约 90% 墙钟时间，是真正的瓶颈。
+        """
         from . import hxv4_crypto as _hc
         from . import senren_names as _sn
 
@@ -449,126 +483,173 @@ class KirikiriAdapter(EngineAdapter):
                 except Exception as exc:
                     result.warnings.append(f"HXV4 filter state 派生失败: {exc}")
 
-        for i, entry in enumerate(entries):
-            rel_name = entry.name.replace("\\", "/")
-            # SenrenCxCrypt：条目的 adler32 就是文件名表的 hash key
-            if senren_names and entry.adler32 in senren_names:
-                rel_name = senren_names[entry.adler32].replace("\\", "/")
-            if not rel_name:
-                rel_name = f"unnamed_{i}"
+        # 在飞任务同时受「数量」和「字节数」限制，避免把整包 content 堆进内存。
+        write_workers = _WRITE_WORKERS
+        max_pending = write_workers * 4
+        max_pending_bytes = 128 * 1024 * 1024
+        pending: deque[_PendingWrite] = deque()
+        pending_bytes = 0
 
-            if filters is not None and not filters.keep(rel_name):
-                result.skipped += 1
+        def settle_one() -> int:
+            """按提交顺序回收一个条目；返回它占用的 content 字节数。"""
+            nonlocal pending_bytes
+            rec = pending.popleft()
+            if rec.kind == "skip":
                 if progress:
-                    progress(i + 1, total)
-                continue
-
-            try:
-                if i in filter_states:
-                    # HXV4：必须按 segment 在逻辑 offset 上应用 filter
-                    chunks: list[tuple[int, bytes]] = []
-                    logical = 0
-                    for seg in entry.segments:
-                        raw = bytes(data[seg.offset:seg.offset + seg.comp_size])
-                        if seg.compressed:
-                            raw = zlib.decompress(raw)
-                        chunks.append((logical, raw))
-                        logical += len(raw)
-                    # 原始字节若已匹配 adler32（如 warning 文本），无需解密
-                    raw_all = b"".join(c for _, c in chunks)
-                    if entry.adler32 and zlib.adler32(raw_all) & 0xFFFFFFFF == entry.adler32:
-                        content = raw_all
-                    else:
-                        parts: list[bytes] = []
-                        for off, chunk in chunks:
-                            buf = bytearray(chunk)
-                            filter_states[i].apply(buf, off)
-                            parts.append(bytes(buf))
-                        content = b"".join(parts)
-                elif cxdec_tjs is not None:
-                    # SenrenCxCrypt：按段在逻辑 offset 上应用 TJS filter
-                    raw = _xp3.extract_entry(data, entry)
-                    if entry.adler32 and zlib.adler32(raw) & 0xFFFFFFFF == entry.adler32:
-                        content = raw  # 明文（如 warning 文本）
-                    else:
-                        parts: list[bytes] = []
-                        logical = 0
-                        for seg in entry.segments:
-                            buf = bytes(data[seg.offset:seg.offset + seg.comp_size])
-                            if seg.compressed:
-                                buf = zlib.decompress(buf)
-                            parts.append(cxdec_tjs.decrypt(entry.adler32, logical, buf))
-                            logical += len(buf)
-                        content = b"".join(parts)
-                else:
-                    content = _xp3.extract_entry(data, entry)
-                # 若文件内容也加密，用 cxdec 解密
-                if cx is not None and self._is_encrypted_content(content, entry):
-                    from .murmurhash import file_name_hash
-                    h = file_name_hash(entry.name)
-                    content = cx.decode(h, 0, content)
-            except Exception as e:            # 单条目失败不影响整包
-                result.warnings.append(f"提取失败 {entry.name}: {type(e).__name__}: {e}")
-                result.failed += 1
-                continue
-
-            # 按内容纠正扩展名（例：缘之空的 .tlg 其实是 WebP）；
-            # 只写纠正后的那一份，避免同内容存两遍
-            ext = rel_name.rsplit(".", 1)[-1].lower() if "." in rel_name else ""
-            real_ext = sniff_image_ext(content)
-            final_name = rel_name
-            if real_ext is not None and real_ext.lstrip(".") != ext:
-                final_name = (
-                    rel_name.rsplit(".", 1)[0] + real_ext
-                    if "." in rel_name
-                    else rel_name + real_ext
+                    progress(rec.index + 1, total)
+                return rec.size
+            if rec.kind == "error":
+                result.warnings.append(
+                    f"提取失败 {rec.entry.name}: "
+                    f"{type(rec.error).__name__}: {rec.error}"
                 )
+                result.failed += 1
+                return rec.size
 
-            # 落盘路径经过安全清洗，保证不会逃逸出 output_dir
-            out_path = alloc.allocate(final_name)
-            alloc.ensure_parent(out_path)
-            out_path.write_bytes(content)
-            final_path = out_path   # 可能被 pimg 解码改为指向首个 PNG
+            # 与原串行实现一致：写盘失败直接向上抛出、中断整包。
+            # 磁盘满时不能静默产出不完整包还报「成功」。
+            rec.future.result()
 
+            final_path = rec.out_path   # 可能被 pimg 解码改为指向首个 PNG
+            ext = rec.ext
             metadata = {
-                "segments": len(entry.segments),
+                "segments": len(rec.entry.segments),
                 "extension": ext,
             }
-            if final_name != rel_name:
+            if rec.final_name != rec.rel_name:
                 metadata["declared_ext"] = ext
-                metadata["corrected_ext"] = real_ext
-                ext = real_ext.lstrip(".")
+                metadata["corrected_ext"] = rec.real_ext
+                ext = rec.real_ext.lstrip(".")
 
             # 若为 TLG 图像，尝试解码为 PNG（便于直接查看）
             if ext == "tlg":
-                decoded_png = self._try_decode_tlg(content, out_path, result)
+                decoded_png = self._try_decode_tlg(rec.content, rec.out_path, result)
                 if decoded_png is not None:
                     metadata["decoded_png"] = str(decoded_png)
             elif ext == "pimg":
                 # PSB 容器：拆块解码，多块时输出 <名>_<块名>.png
-                decoded = self._try_decode_pimg(content, out_path, result)
+                decoded = self._try_decode_pimg(rec.content, rec.out_path, result)
                 if decoded:
                     metadata["decoded_png"] = [str(p) for p in decoded]
-                    if not out_path.exists():
+                    if not rec.out_path.exists():
                         # 原始 pimg 已删除：item 指向首个 PNG，语义才正确
                         final_path = decoded[0]
                         metadata["pimg_chunks"] = len(decoded)
 
             item = ResourceItem(
-                original_name=rel_name,
+                original_name=rec.rel_name,
                 path=final_path,
-                size=entry.comp_size,
-                uncompressed_size=entry.orig_size,
-                compressed=any(s.compressed for s in entry.segments),
+                size=rec.entry.comp_size,
+                uncompressed_size=rec.entry.orig_size,
+                compressed=any(s.compressed for s in rec.entry.segments),
                 metadata=metadata,
             )
             if classify:
-                item.kind = _classify.classify(rel_name)
+                item.kind = _classify.classify(rec.rel_name)
 
             result.items.append(item)
 
             if progress:
-                progress(i + 1, total)
+                progress(rec.index + 1, total)
+            return rec.size
+
+        with ThreadPoolExecutor(
+            max_workers=write_workers, thread_name_prefix="unigal-write"
+        ) as pool:
+            for i, entry in enumerate(entries):
+                rel_name = entry.name.replace("\\", "/")
+                # SenrenCxCrypt：条目的 adler32 就是文件名表的 hash key
+                if senren_names and entry.adler32 in senren_names:
+                    rel_name = senren_names[entry.adler32].replace("\\", "/")
+                if not rel_name:
+                    rel_name = f"unnamed_{i}"
+
+                if filters is not None and not filters.keep(rel_name):
+                    result.skipped += 1
+                    pending.append(_PendingWrite(i, "skip"))
+                    if len(pending) >= max_pending:
+                        pending_bytes -= settle_one()
+                    continue
+
+                try:
+                    if i in filter_states:
+                        # HXV4：必须按 segment 在逻辑 offset 上应用 filter
+                        chunks: list[tuple[int, bytes]] = []
+                        logical = 0
+                        for seg in entry.segments:
+                            raw = bytes(data[seg.offset:seg.offset + seg.comp_size])
+                            if seg.compressed:
+                                raw = zlib.decompress(raw)
+                            chunks.append((logical, raw))
+                            logical += len(raw)
+                        # 原始字节若已匹配 adler32（如 warning 文本），无需解密
+                        raw_all = b"".join(c for _, c in chunks)
+                        if entry.adler32 and zlib.adler32(raw_all) & 0xFFFFFFFF == entry.adler32:
+                            content = raw_all
+                        else:
+                            parts: list[bytes] = []
+                            for off, chunk in chunks:
+                                buf = bytearray(chunk)
+                                filter_states[i].apply(buf, off)
+                                parts.append(bytes(buf))
+                            content = b"".join(parts)
+                    elif cxdec_tjs is not None:
+                        # SenrenCxCrypt：按段在逻辑 offset 上应用 TJS filter
+                        raw = _xp3.extract_entry(data, entry)
+                        if entry.adler32 and zlib.adler32(raw) & 0xFFFFFFFF == entry.adler32:
+                            content = raw  # 明文（如 warning 文本）
+                        else:
+                            parts: list[bytes] = []
+                            logical = 0
+                            for seg in entry.segments:
+                                buf = bytes(data[seg.offset:seg.offset + seg.comp_size])
+                                if seg.compressed:
+                                    buf = zlib.decompress(buf)
+                                parts.append(cxdec_tjs.decrypt(entry.adler32, logical, buf))
+                                logical += len(buf)
+                            content = b"".join(parts)
+                    else:
+                        content = _xp3.extract_entry(data, entry)
+                    # 若文件内容也加密，用 cxdec 解密
+                    if cx is not None and self._is_encrypted_content(content, entry):
+                        from .murmurhash import file_name_hash
+                        h = file_name_hash(entry.name)
+                        content = cx.decode(h, 0, content)
+                except Exception as e:        # 单条目失败不影响整包
+                    pending.append(_PendingWrite(i, "error", entry=entry, error=e))
+                    if len(pending) >= max_pending:
+                        pending_bytes -= settle_one()
+                    continue
+
+                # 按内容纠正扩展名（例：缘之空的 .tlg 其实是 WebP）；
+                # 只写纠正后的那一份，避免同内容存两遍
+                ext = rel_name.rsplit(".", 1)[-1].lower() if "." in rel_name else ""
+                real_ext = sniff_image_ext(content)
+                final_name = rel_name
+                if real_ext is not None and real_ext.lstrip(".") != ext:
+                    final_name = (
+                        rel_name.rsplit(".", 1)[0] + real_ext
+                        if "." in rel_name
+                        else rel_name + real_ext
+                    )
+
+                # 落盘路径经过安全清洗，保证不会逃逸出 output_dir
+                out_path = alloc.allocate(final_name)
+                alloc.ensure_parent(out_path)
+                nbytes = len(content)
+                pending.append(_PendingWrite(
+                    i, "write", size=nbytes,
+                    future=pool.submit(out_path.write_bytes, content),
+                    entry=entry, rel_name=rel_name, out_path=out_path,
+                    final_name=final_name, content=content,
+                    ext=ext, real_ext=real_ext,
+                ))
+                pending_bytes += nbytes
+                if len(pending) >= max_pending or pending_bytes >= max_pending_bytes:
+                    pending_bytes -= settle_one()
+
+            while pending:
+                pending_bytes -= settle_one()
 
     @staticmethod
     def _try_decode_tlg(content: bytes, tlg_path, result) -> Path | None:

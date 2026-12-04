@@ -1,14 +1,16 @@
 """Kirikiri XP3 格式解析与适配器测试。"""
 
 import struct
+import threading
 import zlib
 from pathlib import Path
 
 import pytest
 
-from unigal.engines.kirikiri import xp3
-from unigal.engines.kirikiri.classify import classify
+from unigal.core.filters import FilterSpec
 from unigal.core.models import ResourceKind
+from unigal.engines.kirikiri import KirikiriAdapter, xp3
+from unigal.engines.kirikiri.classify import classify
 
 
 def _chunk(magic: bytes, data: bytes) -> bytes:
@@ -158,3 +160,72 @@ class TestKirikiriClassify:
 
     def test_video(self):
         assert classify("video/op.amv") == ResourceKind.VIDEO
+
+
+class TestKirikiriConcurrentWrite:
+    """守护并发写盘后仍保持的串行语义（顺序 / 异常）。"""
+
+    @staticmethod
+    def _make_archive(path: Path, count: int) -> dict[str, bytes]:
+        """写入合成 XP3，返回 {原始名: 内容}。"""
+        payloads = {
+            f"d{i % 5}/f{i:04d}.bin": f"payload-{i}".encode() * 11
+            for i in range(count)
+        }
+        path.write_bytes(
+            _build_xp3([(name, data, False) for name, data in payloads.items()])
+        )
+        return payloads
+
+    def test_order_and_filter_preserved(self, tmp_path):
+        """并发写不得打乱 progress / result.items 的 entry 顺序。"""
+        count = 200
+        archive = tmp_path / "many.xp3"
+        payloads = self._make_archive(archive, count)
+        names = list(payloads)
+        excluded = [names[i] for i in (3, 17, 42)]
+        filt = FilterSpec(exclude=[n.rsplit("/", 1)[-1] for n in excluded])
+        calls: list[tuple[int, int]] = []
+
+        result = KirikiriAdapter().unpack(
+            archive, tmp_path / "out", filters=filt,
+            progress=lambda cur, total: calls.append((cur, total)),
+        )
+
+        # 每个 entry（含被过滤的）都按序回调一次，不因并发抢先
+        assert calls == [(i, count) for i in range(1, count + 1)]
+        kept = [n for n in names if filt.keep(n)]
+        assert [item.original_name.replace("\\", "/") for item in result.items] == kept
+        assert result.skipped == len(excluded)
+        assert result.failed == 0
+        assert result.warnings == []
+        for item in result.items:
+            rel = item.original_name.replace("\\", "/")
+            assert item.path.is_file(), rel
+            assert item.path.read_bytes() == payloads[rel], rel
+
+    def test_write_failure_propagates(self, tmp_path, monkeypatch):
+        """写盘失败必须向上抛出，不能静默产出不完整包。"""
+        archive = tmp_path / "fail.xp3"
+        payloads = self._make_archive(archive, 60)
+        out_dir = tmp_path / "out"
+        failing = out_dir / "d0" / "f0005.bin"
+        assert "d0/f0005.bin" in payloads
+
+        original_write_bytes = Path.write_bytes
+
+        def failing_write_bytes(self, data):
+            if self == failing:
+                raise OSError("disk full (simulated)")
+            return original_write_bytes(self, data)
+
+        monkeypatch.setattr(Path, "write_bytes", failing_write_bytes)
+
+        with pytest.raises(OSError, match="disk full"):
+            KirikiriAdapter().unpack(archive, out_dir)
+
+        # with ThreadPoolExecutor 退出时会等待在飞任务结束，不应遗留写线程
+        assert not [
+            t for t in threading.enumerate()
+            if t.name.startswith("unigal-write")
+        ]
