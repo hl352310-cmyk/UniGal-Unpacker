@@ -108,7 +108,8 @@ class TestMalformedLayers:
     def test_corrupt_layer_offsets_return_none(self, monkeypatch):
         """层对象偏移表越界 → 不抛异常、返回 None。"""
         sample_dir = _sample_dir()
-        assert sample_dir is not None
+        if sample_dir is None:
+            pytest.skip("缺少真实 pimg 样本")
         real = sample_dir / "ev113_mm.pimg"
         if not real.exists():
             pytest.skip("缺少真实样本")
