@@ -1,4 +1,4 @@
-"""白色相簿2 LAC\\0 音频归档引擎适配器。"""
+"""LAC\\0 音频归档引擎适配器。"""
 
 from __future__ import annotations
 
@@ -13,7 +13,7 @@ from . import lac as _lac
 
 
 class LacAdapter(EngineAdapter):
-    """白色相簿2 LAC\\0 归档适配器。"""
+    """LAC\\0 归档适配器。"""
 
     engine_id = "lac"
     display_name = "LAC0 Audio PAK"

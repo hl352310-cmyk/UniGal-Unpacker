@@ -1,4 +1,4 @@
-# CatSystem2 KIF/INT 归档（灰色的果实 / GAMi 引擎）
+# CatSystem2 KIF/INT 归档（GAMi 引擎）
 
 ## 结论：已支持
 
@@ -6,9 +6,9 @@
 它只是 GUID + 标记组成的密钥/配置文件。真正的归档是 **`.int`**，
 即 CatSystem2 的 **KIF** 格式。
 
-实测灰色的果实：config.int（8 条）、bgm.int（41 条 OggS）、
-se.int（1173 条 WAV/OGG）、scene.int（282 条 CST）、
-image.int（77964 条 HG3/ANM）全部解析，载荷魔数正确。
+实测某商业作品样本：config.int（个位数条）、bgm.int（数十条 OggS）、
+se.int（千余条 WAV/OGG）、scene.int（近三百条 CST）、
+image.int（数万条 HG3/ANM）全部解析，载荷魔数正确。
 
 ## 格式结构
 

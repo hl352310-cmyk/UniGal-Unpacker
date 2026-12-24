@@ -1,4 +1,4 @@
-r"""白色相簿2 KCAP PAK 归档解析与 LZSS 解压。
+r"""KCAP PAK 归档解析与 LZSS 解压。
 
 格式（参考 aigcdaily.cn 的逆向文章 + 6 个真实 pak 逐字节验证，2026-12-01）：
 
@@ -90,7 +90,7 @@ def parse_pak(data) -> PakArchive:
         if not name_bytes:
             continue
 
-        # 白色相簿2 用 Shift-JIS 文件名；cp932 兼容 SJIS，gbk 兜底中文版
+        # 该格式用 Shift-JIS 文件名；cp932 兼容 SJIS，gbk 兜底中文版
         try:
             name = name_bytes.decode("cp932")
         except UnicodeDecodeError:
@@ -105,7 +105,7 @@ def parse_pak(data) -> PakArchive:
             if length < 8:
                 continue
             # 压缩头：第一个 u32 = LZSS 流长度，第二个 u32 = 解压后大小。
-            # 白色相簿2 存在两种索引约定：
+            # 该格式存在两种索引约定：
             #   - packed_hdr == length        （length 只算 LZSS 流，头在流之前）
             #   - packed_hdr == length - 8    （length 含 8 字节压缩头）
             # 两种情况下数据区都是 data[off:off+length]，解压时跳过前 8 字节。
@@ -228,7 +228,7 @@ except ImportError:                           # pragma: no cover - 取决于环�
 
 
 def decompress_lzss(data: bytes, expected: int) -> bytes:
-    """解压白色相簿2 的 LZSS 流（自动选择 JIT / 纯 Python 路径）。"""
+    """解压该格式的 LZSS 流（自动选择 JIT / 纯 Python 路径）。"""
     if _HAS_NUMBA:                            # pragma: no cover - CI 无 numba
         import numpy as np
         out = np.empty(expected, dtype=np.uint8)

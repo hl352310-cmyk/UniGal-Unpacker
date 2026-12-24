@@ -1,4 +1,4 @@
-"""PAK 资源分类（白色相簿2）。
+"""PAK 资源分类。
 
 归档内文件名以 `.tga` 图片为主，还有 `.ogg` 音频、`.txt` 脚本、
 `.amp` 视频等。按扩展名 + 文件名前缀判断。
@@ -34,7 +34,7 @@ def classify(path: str) -> ResourceKind:
         return _EXT_KIND[ext]
 
     if ext in _IMAGE_EXT:
-        # 白色相簿2 命名约定：Bxxxxxx=背景, A/Cxxxxxx=CG, bxxxxxx=立绘?
+        # 该格式的命名约定：Bxxxxxx=背景, A/Cxxxxxx=CG, bxxxxxx=立绘?
         if stem.startswith("bg") or stem.startswith("b0"):
             return ResourceKind.BACKGROUND
         if stem.startswith(("ev", "cg", "a0", "c0")):

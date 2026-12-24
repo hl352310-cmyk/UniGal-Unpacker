@@ -1,6 +1,6 @@
 """Key 社（VisualArts）CZ 系列压缩图片解码。
 
-Harmonia Full HD Edition / Kanon 等游戏的 PAK 内条目是 ``CZ4\0`` 图片，
+部分商业作品的 PAK 内条目是 ``CZ4\0`` 图片，
 此前适配器原样写出，导致文件没有扩展名且无法用图片查看器打开。
 
 支持 CZ0 / CZ1 / CZ2 / CZ3 / CZ4。算法参考 GARbro ``ArcFormats/Key/ImageCZ.cs``
@@ -238,7 +238,7 @@ def decode_cz(data: bytes) -> CzImage:
         alpha_start = pixel_count * 3
         _delta_filter(buf, width, height, width, third, alpha_start)
         # CZ4 的 RGB 平面本身就是 RGB 顺序（不是 BGR）——
-        # 实测 Harmonia EVENTCG：若按 BGR 交换，人物肤色会变成蓝色。
+        # 实测真实 EVENTCG：若按 BGR 交换，人物肤色会变成蓝色。
         # GARbro ImageCZ.cs 里 UnpackCz4 的 pDst=[+2,+1,+0] 是针对它
         # 自己 CZ1 解出的字节布局；本项目 LZSS 输出与之一致时，
         # 正确映射是直接取用（真实样本逐图验证）。

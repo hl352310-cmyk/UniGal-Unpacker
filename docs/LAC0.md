@@ -1,17 +1,17 @@
-# LAC\0 音频归档（白色相簿2）
+# LAC\0 音频归档
 
-## 结论：已支持（9 个归档 / 52378 条目）
+## 结论：已支持（9 个归档 / 数万条目）
 
-白色相簿2 的 `BGM.PAK` / `SE.PAK` / `VOICE.PAK` 使用无压缩的 `LAC\0` 容器。
+某商业作品的 `BGM.PAK` / `SE.PAK` / `VOICE.PAK` 使用无压缩的 `LAC\0` 容器。
 
 早期 ROADMAP 写"本地无样本"是**扫描不彻底**——实际有 9 个唯一归档
-（18 个路径含硬链接重复计数），共 52378 条目：
+（18 个路径含硬链接重复计数），共数万条目：
 
-| 归档 | 条目数 | 载荷格式 |
+| 归档 | 条目数量级 | 载荷格式 |
 |---|---|---|
-| BGM.PAK ×3 | 57 / 108 / 140 | Ogg Vorbis (`OggS`) |
-| VOICE.PAK ×3 | 2932 / 7271 / 38736 | Ogg Vorbis (`OggS`) |
-| SE.PAK ×3 | 830 / 1132 / 1172 | PCM WAV (`RIFF`) |
+| BGM.PAK ×3 | 数十 / 百余 / 百余 | Ogg Vorbis (`OggS`) |
+| VOICE.PAK ×3 | 约 3 千 / 约 7 千 / 近 4 万 | Ogg Vorbis (`OggS`) |
+| SE.PAK ×3 | 约 8 百 / 千余 / 千余 | PCM WAV (`RIFF`) |
 
 ## 格式结构
 
@@ -45,6 +45,6 @@ Python API：`lac.parse_lac(data)` / `lac.extract(data, entry)`。
 
 ## 参考
 
-- aigcdaily.cn《白色相簿2 中的 PAK 文件解包》
-- codescv/wa2port `docs/reverse-engineering.md` §2.3 `LacArchive.kt`
+- aigcdaily.cn 的 PAK 文件解包逆向文章
+- 开源社区参考实现 `docs/reverse-engineering.md` §2.3 `LacArchive.kt`
 - 数据由 `OggS`/`RIFF` 魔数抽查验证（首/中/尾条目）

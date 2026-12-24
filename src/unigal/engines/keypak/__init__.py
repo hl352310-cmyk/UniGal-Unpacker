@@ -1,6 +1,6 @@
 """Key 社（VisualArts）PAK 引擎适配器。
 
-Kanon / Harmonia Full HD Edition 使用，无 magic，靠索引结构识别。
+部分商业作品使用，无 magic，靠索引结构识别。
 """
 
 from __future__ import annotations

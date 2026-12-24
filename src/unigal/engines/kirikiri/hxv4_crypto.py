@@ -1,7 +1,7 @@
 """HXV4 解密核心：DripValue VM + filter state + Hxv4 表解析。
 
 算法移植自 ``hktkqj/cxdec-hxv4-static-analysis``（研究工具，MIT/公开），
-经 Sanoba Witch 真实样本逐字节验证。需要 PyCryptodome 做
+经真实样本逐字节验证。需要 PyCryptodome 做
 XChaCha20-Poly1305（仅 Hxv4 表解密用到；filter 解密本身纯标准库）。
 
 数据流：

@@ -1,4 +1,4 @@
-"""CatSystem2 的 KIF/INT 归档（灰色的果实等 Frontwing 游戏）。
+"""CatSystem2 的 KIF/INT 归档（部分商业作品使用）。
 
 参考：GARbro ArcINT.cs、TriggersTools.CatSystem2 wiki、
 UsefulUnpack crates/int-core（均为开源实现）。

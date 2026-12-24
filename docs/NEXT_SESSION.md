@@ -9,7 +9,7 @@
 - 公共 API 已冻结并遵循 SemVer（`docs/API-STABILITY.md`），冻结断言不要动
 
 ### 2026-12-03 质量轮（QA 判 NoOne 通过）
-- is_g00 高度上限修复（SPRB 4 张片尾长图）+ kirikiri 死代码重复清理（-26 行）
+- is_g00 高度上限修复（样本 D 的 4 张片尾长图）+ kirikiri 死代码重复清理（-26 行）
 - 测试 545 → 740（+195），覆盖率 79% → 85%
 - 新增 GUI 端到端冒烟，覆盖用户高频报障的 GUI 链路
 - **验证方法可复用**：`is_g00` 改动的安全性用数学论证锁死——
@@ -74,7 +74,7 @@
       gui/app 51%→81%，core/batch 66%→96%（2026-12-03）
 - [x] **GUI 端到端冒烟**：`tests/test_gui_smoke.py` 10 用例，
       真跨线程 `_start_unpack → UnpackWorker → 历史落库`（2026-12-03）
-- [x] **SPRB `.g00`**：非未知格式，是 g00 type2 被 `h>8192` 误杀，
+- [x] **样本 D 的 `.g00`**：非未知格式，是 g00 type2 被 `h>8192` 误杀，
       已改为总像素上限，4 张片尾图全部解出（2026-12-03）
 
 1. **同名隐患待查**：`keypak/cz4.py:194` 也有 `height > 8192` 硬上限。
@@ -93,7 +93,7 @@
   `pytest.importorskip` + 把 Pillow 加进 dev extras。新测试引入第三方
   import 必须先确认它在 pyproject 的 dev 依赖里
 - 回归清单只存校验值与构造脚本，不含版权素材
-  （Sanoba Witch、千恋万花、Kanon/Harmonia、SPRB、白色相簿2、灰色的果实）
+  （样本 A/B/C/D/E/F/H/I/J，代号见 `docs/SAMPLE_COVERAGE.md`）
 - 新增样本清单时同步更新 `tests/data/*.json` 与对应回放测试
 - **内容级回归优先**：manifest 的 hash 校验抓不到解码错误（CZ4 红蓝反、
   pimg 残留都是这么漏的）。新 bug 必须加「解包后检查内容不变量」的测试
@@ -117,11 +117,11 @@
 | 项 | 真相 |
 |---|---|
 | G00 type3 | 固定 256B XOR 混淆 JPEG，388/388 解出，见 `docs/G00_TYPE3.md` |
-| LAC0 PAK | 白色相簿2 音频归档，9 个/52378 条目，见 `docs/LAC0.md` |
+| LAC0 PAK | 音频归档，9 个/数万条目，见 `docs/LAC0.md` |
 | GAMi DAT | `:GAMi:` 的 dat 是密钥文件；真归档是 KIF `.int`，见 `docs/KIF.md` |
-| OVK / OWP | RealLive 语音 413 归档/42524 条目；OWP 是 XOR 0x39 的 OGG |
-| Harmonia CZ4 | `CZ4\0` 私有图片，LZSS + delta 滤波 + PNG 编码；RGB 平面**本身就是 RGB**，不要 BGR 交换 |
-| SenrenCxCrypt 密钥 | 千恋万花 `xp3filter.tjs` 传路径即可，CLI/GUI 经 `prepare_key_file`；解出 3451 PNG |
+| OVK / OWP | RealLive 语音四百余归档/四万余条目；OWP 是 XOR 0x39 的 OGG |
+| CZ4 图片 | `CZ4\0` 私有图片，LZSS + delta 滤波 + PNG 编码；RGB 平面**本身就是 RGB**，不要 BGR 交换 |
+| SenrenCxCrypt 密钥 | 样本 A 的 `xp3filter.tjs` 传路径即可，CLI/GUI 经 `prepare_key_file`，可解出数千 PNG |
 
 ## 发布记录（近期）
 

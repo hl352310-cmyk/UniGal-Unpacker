@@ -1,8 +1,8 @@
-"""白色相簿2 的 LAC\\0 音频归档格式。
+"""LAC\\0 音频归档格式（某商业作品使用）。
 
 BGM.PAK / SE.PAK / VOICE.PAK 使用，载荷是无压缩的 OGG/WAV。
 
-结构（参考 aigcdaily.cn 逆向文章 + codescv/wa2port 的 LacArchive.kt）：
+结构（参考 aigcdaily.cn 逆向文章 + 开源社区的 LacArchive.kt 实现）：
     0x00  char[4] magic = "LAC\\0" (4C 41 43 00)
     0x04  u32     count
     count × 40 字节索引：

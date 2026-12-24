@@ -1,6 +1,6 @@
 """RealLive / NScripter 引擎适配器。
 
-支持 ``.nsa`` 归档（clannad 的 ``arc.nsa`` / ``arc1.nsa`` 实测）。
+支持 ``.nsa`` 归档（``arc.nsa`` / ``arc1.nsa`` 实测）。
 """
 
 from __future__ import annotations

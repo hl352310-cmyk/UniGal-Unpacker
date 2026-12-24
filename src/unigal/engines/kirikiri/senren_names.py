@@ -1,6 +1,7 @@
-"""SenrenCxCrypt（柚子社）加密文件名表恢复。
+"""SenrenCxCrypt 加密文件名表恢复。
 
-千恋万花等游戏的 XP3 索引含 ``sen:`` / ``yuz:`` / ``dls:`` / ``cbg:`` chunk，
+机制名说明：SenrenCxCrypt 是社区沿用的机制代号，与具体作品无关。
+部分商业作品的 XP3 索引含 ``sen:`` / ``yuz:`` / ``dls:`` / ``cbg:`` chunk，
 其中指向一张 zlib 压缩的 ``hnfn`` 记录表，保存 ``hash -> 原始文件名``。
 
 每个 XP3 条目的 ``name`` 是 32 位 hex 字符串，而 ``adler32`` 就是这张表的 key。

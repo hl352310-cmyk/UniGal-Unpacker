@@ -17,10 +17,10 @@ Kirikiri 的新一代内容保护（HXV4 / DripValue）与经典 Cxdec **完全�
 
 ## 已验证样本
 
-2026-12-01 在 `Sanoba Witch`（SabbatOfTheWitch.exe）上跑通全链路：
+2026-12-01 在某商业作品上跑通全链路：
 
-- `steam.xp3`：3/3 条目解密成功，解出 `TJS2100` 脚本
-- `data.xp3`：20/20 抽查通过
+- `steam.xp3`：抽查条目全部解密成功，解出 `TJS2100` 脚本
+- `data.xp3`：抽查通过
 
 ## 依赖
 
@@ -41,15 +41,15 @@ powershell -File dotnet-install.ps1 -Channel 8.0 -Architecture x86 \
 
 ## 完整流程
 
-以 Sanoba Witch 为例：
+以某商业作品为例（路径用占位符表示）：
 
 ### 1. 静态恢复（PE → bres → DLL）
 
 ```bash
 cd cxdec-hxv4-static-analysis
 python src/static_extract/static_xp3_recover.py \
-  --exe "D:/GAL/Sanoba Witch/SabbatOfTheWitch.exe" \
-  --work-dir "D:/GitHub/hxv4_work/sanoba" --skip-derive --debug
+  --exe "<游戏目录>/<游戏>.exe" \
+  --work-dir "<工作目录>/sample" --skip-derive --debug
 ```
 
 输出 `static_recover.summary.json`，含：
@@ -68,8 +68,8 @@ D:/GitHub/dotnet-x86/dotnet.exe build \
 
 D:/GitHub/dotnet-x86/dotnet.exe \
   tools/FilterManagerDerive/bin/Debug/net8.0/FilterManagerDerive.dll \
-  --dll "D:/GitHub/hxv4_work/sanoba/bootstrap.dll" \
-  --out "D:/GitHub/hxv4_work/sanoba/drip_program.json" \
+  --dll "<工作目录>/sample/bootstrap.dll" \
+  --out "<工作目录>/sample/drip_program.json" \
   --bootstrap-text "<final_bootstrap>" \
   --archive-text "<archive_unique_key>"
 ```
@@ -96,7 +96,7 @@ PSB/PIMG 用 `tools/psb_parser.py` 转 PNG。
 ## 重要约束
 
 - `drip_program.json` **每个游戏、每个版本都不同**，不能跨游戏复用
-- 千恋万花的 PE 没有 bres 资源，不属于此家族，其加密机制待另查
+- 另一类商业作品的 PE 没有 bres 资源，不属于此家族，其加密机制待另查
 - 静态恢复不需要启动游戏、不需要调试器
 
 ## unigal 的支持范围
@@ -117,4 +117,4 @@ r = Orchestrator(default_registry()).unpack(
 不提供 `drip_program.json` 时会给出明确警告（不会误用 Cxdec 密钥块）。
 `drip_program.json` 的**生成**仍依赖上述外部工具链 + .NET 8 x86 SDK。
 
-实测：Sanoba Witch `data.xp3` 4088 条目全部解包成功，0 失败。
+实测：样本集内该机制封包的全部条目解包成功，0 失败。

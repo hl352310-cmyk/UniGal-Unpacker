@@ -1,6 +1,6 @@
 """Key 社（VisualArts）PAK 归档解析。
 
-Kanon / Harmonia Full HD Edition 等游戏使用，无 magic，靠结构一致性识别。
+部分商业作品使用，无 magic，靠结构一致性识别。
 参考 GARbro ``ArcFormats/Key/ArcPAK.cs``（MIT）。
 
 布局：

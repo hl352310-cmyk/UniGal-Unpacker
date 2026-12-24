@@ -7,10 +7,10 @@
 
 hash 为 XP3 条目的 adler32（= 加密文件名表的 hash）。
 
-验证：千恋万花全部 16 个 XP3 包通过 adler32 校验（data.xp3 1119/1119、
-voice.xp3 44112/44112、patch/bgm/data720 全通过）。
+验证：样本集内全部加密 XP3 包通过 adler32 校验（data.xp3 / voice.xp3 /
+patch / bgm / data720 等全部条目）。
 
-参考：千恋万花 ``解密补丁备份/xp3filter.tjs``（游戏自带脚本）。
+参考：游戏自带的 ``xp3filter.tjs`` 脚本。
 """
 
 from __future__ import annotations

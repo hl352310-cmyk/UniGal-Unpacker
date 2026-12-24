@@ -202,7 +202,7 @@ def is_g00(data: bytes, file_size: int | None = None) -> bool:
         return False
     w, h = struct.unpack_from("<HH", data, 1)
     # 宽度仍限 8192（横向超宽图现实中不存在，越界基本意味着头部错位）；
-    # 高度不设硬上限：SPRB 的片尾滚动图是合法的 1920x28000 超长条，
+    # 高度不设硬上限：某样本集的片尾滚动图是合法的 1920x28000 超长条，
     # 旧的 h > 8192 会把它误判为非 G00。改用总像素上限控制内存
     # （type2 解码要分配 w*h*4 字节画布，100M 像素 ≈ 400MB 封顶）。
     if w == 0 or h == 0 or w > 8192 or w * h > 100_000_000:

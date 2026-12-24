@@ -1,6 +1,6 @@
 r"""RealLive / NScripter NSA 归档解析。
 
-实测格式（clannad ``arc.nsa`` / ``arc1.nsa``，2026-12-01）：
+实测格式（某商业作品的 ``arc.nsa`` / ``arc1.nsa``，2026-12-01）：
 
 ::
 
@@ -21,7 +21,7 @@ count 是头 2 字节的 **big-endian u16**：
 名字首字节可能被 key 编码（实测首条记录前多 1 字节），
 解析时跳过开头非 ASCII 的字节，用 null 结尾定位名字。
 ctype 为 0 表示无压缩；非零时按 NScripter 约定可能是 LZSS，
-本模块暂按原始数据输出（clannad 样本全部为 0）。
+本模块暂按原始数据输出（实测样本全部为 0）。
 """
 
 from __future__ import annotations

@@ -1,6 +1,6 @@
 # G00 type3（Siglus JPEG-xor）解密
 
-## 结论：已支持（388/388）
+## 结论：已支持（样本集全部通过）
 
 G00 type3 **不是强加密**，本质是**固定 256 字节 XOR 表对 JPEG 流的循环异或**。
 
@@ -8,7 +8,7 @@ G00 type3 **不是强加密**，本质是**固定 256 字节 XOR 表对 JPEG 流
 - 解密：对 payload 逐字节 `^ G00_XOR_T[i & 0xFF]`
 - 输出标准 JPEG（`FF D8 ... FF D9`）
 
-实测 SPRB 388 个 type3 文件全部解出有效 JPEG，熵从 7.998 降到
+实测样本集中数百个 type3 文件全部解出有效 JPEG，熵从 7.998 降到
 平均 7.852（正常 JPEG 水平）。
 
 ## 早期误判（保留供参考）
@@ -23,7 +23,7 @@ G00 type3 **不是强加密**，本质是**固定 256 字节 XOR 表对 JPEG 流
 ## 工具链线索
 
 - `siglus-ssu`（pip 包，MIT）：`siglus-ssu -g --x <file|dir> <out>`
-  实测 7897 个 g00 全部成功（含 type0/1/2/3）
+  实测数千个 g00 全部成功（含 type0/1/2/3）
 - 备用：`N0zoM1z0/siglusengine-reverse-engineering` 的 `siglus_unpack.py`
 
 本项目已**内嵌**其 `G00_XOR_T`（256 字节表，见

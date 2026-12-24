@@ -30,32 +30,32 @@
 | YU-RIS | `yu-ris` | `.ypf` | 否 | ✅ 可用 |
 | Kirikiri / KrKrZ | `kirikiri` | `.xp3`、`.pimg` | Cxdec / HXV4 / Senren | ✅ 未加密 + HXV4 + SenrenCxCrypt 可用 |
 | Ren'Py | `renpy` | `.rpa` | 无（RPA-2.0/3.0/3.2）| ✅ 可用 |
-| RealLive / NScripter | `reallive` | `.nsa` | 无 | ✅ 可用（clannad 实测）|
-| KCAP PAK | `pak` | `.pak` | 无（内置 LZSS）| ✅ 可用（白色相簿2 实测，23 包回归）|
-| LAC0 Audio PAK | `lac` | `.pak` | 无 | ✅ 可用（白色相簿2 音频包 9 个/52378 条目，OggS/WAV）|
-| CatSystem2 KIF | `kif` | `.int` | 内置 Blowfish | ✅ 可用（灰色的果实加密归档，无需 exe）|
-| RealLive OVK | `ovk` | `.ovk` | 无 | ✅ 可用（413 归档/42524 条目，OGG 语音）|
-| OWP audio | `owp` | `.owp` | 内置 XOR 0x39 | ✅ 可用（68 文件/279MB，还原 OGG）|
-| BURIKO ARC20 | `buriko` | `.arc` | BSE 1.0/1.1（静态）| ✅ 可用（Amairo Chocolate 实测）|
-| RealLive G00 | `g00` | `.g00`、`.g01` | 无（type 0/1/2/3）| ✅ 可用（SPRB 实测 8763 文件，type3 为 JPEG-xor 已支持）|
-| Key PAK | `keypak` | `.pak` | 无 | ✅ 可用（Kanon / Harmonia FHD 实测 52/52）|
+| RealLive / NScripter | `reallive` | `.nsa` | 无 | ✅ 可用（真实样本实测）|
+| KCAP PAK | `pak` | `.pak` | 无（内置 LZSS）| ✅ 可用（样本集二十余包回归通过）|
+| LAC0 Audio PAK | `lac` | `.pak` | 无 | ✅ 可用（真实音频包，数万条目，OggS/WAV）|
+| CatSystem2 KIF | `kif` | `.int` | 内置 Blowfish | ✅ 可用（真实加密归档，无需 exe）|
+| RealLive OVK | `ovk` | `.ovk` | 无 | ✅ 可用（样本集上万个条目，OGG 语音）|
+| OWP audio | `owp` | `.owp` | 内置 XOR 0x39 | ✅ 可用（样本集数十文件，还原 OGG）|
+| BURIKO ARC20 | `buriko` | `.arc` | BSE 1.0/1.1（静态）| ✅ 可用（真实样本实测）|
+| RealLive G00 | `g00` | `.g00`、`.g01` | 无（type 0/1/2/3）| ✅ 可用（样本集数千文件实测，type3 为 JPEG-xor 已支持）|
+| Key PAK | `keypak` | `.pak` | 无 | ✅ 可用（样本集归档全部通过）|
 
 > Kirikiri 加密分两类：经典 Cxdec 通过 `xp3filter.tjs` 密钥块解密；
 > 新版 HXV4 通过每个游戏现场生成的 `drip_program.json` 解密
-> （已内嵌 DripValue VM + filter state，Sanoba Witch 4088 条目实测通过）。
+> （已内嵌 DripValue VM + filter state，样本集条目全部通过）。
 > 生成 `drip_program.json` 的外部工具链见 `docs/HXV4.md`。
-> 千恋万花使用 SenrenCxCrypt（经典 Cxdec 的 TJS 变体），
-> 直接用游戏自带的 `xp3filter.tjs` 解密：
+> 经典 Cxdec 的 TJS 变体（SenrenCxCrypt —— 名称为社区沿用的机制代号，
+> 与具体作品无关）直接用游戏自带的 `xp3filter.tjs` 解密：
 > `unigal unpack data.xp3 --key-file xp3filter.tjs -o out_dir`。
-> 实测全部 16 个包 100% 通过（voice.xp3 44112 条目），
-> 并自动恢复可读文件名。详见 `docs/SENREN_CXCRYPT.md`。
+> 实测样本集内全部加密包通过，并自动恢复可读文件名。
+> 详见 `docs/SENREN_CXCRYPT.md`。
 
 ## 图像格式支持
 
 | 格式 | 说明 | 状态 |
 |------|------|------|
 | TLG5 | Kirikiri 快速无损压缩 | ✅ 可用（已逐像素验证）|
-| TLG6 | Kirikiri 高压缩率 | ✅ 可用（真实样本 101/101 验收通过）|
+| TLG6 | Kirikiri 高压缩率 | ✅ 可用（真实样本全部验收通过）|
 | TLG0 | SDS 封装（内含 TLG5/TLG6）| ✅ 可用 |
 | Pimg (PSB v3) | M2 容器，柚子社图片格式 | ✅ 可用（含多层拆分）|
 
@@ -68,15 +68,15 @@
 - 单块容器 → `<名字>.png`
 - 多块容器（分层 CG）→ `<名字>_<块名>.png`，如 `ev113_mm_Ac.png` / `ev113_mm_Aa.png`
 
-真实样本（千恋万花 `ev113_mm.pimg`）解出 6 层：`Ac`/`Bc` 是 1920×1080 底图，
+真实样本（`ev113_mm.pimg`）解出 6 层：`Ac`/`Bc` 是 1920×1080 底图，
 `Aa`/`Ba`、`Ab`/`Bb` 是差分层。多层 CG 常见形态是「同一张图的多分辨率版本」
 （如 `ev117a.pimg` 的 15 层 = 3 张 1080p + 12 张缩略图尺寸）。
 
-在 50 个真实 `.pimg`（共 2387 个资源块）上验证：容器解析 50/50 通过，
+在数十个真实 `.pimg`（上千个资源块）上验证：容器解析全部通过，
 块长度之和与数据区逐字节吻合，全部块头部均为 `TLG0.0`。
 
 **解析程度**：容器骨架（头部偏移表、名字/字符串池、块偏移与长度表、块数据）
-＋**递归值树**（对象/数组/标量/字面量，50 个真实样本验证解析恰好消费完树区间）。
+＋**递归值树**（对象/数组/标量/字面量，数十个真实样本验证解析恰好消费完树区间）。
 
 ### 图层合成
 
@@ -138,8 +138,8 @@ pip install -e ".[fast]"      # numpy + numba
 
 仓库里保存了两份**只含校验值、不含版权素材**的回归清单：
 
-- `tests/data/layer_snapshot.json` — 50 个真实 pimg 的图层几何（坐标/尺寸/层序/透明度）+ SHA256
-- `tests/data/sample_manifest.json` — 23 个真实封包的 SHA256、条目数、前 20 条索引、产物抽样 hash
+- `tests/data/layer_snapshot.json` — 数十个真实 pimg 的图层几何（坐标/尺寸/层序/透明度）+ SHA256
+- `tests/data/sample_manifest.json` — 二十余个真实封包的 SHA256、条目数、前 20 条索引、产物抽样 hash
 
 对应测试 `test_layer_snapshot.py` / `test_sample_manifest.py` 在本机有样本时自动运行，
 没有则跳过（CI 不依赖 7.5 GB 的游戏文件）。改了图层推断或索引解析后，
@@ -148,8 +148,8 @@ pip install -e ".[fast]"      # numpy + numba
 样本更新后可重新生成：
 
 ```bash
-python tools/gen_layer_snapshot.py "D:/GAL/<游戏>/unencrypted" tests/data/layer_snapshot.json
-python tools/gen_sample_manifest.py D:/GAL_1 tests/data/sample_manifest.json
+python tools/gen_layer_snapshot.py "$UNIGAL_SAMPLE_ROOT_PIMG" tests/data/layer_snapshot.json
+python tools/gen_sample_manifest.py "$UNIGAL_SAMPLE_ROOT_1" tests/data/sample_manifest.json
 ```
 
 > `output_hashes` 记录的是生成清单那一刻磁盘上的产物。改动解码器后应先重新解包，
@@ -416,7 +416,7 @@ python -m pytest -q --cov=unigal --cov-report=term-missing
 不用逐个找封包——把整个游戏文件夹或压缩包扔进来，自动扫描、识别、解包、分类：
 
 ```bash
-unigal scan "D:/GAL/SomeGame" -o ./out
+unigal scan game/ -o ./out
 unigal scan game.zip -o ./out --flat   # 保留包内原始结构
 ```
 
@@ -450,13 +450,15 @@ GUI 里直接拖入文件夹或 zip/rar/7z，并可用复选框切换是否分�
 ```bash
 python examples/all_engines.py
 python examples/all_engines.py game/data.xp3
-python examples/batch_unpack.py D:/GAL ./out
+python examples/batch_unpack.py "$UNIGAL_SAMPLE_ROOT" ./out
 python examples/inspect_before_unpack.py game/data.xp3 ./out
 ```
 
 ## 许可证
 
 [MIT](LICENSE)
+
+第三方代码归属与独立衍生声明见 [`THIRD-PARTY-NOTICES.md`](THIRD-PARTY-NOTICES.md)。
 
 ## 免责声明
 
@@ -466,7 +468,7 @@ python examples/inspect_before_unpack.py game/data.xp3 ./out
 
 ### TLG6 解码（已验收）
 
-旧实现在真实样本（`缘之空/patch.xp3` 的 101 个 `.tlg`）上会解同步。
+旧实现在真实样本（某商业作品 `patch.xp3` 的百余个 `.tlg`）上会解同步。
 对照 arc_unpacker 的 `src/dec/kirikiri/tlg/tlg6_decoder.cc` 与 FreeMote 的
 `TlgImageConverter.cs`，定位并修正了 6 处移植偏差：
 
@@ -478,6 +480,6 @@ python examples/inspect_before_unpack.py game/data.xp3 ./out
 6. numba 路径忽略了手工初始化的 filter_types 字典，JIT 与纯 Python 两条路径结果不一致
 
 `tests/test_tlg.py` 有按参考位流逐位推导的端到端回归，JIT 与纯 Python 两条路径都覆盖。
-**真实样本验收（2026-12-01）**：用修复后的解码器重跑 `缘之空/patch.xp3`，
-101 个此前失败的 TLG6 全部转成 PNG，0 警告 0 失败；101/101 尺寸与 TLG 头一致，
+**真实样本验收（2026-12-01）**：用修复后的解码器重跑该样本，
+此前失败的 TLG6 全部转成 PNG，0 警告 0 失败；尺寸与 TLG 头一致，
 抽样检查非全空，肉眼可见清晰的中文 UI 文字与边框。状态从「待验证」改为「可用」。

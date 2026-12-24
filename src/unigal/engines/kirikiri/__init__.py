@@ -11,7 +11,7 @@ Cxdec 加密说明：
 - 通过 ``key`` 参数传入 ``Cxdec`` 实例（或密钥块列表）。
 
 注意：
-- 部分游戏（如千恋万花）的索引解密 hash 需要运行时从游戏获取，
+- 部分商业作品的索引解密 hash 需要运行时从游戏获取，
   纯静态解密可能不完整。框架已预留接口，后续可接入运行时 dump。
 """
 
@@ -75,7 +75,7 @@ class _PendingWrite(NamedTuple):
 def sniff_image_ext(data: bytes) -> str | None:
     """按文件头判断真实图片格式，返回扩展名；不是常见图片则返回 None。
 
-    真实游戏里扩展名经常说谎：缘之空的 ``.tlg`` 全是 WebP。
+    真实游戏里扩展名经常说谎：某些样本的 ``.tlg`` 全是 WebP。
     按内容纠正扩展名，用户才拿得到能直接打开的文件。
     """
     for magic, ext in _IMAGE_SIGS:
@@ -638,7 +638,7 @@ class KirikiriAdapter(EngineAdapter):
                         pending_bytes -= settle_one()
                     continue
 
-                # 按内容纠正扩展名（例：缘之空的 .tlg 其实是 WebP）；
+                # 按内容纠正扩展名（例：某些样本的 .tlg 其实是 WebP）；
                 # 只写纠正后的那一份，避免同内容存两遍
                 ext = rel_name.rsplit(".", 1)[-1].lower() if "." in rel_name else ""
                 real_ext = sniff_image_ext(content)
