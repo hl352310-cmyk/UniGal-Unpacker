@@ -13,14 +13,19 @@ G00(`.g00`/`.g01` 抽样)。
 
 用法::
 
-    python tools/gen_new_format_manifest.py D:/GAL tests/data/new_format_manifest.json
-    python tools/gen_new_format_manifest.py D:/GAL -  # 输出到 stdout
+    python tools/gen_new_format_manifest.py "$UNIGAL_SAMPLE_ROOT" \
+        tests/data/new_format_manifest.json
+    python tools/gen_new_format_manifest.py "$UNIGAL_SAMPLE_ROOT" -  # 输出到 stdout
+
+脱敏：设 ``UNIGAL_MANIFEST_ROOT_HINT='$UNIGAL_SAMPLE_ROOT'`` 时
+``root_hint`` 只写环境变量占位符，不写本机绝对路径。
 """
 
 from __future__ import annotations
 
 import hashlib
 import json
+import os
 import sys
 from collections import defaultdict
 from pathlib import Path
@@ -155,7 +160,7 @@ def main(argv: list[str]) -> int:
 
     manifest = {
         "description": "new-format regression manifest (hashes only, no copyrighted data)",
-        "root_hint": str(root),
+        "root_hint": os.environ.get("UNIGAL_MANIFEST_ROOT_HINT") or str(root),
         "count": len(records),
         "records": records,
     }

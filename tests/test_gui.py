@@ -11,6 +11,8 @@ from pathlib import Path
 
 import pytest
 
+from tests._samples import sample_root
+
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
 pytest.importorskip("PySide6", reason="GUI 测试需要 PySide6")
@@ -179,12 +181,12 @@ class TestBatchGui:
         src = tmp_path / "game"
         src.mkdir()
         for p in [
-            "D:/GAL/グリザイアの果実/config.int",
-            "D:/GAL/【PC】SPRB/koe/z0002.ovk",
+            sample_root("") / "グリザイアの果実/config.int",
+            sample_root("") / "【PC】SPRB/koe/z0002.ovk",
         ]:
-            if not Path(p).exists():
+            if not p.exists():
                 pytest.skip("本机缺样本")
-            shutil.copy(p, src / Path(p).name)
+            shutil.copy(p, src / p.name)
 
         worker = UnpackWorker(
             Orchestrator(default_registry()), src, tmp_path / "out",

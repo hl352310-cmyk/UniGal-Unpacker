@@ -20,13 +20,21 @@ from pathlib import Path
 
 import pytest
 
+from tests._samples import resolve_hint
+
 from unigal.engines.kirikiri import psb
 from unigal.engines.kirikiri import pimg as pimg_mod
 
 SNAPSHOT = Path(__file__).parent / "data" / "layer_snapshot.json"
-SAMPLE_DIR = Path(
-    r"D:\GAL\(無修正ゲーム) 千恋万花 中国語版\unencrypted"
-)
+def _sample_dir() -> Path | None:
+    """快照里的 source_hint 是环境变量占位符，解析后不存在则 None。"""
+    if not SNAPSHOT.exists():
+        return None
+    hint = _load_snapshot().get("source_hint", "")
+    if not hint:
+        return None
+    d = resolve_hint(hint)
+    return d if d.exists() else None
 
 
 def _load_snapshot() -> dict:
@@ -34,17 +42,19 @@ def _load_snapshot() -> dict:
 
 
 @pytest.mark.skipif(not SNAPSHOT.exists(), reason="缺少图层快照")
-@pytest.mark.skipif(not SAMPLE_DIR.exists(), reason="缺少真实 pimg 样本")
+@pytest.mark.skipif(_sample_dir() is None, reason="缺少真实 pimg 样本")
 class TestLayerSnapshot:
     """回放 50 个真实样本的图层解析结果。"""
 
     def test_all_samples_match_snapshot(self):
+        sample_dir = _sample_dir()
+        assert sample_dir is not None
         snap = _load_snapshot()
         checked = 0
         mismatches: list[str] = []
 
         for entry in snap["entries"]:
-            path = SAMPLE_DIR / entry["name"]
+            path = sample_dir / entry["name"]
             if not path.exists():
                 mismatches.append(f"{entry['name']}: 样本文件缺失")
                 continue
@@ -98,7 +108,9 @@ class TestMalformedLayers:
 
     def test_corrupt_layer_offsets_return_none(self, monkeypatch):
         """层对象偏移表越界 → 不抛异常、返回 None。"""
-        real = SAMPLE_DIR / "ev113_mm.pimg"
+        sample_dir = _sample_dir()
+        assert sample_dir is not None
+        real = sample_dir / "ev113_mm.pimg"
         if not real.exists():
             pytest.skip("缺少真实样本")
         data = real.read_bytes()

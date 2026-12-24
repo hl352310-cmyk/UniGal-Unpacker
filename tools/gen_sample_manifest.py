@@ -15,16 +15,22 @@ r"""从真实游戏封包生成回归清单（只含校验值，不含版权素�
 
 用法::
 
-    python tools/gen_sample_manifest.py D:/GAL_1 tests/data/sample_manifest.json
+    python tools/gen_sample_manifest.py "$UNIGAL_SAMPLE_ROOT_1" \
+        tests/data/sample_manifest.json
 
-注意：源封包必须有同名解包产物在 ``D:\GAL_1\Unpack_Output`` 下，
+注意：源封包必须有同名解包产物在 ``<root>/Unpack_Output`` 下，
 脚本才能算条目的内容 hash。没有产物时只记录索引信息。
+
+脱敏：默认把 ``root_hint`` 写成传入的绝对路径；设环境变量
+``UNIGAL_MANIFEST_ROOT_HINT='$UNIGAL_SAMPLE_ROOT_1'`` 可只写环境变量
+占位符（测试端由 ``tests/_samples.py`` 解析）。
 """
 
 from __future__ import annotations
 
 import hashlib
 import json
+import os
 import sys
 from pathlib import Path
 
@@ -127,7 +133,7 @@ def main(argv: list[str]) -> int:
         json.dumps(
             {
                 "description": "real-game archive manifest (hashes only, no copyrighted data)",
-                "root_hint": str(root),
+                "root_hint": os.environ.get("UNIGAL_MANIFEST_ROOT_HINT") or str(root),
                 "count": len(records),
                 "archives": records,
             },

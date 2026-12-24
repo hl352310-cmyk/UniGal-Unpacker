@@ -20,6 +20,8 @@ import zlib
 
 import pytest
 
+from tests._samples import sample_root
+
 from unigal.engines.g00 import g00
 
 
@@ -265,7 +267,7 @@ class TestType2IsG00:
 # --------------------------------------------------------------------------
 # 真实 SPRB staffroll 样本（超长竖向滚动图）
 # --------------------------------------------------------------------------
-_REAL_DIR = r"D:/GAL/【PC】SPRB/g00"
+_REAL_DIR = sample_root("") / "【PC】SPRB/g00"
 _REAL = [
     ("ef_staffroll.g00", 1920, 28000),
     ("ef_staffroll_s.g00", 1920, 18000),
@@ -277,10 +279,10 @@ _REAL = [
 @pytest.mark.parametrize("name,w,h", _REAL)
 def test_real_staffroll_is_g00(name, w, h):
     """回归护栏：is_g00 必须接受这些合法超长片尾图（h=28000/18000/16000）。"""
-    path = os.path.join(_REAL_DIR, name)
-    if not os.path.exists(path):
+    path = _REAL_DIR / name
+    if not path.exists():
         pytest.skip("真实样本不存在（CI 环境）")
-    data = open(path, "rb").read()
+    data = path.read_bytes()
     # 结构自洽：region_count * 2000 == height
     cnt = struct.unpack_from("<I", data, 5)[0]
     assert struct.unpack_from("<H", data, 1)[0] == w
@@ -292,10 +294,10 @@ def test_real_staffroll_is_g00(name, w, h):
 @pytest.mark.parametrize("name,w,h", _REAL)
 def test_real_staffroll_decodes(name, w, h):
     """真实样本能被现有 decode_g00 正确解出（不依赖 is_g00，当前即应通过）。"""
-    path = os.path.join(_REAL_DIR, name)
-    if not os.path.exists(path):
+    path = _REAL_DIR / name
+    if not path.exists():
         pytest.skip("真实样本不存在（CI 环境）")
-    data = open(path, "rb").read()
+    data = path.read_bytes()
     png = g00.decode_g00(data)
     assert png[:8] == b"\x89PNG\r\n\x1a\n"
     pw, ph, _ = struct.unpack_from(">IIB", png, 16)

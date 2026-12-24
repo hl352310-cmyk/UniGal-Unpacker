@@ -1,6 +1,6 @@
 {
  "description": "real-game archive manifest (hashes only, no copyrighted data)",
- "root_hint": "D:\\GAL\\白色相簿2",
+ "root_hint": "$UNIGAL_SAMPLE_ROOT_PAK",
  "count": 23,
  "archives": [
   {

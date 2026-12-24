@@ -25,10 +25,12 @@ from unigal.core.orchestrator import Orchestrator  # noqa: E402
 from unigal.engines.keypak import cz4, keypak  # noqa: E402
 from unigal.core.reader import open_archive  # noqa: E402
 
-HARMONIA = Path("D:/GAL/【PC】Harmonia Full HD Edition/files/image/EVENTCG.PAK")
-KANON = Path("D:/GAL/Kanon Full HD Edition/files/image/EVENTCG.PAK")
-GRAY_PHANTOM = Path("D:/GAL_2/【KRKR】灰色幻影扳机vol.1")
-MELTING_WIND = Path("D:/GAL_2/【kr】融化的风花与白兔")
+from tests._samples import sample_root  # noqa: E402
+
+HARMONIA = sample_root("") / "【PC】Harmonia Full HD Edition/files/image/EVENTCG.PAK"
+KANON = sample_root("") / "Kanon Full HD Edition/files/image/EVENTCG.PAK"
+GRAY_PHANTOM = sample_root("_2") / "【KRKR】灰色幻影扳机vol.1"
+MELTING_WIND = sample_root("_2") / "【kr】融化的风花与白兔"
 
 
 def _unpack(archive: Path, out: Path) -> object:

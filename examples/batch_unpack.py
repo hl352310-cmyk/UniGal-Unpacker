@@ -2,7 +2,7 @@ r"""批量解包示例：遍历目录，逐封包解包并汇总。
 
 用法::
 
-    python examples/batch_unpack.py D:/GAL_1 ./out
+    python examples/batch_unpack.py "$UNIGAL_SAMPLE_ROOT_1" ./out
 
 演示的 API：
 

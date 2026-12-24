@@ -6,8 +6,11 @@ r"""从真实 pimg 样本生成图层结构快照（不含任何版权素材）�
 用法::
 
     python tools/gen_layer_snapshot.py \
-        "D:/GAL/(無修正ゲーム) 千恋万花 中国語版/unencrypted" \
+        "$UNIGAL_SAMPLE_ROOT_PIMG" \
         tests/data/layer_snapshot.json
+
+脱敏：设 ``UNIGAL_MANIFEST_SOURCE_HINT='$UNIGAL_SAMPLE_ROOT_PIMG'`` 时
+``source_hint`` 只写环境变量占位符，不写本机绝对路径。
 
 测试端用 ``tests/test_layer_snapshot.py`` 回放：重新解析同一批文件，
 比对图层表与 hash，任何解析行为变化都会被发现。
@@ -17,6 +20,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
 import sys
 from pathlib import Path
 
@@ -72,7 +76,10 @@ def main(argv: list[str]) -> int:
         json.dumps(
             {
                 "description": "pimg layer geometry snapshot (no image pixels)",
-                "source_hint": str(sample_dir),
+                "source_hint": (
+                    os.environ.get("UNIGAL_MANIFEST_SOURCE_HINT")
+                    or str(sample_dir)
+                ),
                 "count": len(entries),
                 "entries": entries,
             },

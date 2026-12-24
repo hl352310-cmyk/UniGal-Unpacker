@@ -1,6 +1,7 @@
 r"""真实游戏封包回归清单回放（只校验，不复制素材）。
 
-清单由 ``tools/gen_sample_manifest.py`` 生成，位于
+清单由 ``tools/gen_sample_manifest.py`` 生成（``root_hint`` 只写环境变量
+占位符，本机路径由 ``tests/_samples.py`` 解析），位于
 ``tests/data/sample_manifest.json``，只含 SHA256 与索引元数据。
 
 回放内容：
@@ -21,6 +22,8 @@ from pathlib import Path
 
 import pytest
 
+from tests._samples import resolve_hint
+
 from unigal import default_registry
 
 MANIFEST = Path(__file__).parent / "data" / "sample_manifest.json"
@@ -40,11 +43,17 @@ def _load() -> dict:
 
 
 def _root() -> Path | None:
-    """从清单里的 root_hint 找样本根目录；不存在则返回 None。"""
+    """从清单里的 root_hint 找样本根目录；不存在则返回 None。
+
+    root_hint 是 ``$UNIGAL_SAMPLE_ROOT_1`` 这类环境变量占位符，
+    由 ``tests/_samples.py`` 解析（未设环境变量时回退作者本机默认路径）。
+    """
     if not MANIFEST.exists():
         return None
     hint = _load().get("root_hint", "")
-    root = Path(hint)
+    if not hint:
+        return None
+    root = resolve_hint(hint)
     return root if root.exists() else None
 
 

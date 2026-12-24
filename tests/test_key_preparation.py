@@ -16,6 +16,8 @@ from pathlib import Path
 
 import pytest
 
+from tests._samples import sample_root
+
 from unigal.core.keys import prepare_key_file, load_tjs_key_file
 
 
@@ -55,15 +57,14 @@ class TestPrepareKeyFile:
 
 
 class TestSenrenRealSample:
-    SAMPLE = Path(
-        "D:/GAL/(無修正ゲーム) 千恋万花 中国語版/evimage1080.xp3"
-    )
-    KEY = Path(
-        "D:/GAL/(無修正ゲーム) 千恋万花 中国語版/解密补丁备份/xp3filter.tjs"
+    SAMPLE = sample_root("") / "(無修正ゲーム) 千恋万花 中国語版/evimage1080.xp3"
+    KEY = (
+        sample_root("")
+        / "(無修正ゲーム) 千恋万花 中国語版/解密补丁备份/xp3filter.tjs"
     )
 
     @pytest.mark.skipif(
-        not (SAMPLE.exists() and KEY.exists()), reason="本机无千恋万花样本"
+        not (SAMPLE.exists() and KEY.exists()), reason="本机无该加密样本"
     )
     def test_cli_style_key_decrypts(self, tmp_path):
         """端到端：模拟 CLI 传 prepare_key_file 的结果，必须解出 PNG。"""

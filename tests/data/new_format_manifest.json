@@ -1,6 +1,6 @@
 {
  "description": "new-format regression manifest (hashes only, no copyrighted data)",
- "root_hint": "D:\\GAL",
+ "root_hint": "$UNIGAL_SAMPLE_ROOT",
  "count": 215,
  "records": [
   {

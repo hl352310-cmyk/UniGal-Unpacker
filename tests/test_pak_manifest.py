@@ -1,7 +1,8 @@
 r"""KCAP PAK 真实样本回归清单回放（只校验，不复制素材）。
 
-清单由 ``tools/gen_sample_manifest.py D:/GAL/白色相簿2 ...`` 生成，
-记录 23 个 PAK 的 SHA256 + 索引元数据。本机无样本时自动 skip。
+清单由 ``tools/gen_sample_manifest.py`` 生成（``root_hint`` 为环境变量
+``$UNIGAL_SAMPLE_ROOT_PAK`` 占位符），记录 23 个 PAK 的 SHA256 + 索引元数据。
+本机无样本时自动 skip：把 ``UNIGAL_SAMPLE_ROOT_PAK`` 指向样本目录即可回放。
 """
 
 from __future__ import annotations
@@ -10,6 +11,8 @@ import json
 from pathlib import Path
 
 import pytest
+
+from tests._samples import resolve_hint
 
 from unigal import default_registry
 
@@ -23,12 +26,15 @@ def _load() -> dict:
 def _root() -> Path | None:
     if not MANIFEST.exists():
         return None
-    root = Path(_load().get("root_hint", ""))
+    hint = _load().get("root_hint", "")
+    if not hint:
+        return None
+    root = resolve_hint(hint)
     return root if root.exists() else None
 
 
 @pytest.mark.skipif(not MANIFEST.exists(), reason="缺少 PAK 样本清单")
-@pytest.mark.skipif(_root() is None, reason="本机缺少白色相簿2 样本")
+@pytest.mark.skipif(_root() is None, reason="本机缺少 PAK 样本")
 class TestPakManifest:
     def test_all_paks_parse(self):
         root = _root()

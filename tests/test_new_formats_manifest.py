@@ -17,6 +17,8 @@ from pathlib import Path
 
 import pytest
 
+from tests._samples import resolve_hint
+
 from unigal.engines.g00 import g00
 from unigal.engines.kif import kif
 from unigal.engines.lac import lac
@@ -47,7 +49,9 @@ def _root() -> Path | None:
     if not MANIFEST.exists():
         return None
     hint = _load().get("root_hint", "")
-    root = Path(hint)
+    if not hint:
+        return None
+    root = resolve_hint(hint)
     return root if root.exists() else None
 
 

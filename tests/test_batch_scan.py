@@ -8,6 +8,8 @@ from pathlib import Path
 
 import pytest
 
+from tests._samples import sample_root
+
 from unigal import default_registry
 from unigal.core.batch import scan_unpack
 from unigal.core.container import extract_container, is_container
@@ -276,7 +278,7 @@ class TestRarBackend:
 
         if _sys.platform != "win32" or not rar_backend_available():
             pytest.skip("no RAR backend")
-        p = Path(r"D:/GAL/(無修正ゲーム) 千恋万花 中国語版/fontfix.rar")
+        p = sample_root("") / "(無修正ゲーム) 千恋万花 中国語版/fontfix.rar"
         if not p.exists():
             pytest.skip("no local sample")
         with extract_container(p) as d:
@@ -303,7 +305,7 @@ class TestRarBackend:
 
         if _sys.platform != "win32" or not rar_backend_available():
             pytest.skip("no RAR backend")
-        p = Path(r"D:/GAL/(無修正ゲーム) 千恋万花 中国語版/fontfix.rar")
+        p = sample_root("") / "(無修正ゲーム) 千恋万花 中国語版/fontfix.rar"
         if not p.exists():
             pytest.skip("no local sample")
         with extract_container(p) as d:

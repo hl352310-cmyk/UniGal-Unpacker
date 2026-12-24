@@ -13,6 +13,7 @@ r"""扫描用户提供的所有游戏样本，生成引擎/加密覆盖表。
 from __future__ import annotations
 
 import json
+import os
 import re
 import sys
 from collections import Counter
@@ -22,7 +23,11 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
 from unigal import default_registry  # noqa: E402
 
-ROOTS = [Path("D:/GAL"), Path("D:/GAL_2")]
+#: 样本根可用环境变量覆盖（未设时回退作者本机默认布局）
+ROOTS = [
+    Path(os.environ.get("UNIGAL_SAMPLE_ROOT") or "D:/GAL"),
+    Path(os.environ.get("UNIGAL_SAMPLE_ROOT_2") or "D:/GAL_2"),
+]
 ARCHIVE_EXTS = {
     ".xp3", ".pak", ".arc", ".nsa", ".ypf", ".int", ".dat",
     ".ovk", ".owp", ".g00", ".kif",
