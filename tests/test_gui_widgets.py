@@ -14,16 +14,21 @@ os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 pytest.importorskip("PySide6", reason="GUI 测试需要 PySide6")
 
 try:
-    from PySide6.QtCore import QRect, Qt
+    from PySide6.QtCore import QRect
     from PySide6.QtGui import QColor, QPainter, QPixmap
     from PySide6.QtWidgets import (
-        QApplication, QListWidget, QStyle, QStyleOptionViewItem,
+        QApplication,
+        QStyle,
+        QStyleOptionViewItem,
     )
 except ImportError as _e:  # Linux 缺 libEGL 等
     pytest.skip(f"PySide6 依赖的系统库缺失: {_e}", allow_module_level=True)
 
 from unigal.gui.widgets import (  # noqa: E402
-    CONTENT_MAX_WIDTH, PAGE_MARGIN_H, CapsuleNavList, ContentArea,
+    CONTENT_MAX_WIDTH,
+    PAGE_MARGIN_H,
+    CapsuleNavList,
+    ContentArea,
     NoFocusFrameDelegate,
 )
 

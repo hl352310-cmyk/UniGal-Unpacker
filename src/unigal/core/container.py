@@ -74,7 +74,6 @@ def rar_backend_available() -> bool:
     通常也能解 RAR——必须把它算进去，否则会误报不可用。
     """
     try:
-        import rarfile
         # rarfile 的 tool_setup() 在无 unrar 时会直接抛异常，
         # 所以逐个探测，而不是先构造 setup 对象
         for name in ("unrar", "unar", "bsdtar"):
@@ -89,7 +88,7 @@ def rar_backend_available() -> bool:
     return _find_bsdtar() is not None
 
 
-def _safe_target(base: Path, name: str) -> Path:
+def _safe_target(base: Path, name: str) -> Path | None:
     """把归档内成员名解析为 base 下的安全路径；越界返回 None。"""
     # 统一分隔符，去掉盘符与前导斜杠
     name = name.replace("\\", "/")
@@ -250,7 +249,7 @@ def extract_container(
     path: str | Path,
     *,
     max_total_size: int = DEFAULT_MAX_TOTAL_SIZE,
-) -> Iterator[Path | None]:
+) -> Iterator[Path]:
     """若 path 是压缩包，解压到临时目录并 yield 该目录；否则原样 yield。
 
     ``max_total_size`` 单位字节，0 表示不限制。

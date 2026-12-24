@@ -10,10 +10,9 @@ import pytest
 
 from unigal import default_registry
 from unigal.core.models import ResourceKind
-from unigal.core.orchestrator import Orchestrator, UnpackerError
+from unigal.core.orchestrator import Orchestrator
 from unigal.engines.renpy import rpa
 from unigal.engines.renpy.classify import classify
-
 
 # --------------------------------------------------------------------------
 # 构造 RPA 封包

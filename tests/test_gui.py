@@ -10,7 +10,6 @@ import os
 from pathlib import Path
 
 import pytest
-
 from tests._samples import sample_root
 
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
@@ -175,6 +174,7 @@ class TestBatchGui:
 
     def test_worker_batch_emits_report(self, qapp, tmp_path):
         import shutil
+
         from unigal import default_registry
         from unigal.core.orchestrator import Orchestrator
 

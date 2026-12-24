@@ -37,7 +37,6 @@ from __future__ import annotations
 import struct
 import zlib
 from dataclasses import dataclass, field
-from pathlib import Path
 
 #: XP3 文件头 magic（11 字节）；后面紧跟 u64 索引偏移
 MAGIC = b"XP3\r\n \n\x1a\x8b\x67\x01"
@@ -122,10 +121,8 @@ def _fill_entry(entry: Xp3Entry, body: bytes) -> None:
 
         if magic == CHUNK_INFO:
             if len(data) >= 22:
-                flags = struct.unpack_from("<I", data, 0)[0]
                 name_len = struct.unpack_from("<H", data, 20)[0]
                 entry.name = _decode_name(data, 22, name_len)
-                entry.flags = flags
             else:
                 entry.name, _ = _read_utf16le(data, 0)
 

@@ -26,6 +26,7 @@ ctype 为 0 表示无压缩；非零时按 NScripter 约定可能是 LZSS，
 
 from __future__ import annotations
 
+import mmap
 import struct
 from dataclasses import dataclass
 
@@ -68,7 +69,9 @@ def _is_name_start(b: int) -> bool:
     return 48 <= b <= 57 or 65 <= b <= 90 or 97 <= b <= 122 or b in (92, 46)
 
 
-def _try_parse(data: bytes, count: int, key: int, endian: str) -> NsaArchive | None:
+def _try_parse(
+    data: bytes | mmap.mmap, count: int, key: int, endian: str
+) -> NsaArchive | None:
     """用给定 count / 字节序解析，失败返回 None。"""
     total = len(data)
     pos = 4
@@ -120,7 +123,7 @@ def _try_parse(data: bytes, count: int, key: int, endian: str) -> NsaArchive | N
     return NsaArchive(count, key, endian, tuple(entries), pos)
 
 
-def parse_nsa(data: bytes) -> NsaArchive:
+def parse_nsa(data: bytes | mmap.mmap) -> NsaArchive:
     """解析 NSA 归档索引。
 
     两种 count 字节序都尝试，取条目数多、且数据区起点合理的那个。
@@ -166,7 +169,9 @@ def entry_offset(archive: NsaArchive, entry: NsaEntry) -> int:
     return archive.names_end + entry.offset
 
 
-def extract_entry(data: bytes, archive: NsaArchive, entry: NsaEntry) -> bytes:
+def extract_entry(
+    data: bytes | mmap.mmap, archive: NsaArchive, entry: NsaEntry
+) -> bytes:
     """取回单个文件内容。
 
     NSA 不压缩，直接切片；ctype 非零时返回原始字节（后续可按扩展名处理）。

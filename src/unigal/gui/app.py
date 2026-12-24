@@ -18,18 +18,20 @@ from __future__ import annotations
 import sys
 from pathlib import Path
 
-from unigal import __version__, default_registry
-from unigal.core.orchestrator import Orchestrator, UnpackerError
-
 # 顶层导入 PySide6（未安装时 import 报错，由 main() 捕获提示）
 from PySide6.QtCore import (
-    QEasingCurve, QPoint, QPropertyAnimation, QSize, Qt, QThread, QTimer, Signal,
+    QEasingCurve,
+    QPoint,
+    QPropertyAnimation,
+    QSize,
+    Qt,
+    QThread,
+    QTimer,
+    Signal,
 )
 from PySide6.QtGui import QDragEnterEvent, QDropEvent, QFont
 from PySide6.QtWidgets import (
     QApplication,
-    QCheckBox,
-    QComboBox,
     QDialog,
     QDialogButtonBox,
     QDoubleSpinBox,
@@ -39,19 +41,17 @@ from PySide6.QtWidgets import (
     QGraphicsOpacityEffect,
     QHBoxLayout,
     QLabel,
-    QLineEdit,
     QListWidget,
     QListWidgetItem,
     QMainWindow,
     QMessageBox,
-    QPlainTextEdit,
-    QProgressBar,
     QPushButton,
     QStackedWidget,
-    QVBoxLayout,
     QWidget,
 )
 
+from unigal import __version__, default_registry
+from unigal.core.orchestrator import Orchestrator, UnpackerError
 from unigal.gui.theme import ThemeManager
 
 
@@ -280,8 +280,8 @@ class MainWindow(QMainWindow):
         # 选中态一致性：delegate 画 item 时抹掉 State_HasFocus，
         # 避免 Qt 给「刚点击的项」额外画一圈焦点框，而初始选中项没有。
         # 只去掉焦点框，不影响键盘上下键切换 currentRow。
-        from unigal.gui.widgets import NoFocusFrameDelegate
         from unigal.gui.theme import _rgba
+        from unigal.gui.widgets import NoFocusFrameDelegate
         self.nav.setMouseTracking(True)  # 让 delegate 收到 State_MouseOver
         self.nav.setItemDelegate(
             NoFocusFrameDelegate(
@@ -644,6 +644,7 @@ class MainWindow(QMainWindow):
     def _flash_complete(self):
         """完成微动效：进度条短暂闪 success 色，300ms 后恢复。"""
         from PySide6.QtCore import QTimer
+
         from unigal.gui.theme import DURATION_MEDIUM, anim_duration
 
         if anim_duration(DURATION_MEDIUM, self._app) <= 0:
@@ -813,8 +814,9 @@ class MainWindow(QMainWindow):
 
     def _log(self, text: str):
         """按前缀给日志着色，便于扫读（错误红 / 警告橙 / 完成绿）。"""
-        from PySide6.QtGui import QTextCharFormat
         from datetime import datetime
+
+        from PySide6.QtGui import QTextCharFormat
 
         # 先按原始前缀判色，再加时间戳（避免时间戳破坏前缀匹配）
         color = None

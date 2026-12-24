@@ -20,8 +20,8 @@ from collections import Counter
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from .container import ContainerError, extract_container, is_container
-from .models import ResourceKind, UnpackResult
+from .container import extract_container, is_container
+from .models import ResourceItem, UnpackResult
 from .orchestrator import Orchestrator
 from .registry import EngineRegistry
 from .scanner import scan_archives
@@ -234,7 +234,7 @@ def _organize_single_files(
 
     from .organize import plan_groups
 
-    by_kind: dict[str, list[tuple[UnpackResult, object]]] = defaultdict(list)
+    by_kind: dict[str, list[tuple[UnpackResult, ResourceItem]]] = defaultdict(list)
     for result in results:
         kind = kinds.get(id(result), "other")
         for item in result.items:
@@ -244,7 +244,7 @@ def _organize_single_files(
         if organize_by_kind:
             plan = plan_groups([item.path.name for _, item in pairs], threshold=threshold)
             # 名字 → 目标组（同名时用列表索引区分）
-            name_to_items: dict[str, list[object]] = defaultdict(list)
+            name_to_items: dict[str, list[ResourceItem]] = defaultdict(list)
             for _, item in pairs:
                 name_to_items[item.path.name].append(item)
         else:

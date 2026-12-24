@@ -3,19 +3,17 @@
 from __future__ import annotations
 
 import struct
-from pathlib import Path
 
 import pytest
 
+from unigal.core.models import ResourceKind
 from unigal.engines.buriko import arc
 from unigal.engines.buriko.classify import classify
-from unigal.core.models import ResourceKind
 
 
 def _build_arc(entries: list[tuple[str, bytes]], *, magic: bytes = arc.MAGIC) -> bytes:
     """构造最小 ARC20 归档（数据不压缩）。"""
     head = magic + struct.pack("<I", len(entries))
-    base = len(head) + arc.ENTRY_SIZE * len(entries)
     index = b""
     data = b""
     for name, content in entries:
@@ -128,54 +126,6 @@ class TestClassify:
         assert classify("voice/v001.ogg") == ResourceKind.AUDIO
         assert classify("scn/_bp") == ResourceKind.SCRIPT
         assert classify("unknown.xyz") == ResourceKind.MISC
-
-
-class TestBurikoAdapter:
-    def test_list_and_unpack(self, tmp_path):
-        from unigal import BurikoAdapter
-
-        p = tmp_path / "autoload.arc"
-        p.write_bytes(_build_arc([("bg/bg001.bmp", b"BM" + b"\0" * 14), ("scn/_bp", b"script")]))
-        ad = BurikoAdapter()
-        assert ad.can_handle(p)
-        assert [e.name for e in ad.list_entries(p)] == ["bg/bg001.bmp", "scn/_bp"]
-        result = ad.unpack(p, tmp_path / "out")
-        assert result.failed == 0
-        assert len(result.items) == 2
-        assert result.items[0].path.read_bytes().startswith(b"BM")
-
-    def test_can_handle_rejects_other(self, tmp_path):
-        from unigal import BurikoAdapter
-
-        p = tmp_path / "x.arc"
-        p.write_bytes(b"NOPE ARC20" + b"\0" * 32)
-        assert not BurikoAdapter().can_handle(p)
-        assert not BurikoAdapter().can_handle(tmp_path / "missing.arc")
-
-    def test_unpack_filter_and_progress(self, tmp_path):
-        from unigal import BurikoAdapter
-        from unigal.core.filters import FilterSpec
-
-        p = tmp_path / "a.arc"
-        p.write_bytes(_build_arc([("keep.bmp", b"BM"), ("skip.txt", b"xx")]))
-        seen: list[int] = []
-        result = BurikoAdapter().unpack(
-            p, tmp_path / "out",
-            filters=FilterSpec(include=["*.bmp"]),
-            progress=lambda done, total: seen.append(done),
-        )
-        assert result.failed == 0
-        assert [i.original_name for i in result.items] == ["keep.bmp"]
-        assert result.skipped == 1
-        assert seen == [1, 2]
-
-    def test_unpack_bad_archive(self, tmp_path):
-        from unigal import BurikoAdapter
-
-        p = tmp_path / "bad.arc"
-        p.write_bytes(b"BURIKO ARC20" + b"\xff" * 16)
-        result = BurikoAdapter().unpack(p, tmp_path / "out")
-        assert result.items == []
 
 
 class TestBurikoAdapter:

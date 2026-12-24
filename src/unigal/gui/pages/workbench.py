@@ -295,6 +295,7 @@ class WorkbenchPage(QWidget):
             ("▾" if checked else "▸") + " 高级选项   引擎 · 输出目录 · 密钥块"
         )
         from PySide6.QtCore import QEasingCurve, QPropertyAnimation
+
         from unigal.gui.theme import DURATION_SHORT, anim_duration
 
         duration = anim_duration(DURATION_SHORT, self.controller._app)

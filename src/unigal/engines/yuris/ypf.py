@@ -14,6 +14,7 @@ YPF 格式（版本 0x1E1）：
 
 from __future__ import annotations
 
+import mmap
 import struct
 import zlib
 from dataclasses import dataclass
@@ -75,12 +76,12 @@ class YpfEntry:
             return self.name.decode("cp932", errors="replace")
 
 
-def is_ypf(data: bytes) -> bool:
+def is_ypf(data: bytes | mmap.mmap) -> bool:
     """判断字节流是否为 YPF 封包。"""
     return data[:4] == MAGIC
 
 
-def parse_ypf(data: bytes) -> tuple[list[YpfEntry], int]:
+def parse_ypf(data: bytes | mmap.mmap) -> tuple[list[YpfEntry], int]:
     """解析 YPF 数据，返回 (条目列表, 数据区起始偏移)。"""
     if not is_ypf(data):
         raise ValueError("不是有效的 YPF 文件")
@@ -93,7 +94,7 @@ def parse_ypf(data: bytes) -> tuple[list[YpfEntry], int]:
     for _ in range(filecount):
         if pos >= index_end:
             break
-        name_hash = struct.unpack("<I", data[pos:pos + 4])[0]
+        _name_hash = struct.unpack("<I", data[pos:pos + 4])[0]
         pos += 4
         lb = data[pos]
         pos += 1
@@ -121,7 +122,7 @@ def parse_ypf(data: bytes) -> tuple[list[YpfEntry], int]:
     return entries, index_end
 
 
-def extract_entry(data: bytes, entry: YpfEntry) -> tuple[bytes, bool]:
+def extract_entry(data: bytes | mmap.mmap, entry: YpfEntry) -> tuple[bytes, bool]:
     """提取单个条目的数据，返回 (原始字节, 是否解压)。"""
     raw = data[entry.offset:entry.offset + entry.comp_len]
     if entry.compressed == 1:

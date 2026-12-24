@@ -19,11 +19,10 @@ import json
 from pathlib import Path
 
 import pytest
-
 from tests._samples import resolve_hint
 
-from unigal.engines.kirikiri import psb
 from unigal.engines.kirikiri import pimg as pimg_mod
+from unigal.engines.kirikiri import psb
 
 SNAPSHOT = Path(__file__).parent / "data" / "layer_snapshot.json"
 def _sample_dir() -> Path | None:

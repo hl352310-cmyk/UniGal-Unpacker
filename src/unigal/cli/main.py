@@ -172,7 +172,9 @@ def build_parser() -> argparse.ArgumentParser:
 def cmd_scan(args: argparse.Namespace) -> int:
     from unigal.core.batch import scan_unpack
     from unigal.core.container import (
-        ContainerError, detect_container_format, rar_backend_available,
+        ContainerError,
+        detect_container_format,
+        rar_backend_available,
     )
 
     source = Path(args.source)
@@ -427,12 +429,12 @@ def cmd_detect(args: argparse.Namespace) -> int:
             targets.append(p)
 
     # 扩展名 -> 适配器，用于指出「后缀像但 magic 不符」的误导性文件
-    by_ext: dict[str, object] = {}
+    by_ext: dict = {}
     for adapter in registry.all():
         for ext in adapter.extensions:
             by_ext[ext] = adapter
 
-    rows = []
+    rows: list[dict] = []
     for p in targets:
         adapter = registry.detect(p)
         hint = None

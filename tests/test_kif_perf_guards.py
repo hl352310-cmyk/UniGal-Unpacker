@@ -15,9 +15,13 @@ from __future__ import annotations
 import pytest
 
 from unigal.engines.kif import blowfish as bf_mod
-from unigal.engines.kif.blowfish import Blowfish, _FAST_BF
+from unigal.engines.kif.blowfish import _FAST_BF, Blowfish
 from unigal.engines.kif.kif import (
-    _EXTENSIONS, _REV, _REV_INDEX, _best_name, _dec_name,
+    _EXTENSIONS,
+    _REV,
+    _REV_INDEX,
+    _best_name,
+    _dec_name,
 )
 
 KEY = b"kif-perf-guard-key"

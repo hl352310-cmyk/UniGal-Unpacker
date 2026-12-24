@@ -11,9 +11,13 @@ from .bf_tables import P_INIT, S_INIT
 U32 = 0xFFFFFFFF
 
 # 可选加速：pycryptodome 的 Blowfish ECB（标准大端半字视图）
+def _make_fast_bf(key: bytes):
+    return _PyCryptoBlowfish.new(key, _PyCryptoBlowfish.MODE_ECB)
+
+
 try:
     from Crypto.Cipher import Blowfish as _PyCryptoBlowfish
-    _FAST_BF = lambda key: _PyCryptoBlowfish.new(key, _PyCryptoBlowfish.MODE_ECB)
+    _FAST_BF = _make_fast_bf
 except ImportError:  # pragma: no cover - 环境未安装时走纯 Python
     _FAST_BF = None
 
@@ -46,56 +50,56 @@ class Blowfish:
                 k = ((k << 8) | key[j % len(key)]) & U32
                 j += 1
             self.p[i] ^= k
-        l = r = 0
+        left = right = 0
         for i in range(0, 18, 2):
-            l, r = self._enc(l, r)
-            self.p[i], self.p[i + 1] = l, r
+            left, right = self._enc(left, right)
+            self.p[i], self.p[i + 1] = left, right
         for box in range(4):
             for i in range(0, 256, 2):
-                l, r = self._enc(l, r)
-                self.s[box * 256 + i] = l
-                self.s[box * 256 + i + 1] = r
+                left, right = self._enc(left, right)
+                self.s[box * 256 + i] = left
+                self.s[box * 256 + i + 1] = right
 
-    def _enc(self, l: int, r: int) -> tuple[int, int]:
+    def _enc(self, left: int, right: int) -> tuple[int, int]:
         for i in range(16):
-            l ^= self.p[i]
-            r ^= _f(self.s, l)
-            l, r = r, l
-        l, r = r, l
-        r ^= self.p[16]
-        l ^= self.p[17]
-        return l & U32, r & U32
+            left ^= self.p[i]
+            right ^= _f(self.s, left)
+            left, right = right, left
+        left, right = right, left
+        right ^= self.p[16]
+        left ^= self.p[17]
+        return left & U32, right & U32
 
-    def _dec(self, l: int, r: int) -> tuple[int, int]:
+    def _dec(self, left: int, right: int) -> tuple[int, int]:
         for i in range(17, 1, -1):
-            l ^= self.p[i]
-            r ^= _f(self.s, l)
-            l, r = r, l
-        l, r = r, l
-        r ^= self.p[1]
-        l ^= self.p[0]
-        return l & U32, r & U32
+            left ^= self.p[i]
+            right ^= _f(self.s, left)
+            left, right = right, left
+        left, right = right, left
+        right ^= self.p[1]
+        left ^= self.p[0]
+        return left & U32, right & U32
 
-    def decipher_u32(self, l: int, r: int) -> tuple[int, int]:
-        return self._dec(l & U32, r & U32)
+    def decipher_u32(self, left: int, right: int) -> tuple[int, int]:
+        return self._dec(left & U32, right & U32)
 
     def encipher_block(self, block: bytes) -> bytes:
         """加密 8 字节块（两个小端 u32）— decipher_block 的逆运算。"""
         if len(block) != 8:
             raise ValueError("Blowfish 块必须是 8 字节")
-        l = int.from_bytes(block[:4], "little")
-        r = int.from_bytes(block[4:], "little")
-        l, r = self._enc(l, r)
-        return l.to_bytes(4, "little") + r.to_bytes(4, "little")
+        left = int.from_bytes(block[:4], "little")
+        right = int.from_bytes(block[4:], "little")
+        left, right = self._enc(left, right)
+        return left.to_bytes(4, "little") + right.to_bytes(4, "little")
 
     def decipher_block(self, block: bytes) -> bytes:
         """解密 8 字节块（两个小端 u32）。"""
         if len(block) != 8:
             raise ValueError("Blowfish 块必须是 8 字节")
-        l = int.from_bytes(block[:4], "little")
-        r = int.from_bytes(block[4:], "little")
-        l, r = self._dec(l, r)
-        return l.to_bytes(4, "little") + r.to_bytes(4, "little")
+        left = int.from_bytes(block[:4], "little")
+        right = int.from_bytes(block[4:], "little")
+        left, right = self._dec(left, right)
+        return left.to_bytes(4, "little") + right.to_bytes(4, "little")
 
     def decipher_stream(self, data: bytes) -> bytes:
         # 优先用 pycryptodome 加速（大归档纯 Python 逐块太慢），

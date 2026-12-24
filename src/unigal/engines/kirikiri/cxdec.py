@@ -18,7 +18,10 @@
 
 from __future__ import annotations
 
-from unigal.core.keys import load_tjs_key_file as load_encryption_control_block
+# 兼容旧引用：历史 API 的名字，测试与外部脚本按 cxdec.load_encryption_control_block 调用
+from unigal.core.keys import (  # noqa: F401
+    load_tjs_key_file as load_encryption_control_block,
+)
 
 # op 常量
 OP_MOV_VAL = 0      # reg = imm
@@ -209,9 +212,10 @@ class Cxdec:
     def _execute_xcode(self, hash_val: int) -> tuple[int, int]:
         index = hash_val & 0x7F
         hash_val >>= 7
-        if self._address_list[index] is None:
-            self._address_list[index] = self._build(index)
         xcode = self._address_list[index]
+        if xcode is None:
+            xcode = self._build(index)
+            self._address_list[index] = xcode
         r1 = self._execute(xcode, hash_val)
         r2 = self._execute(xcode, hash_val ^ 0xFFFFFFFF)
         return r1, r2

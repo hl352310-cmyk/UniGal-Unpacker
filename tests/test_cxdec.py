@@ -3,7 +3,7 @@
 import pytest
 
 from unigal.engines.kirikiri import cxdec
-from unigal.engines.kirikiri.murmurhash import murmurhash64b, file_name_hash
+from unigal.engines.kirikiri.murmurhash import file_name_hash, murmurhash64b
 
 
 # 用一个确定性的假密钥块（1024 个 u32）

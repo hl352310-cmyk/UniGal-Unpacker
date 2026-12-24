@@ -14,7 +14,6 @@ def _build_pak(entries: list[tuple[str, bytes]], block_size: int = 4) -> bytes:
     # 名字区（NULL 分隔）+ 对齐
     names = b"".join(n.encode("utf-8") + b"\0" for n, _ in entries)
     names_offset = 0x2C + len(entries) * 8  # 紧接索引之后
-    idx_size = len(entries) * 8
     data_offset = (names_offset + len(names) + 3) & ~3
     first_block = data_offset // block_size
 
@@ -115,8 +114,9 @@ class TestKeyPakDegradation:
 
     def test_unpack_unnamed_entry_gets_index_name(self, tmp_path, monkeypatch):
         """条目名为空时用 unnamed_<i> 兜底，否则会写出无名字的文件。"""
-        import unigal.engines.keypak as kp_mod
         from types import SimpleNamespace
+
+        import unigal.engines.keypak as kp_mod
 
         p = tmp_path / "a.pak"
         p.write_bytes(b"\x00" * 64)

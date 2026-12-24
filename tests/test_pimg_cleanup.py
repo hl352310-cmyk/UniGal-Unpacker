@@ -8,9 +8,6 @@ from __future__ import annotations
 
 from pathlib import Path
 
-import pytest
-
-from unigal.core.models import UnpackResult
 from unigal.engines.kirikiri import KirikiriAdapter
 from unigal.engines.kirikiri import pimg as _pimg
 from unigal.engines.kirikiri.psb import PsbFormatError

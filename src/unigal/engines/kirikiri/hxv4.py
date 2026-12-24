@@ -12,13 +12,13 @@ ChaCha8 → bootstrap DLL → FilterManagerDerive → drip_program.json），
 
 from __future__ import annotations
 
+import re
 import struct
 import zlib
 
 HXV4_CHUNK = b"Hxv4"
 
 #: HXV4 加密文件名的典型形态：32 位十六进制
-import re
 _HASH_NAME = re.compile(r"^[0-9a-fA-F]{32}$")
 
 

@@ -12,20 +12,19 @@ from __future__ import annotations
 
 import os
 import statistics
-import struct
 from pathlib import Path
 
 import pytest
 
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
+from tests._samples import sample_root  # noqa: E402
+
 from unigal import default_registry  # noqa: E402
 from unigal.core.batch import scan_unpack  # noqa: E402
 from unigal.core.orchestrator import Orchestrator  # noqa: E402
-from unigal.engines.keypak import cz4, keypak  # noqa: E402
 from unigal.core.reader import open_archive  # noqa: E402
-
-from tests._samples import sample_root  # noqa: E402
+from unigal.engines.keypak import cz4, keypak  # noqa: E402
 
 HARMONIA = sample_root("") / "【PC】Harmonia Full HD Edition/files/image/EVENTCG.PAK"
 KANON = sample_root("") / "Kanon Full HD Edition/files/image/EVENTCG.PAK"

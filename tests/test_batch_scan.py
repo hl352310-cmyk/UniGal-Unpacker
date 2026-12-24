@@ -7,7 +7,6 @@ import zipfile
 from pathlib import Path
 
 import pytest
-
 from tests._samples import sample_root
 
 from unigal import default_registry
@@ -181,6 +180,7 @@ class TestDecompressFastPath:
 class TestPacFormat:
     def test_parse_and_extract(self, tmp_path):
         import struct
+
         from unigal.engines.pac import pac as P
 
         n = 2
@@ -232,36 +232,10 @@ class TestOrganize:
         assert flat.count("same") == 2
 
 
-class TestOrganize:
-    def test_grouping_lossless_and_bounded(self):
-        from unigal.core.organize import plan_groups
-
-        names = [f"__sys_cf_{i:04d}" for i in range(500)]
-        names += [f"bg_{i:04d}" for i in range(50)]
-        names += ["lonely"]
-        groups = plan_groups(names, threshold=100)
-        flat = [n for v in groups.values() for n in v]
-        assert sorted(flat) == sorted(names)
-        assert all(len(v) <= 100 for v in groups.values())
-        assert not any(len(v) == 1 for v in groups.values())
-
-    def test_prefix_key(self):
-        from unigal.core.organize import prefix_key
-
-        assert prefix_key("__sys_bk_bg00.g00", 3) == "sys_bk"
-        assert prefix_key("BG501a.g00", 3) == "BG501a"
-
-    def test_duplicate_names_preserved(self):
-        from unigal.core.organize import plan_groups
-
-        groups = plan_groups(["same", "same", "other"], threshold=10)
-        flat = [n for v in groups.values() for n in v]
-        assert flat.count("same") == 2
-
-
 class TestRarBackend:
     def test_bsdtar_detected_on_windows(self):
         import sys as _sys
+
         from unigal.core.container import _find_bsdtar, rar_backend_available
 
         if _sys.platform != "win32":
@@ -274,33 +248,7 @@ class TestRarBackend:
     def test_rar_extract_if_sample_exists(self):
         import sys as _sys
         from pathlib import Path
-        from unigal.core.container import extract_container, rar_backend_available
 
-        if _sys.platform != "win32" or not rar_backend_available():
-            pytest.skip("no RAR backend")
-        p = sample_root("") / "(無修正ゲーム) 千恋万花 中国語版/fontfix.rar"
-        if not p.exists():
-            pytest.skip("no local sample")
-        with extract_container(p) as d:
-            files = [f.stat().st_size for f in Path(d).iterdir()]
-        assert files and files[0] > 0
-
-
-class TestRarBackend:
-    def test_bsdtar_detected_on_windows(self):
-        import sys as _sys
-        from unigal.core.container import _find_bsdtar, rar_backend_available
-
-        if _sys.platform != "win32":
-            pytest.skip("Windows only")
-        tool = _find_bsdtar()
-        assert tool is not None
-        assert "system32" in tool.lower()  # 不能用 Git Bash 的 tar
-        assert rar_backend_available() is True
-
-    def test_rar_extract_if_sample_exists(self):
-        import sys as _sys
-        from pathlib import Path
         from unigal.core.container import extract_container, rar_backend_available
 
         if _sys.platform != "win32" or not rar_backend_available():
@@ -316,6 +264,7 @@ class TestRarBackend:
 class TestContainerMagic:
     def test_zip_without_extension_detected(self, tmp_path):
         import zipfile
+
         from unigal.core.container import detect_container_format, is_container
 
         p = tmp_path / "noext"
@@ -347,6 +296,7 @@ class TestContainerMagic:
 
     def test_zip_with_wrong_ext_extracts(self, tmp_path):
         import zipfile
+
         from unigal.core.container import extract_container
 
         p = tmp_path / "game.bin"
@@ -368,6 +318,7 @@ class TestContainerErrors:
 
     def test_bogus_extension_gets_clear_error(self, tmp_path):
         import pytest
+
         from unigal.core.container import ContainerError, extract_container
 
         p = tmp_path / "bad.zip"
@@ -385,8 +336,10 @@ class TestContainerErrors:
             assert d == p
 
     def test_size_limit_zip(self, tmp_path):
-        import pytest
         import zipfile
+
+        import pytest
+
         from unigal.core.container import ContainerError, extract_container
 
         p = tmp_path / "big.zip"
@@ -398,84 +351,7 @@ class TestContainerErrors:
 
     def test_zip_slip_from_absolute_path(self, tmp_path):
         import zipfile
-        from unigal.core.container import extract_container
 
-        p = tmp_path / "abs.zip"
-        with zipfile.ZipFile(p, "w") as z:
-            z.writestr("/etc/evil.txt", "bad")
-            z.writestr("ok.txt", "good")
-        with extract_container(p) as d:
-            # 绝对路径成员被改写成 base 内的安全路径，绝不能写到系统目录
-            assert not Path("/etc/evil.txt").exists()
-            assert (Path(d) / "ok.txt").is_file()
-            assert (Path(d) / "etc" / "evil.txt").is_file()
-
-
-class TestOrganizeEdgeCases:
-    def test_empty_input(self):
-        from unigal.core.organize import plan_groups
-
-        assert plan_groups([]) == {}
-
-    def test_all_names_collapse_to_misc(self):
-        from unigal.core.organize import plan_groups
-
-        groups = plan_groups(["a", "b", "c"], threshold=2)
-        flat = [n for v in groups.values() for n in v]
-        assert sorted(flat) == ["a", "b", "c"]
-
-    def test_index_bucketing_when_fragmented(self):
-        from unigal.core.organize import plan_groups
-
-        # 前缀各不同但都超阈值 -> 应触发序号分桶兜底
-        names = [f"u{i}_" + "x" * 20 for i in range(50)]
-        groups = plan_groups(names, threshold=10, min_group_size=100)
-        flat = [n for v in groups.values() for n in v]
-        assert len(flat) == len(names)
-
-
-class TestContainerErrors:
-    """压缩包的异常路径——不依赖本机样本，CI 必须覆盖。"""
-
-    def test_nonexistent_path_returns_none(self, tmp_path):
-        from unigal.core.container import detect_container_format, is_container
-
-        p = tmp_path / "missing.zip"
-        assert detect_container_format(p) is None
-        assert is_container(p) is True  # 扩展名兜底
-
-    def test_bogus_extension_gets_clear_error(self, tmp_path):
-        import pytest
-        from unigal.core.container import ContainerError, extract_container
-
-        p = tmp_path / "bad.zip"
-        p.write_bytes(b"not a real archive at all")
-        with pytest.raises(ContainerError, match="格式不符"):
-            with extract_container(p):
-                pass
-
-    def test_plain_file_passthrough(self, tmp_path):
-        from unigal.core.container import extract_container
-
-        p = tmp_path / "readme.txt"
-        p.write_text("hello")
-        with extract_container(p) as d:
-            assert d == p
-
-    def test_size_limit_zip(self, tmp_path):
-        import pytest
-        import zipfile
-        from unigal.core.container import ContainerError, extract_container
-
-        p = tmp_path / "big.zip"
-        with zipfile.ZipFile(p, "w", compression=zipfile.ZIP_STORED) as z:
-            z.writestr("x.bin", b"a" * 10000)
-        with pytest.raises(ContainerError, match="上限"):
-            with extract_container(p, max_total_size=100):
-                pass
-
-    def test_zip_slip_from_absolute_path(self, tmp_path):
-        import zipfile
         from unigal.core.container import extract_container
 
         p = tmp_path / "abs.zip"
@@ -517,6 +393,7 @@ class TestBsdTarFallback:
 
     def test_fallback_list_failure(self, tmp_path, monkeypatch):
         import subprocess
+
         from unigal.core.container import _extract_rar_via_bsdtar
 
         class R:
@@ -530,6 +407,7 @@ class TestBsdTarFallback:
 
     def test_fallback_empty_list(self, tmp_path, monkeypatch):
         import subprocess
+
         from unigal.core.container import _extract_rar_via_bsdtar
 
         class R:
@@ -543,8 +421,10 @@ class TestBsdTarFallback:
 
     def test_fallback_success_and_limit(self, tmp_path, monkeypatch):
         import subprocess
+
         from unigal.core.container import (
-            ContainerError, _extract_rar_via_bsdtar,
+            ContainerError,
+            _extract_rar_via_bsdtar,
         )
 
         class R:
@@ -565,6 +445,7 @@ class TestBsdTarFallback:
 
     def test_find_bsdtar_no_tar(self, monkeypatch):
         import shutil
+
         from unigal.core.container import _find_bsdtar
 
         monkeypatch.setattr(shutil, "which", lambda name: None)
@@ -581,6 +462,7 @@ class TestRarFallbackDispatch:
     def test_rarfile_success_path(self, tmp_path, monkeypatch):
         pytest.importorskip("rarfile")
         import rarfile
+
         from unigal.core.container import _extract_rar
 
         class FakeInfo:
@@ -614,6 +496,7 @@ class TestRarFallbackDispatch:
     def test_rarfile_failure_uses_bsdtar(self, tmp_path, monkeypatch):
         pytest.importorskip("rarfile")
         import rarfile
+
         from unigal.core.container import _extract_rar
 
         def boom(p):
@@ -634,78 +517,7 @@ class TestRarFallbackDispatch:
     def test_no_backend_raises(self, tmp_path, monkeypatch):
         pytest.importorskip("rarfile")
         import rarfile
-        from unigal.core.container import ContainerError, _extract_rar
 
-        def boom(p):
-            raise RuntimeError("no backend")
-
-        monkeypatch.setattr(rarfile, "RarFile", boom)
-        monkeypatch.setattr(
-            "unigal.core.container._find_bsdtar", lambda: None
-        )
-        with pytest.raises(ContainerError, match="后端"):
-            _extract_rar(tmp_path / "x.rar", tmp_path, 10**9)
-
-
-class TestRarFallbackDispatch:
-    """覆盖 _extract_rar 的 rarfile 成功/失败与 fallback 派发。"""
-
-    def test_rarfile_success_path(self, tmp_path, monkeypatch):
-        pytest.importorskip("rarfile")
-        import rarfile
-        from unigal.core.container import _extract_rar
-
-        class FakeInfo:
-            isdir_result = False
-            filename = "a.bin"
-            file_size = 4
-
-            def isdir(self):
-                return self.isdir_result
-
-        class FakeRar:
-            def __enter__(self):
-                return self
-
-            def __exit__(self, *a):
-                return False
-
-            def infolist(self):
-                return [FakeInfo()]
-
-            def open(self, info):
-                import io
-                return io.BytesIO(b"data")
-
-        monkeypatch.setattr(rarfile, "RarFile", lambda p: FakeRar())
-        dest = tmp_path / "out"
-        dest.mkdir()
-        _extract_rar(tmp_path / "x.rar", dest, 10**9)
-        assert (dest / "a.bin").read_bytes() == b"data"
-
-    def test_rarfile_failure_uses_bsdtar(self, tmp_path, monkeypatch):
-        pytest.importorskip("rarfile")
-        import rarfile
-        from unigal.core.container import _extract_rar
-
-        def boom(p):
-            raise RuntimeError("no backend")
-
-        monkeypatch.setattr(rarfile, "RarFile", boom)
-        monkeypatch.setattr(
-            "unigal.core.container._find_bsdtar", lambda: "fake-tar"
-        )
-        called = []
-        monkeypatch.setattr(
-            "unigal.core.container._extract_rar_via_bsdtar",
-            lambda p, d, limit, tool: (called.append(tool) or True),
-        )
-        _extract_rar(tmp_path / "x.rar", tmp_path, 10**9)
-        assert called == ["fake-tar"]
-
-    def test_no_backend_raises(self, tmp_path, monkeypatch):
-        pytest.importorskip("rarfile")
-        import rarfile
         from unigal.core.container import ContainerError, _extract_rar
 
         def boom(p):

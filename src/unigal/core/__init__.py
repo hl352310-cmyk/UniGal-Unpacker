@@ -5,8 +5,8 @@ from .models import ArchiveEntry, Capability, ResourceItem, ResourceKind, Unpack
 from .orchestrator import (
     REPORT_FILENAME,
     Orchestrator,
-    UnpackerError,
     UnknownEngineError,
+    UnpackerError,
 )
 from .paths import PathAllocator, safe_relative_path
 from .reader import ArchiveData, open_archive

@@ -4,8 +4,6 @@ from __future__ import annotations
 
 import struct
 
-import pytest
-
 from unigal import KifAdapter, default_registry
 from unigal.engines.kif import blowfish, kif, mt
 

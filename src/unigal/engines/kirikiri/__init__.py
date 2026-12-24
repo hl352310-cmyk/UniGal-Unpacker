@@ -21,7 +21,7 @@ import zlib
 from collections import deque
 from concurrent.futures import Future, ThreadPoolExecutor
 from pathlib import Path
-from typing import NamedTuple
+from typing import Any, NamedTuple
 
 from unigal.core.engine import EngineAdapter
 from unigal.core.models import ArchiveEntry, Capability, ResourceItem, UnpackResult
@@ -35,7 +35,6 @@ from . import hxv4 as _hxv4
 from . import pimg as _pimg
 from . import psb as _psb
 from . import xp3 as _xp3
-
 
 #: 落盘线程数。实测 44113 个 ~29KB 文件：串行 43-45s、4 线程 17-18s、
 #: 8 线程 19s；超过 4 只会加剧磁盘/元数据争用。
@@ -59,11 +58,11 @@ class _PendingWrite(NamedTuple):
     ``kind`` 为 ``skip`` / ``error`` 时只是占位，不产生写盘任务。
     """
 
-    index: int
+    idx: int
     kind: str
     size: int = 0
     future: Future | None = None
-    entry: object | None = None
+    entry: Any = None
     rel_name: str = ""
     out_path: Path | None = None
     final_name: str = ""
@@ -351,6 +350,7 @@ class KirikiriAdapter(EngineAdapter):
                 result.warnings.append(f"块 {label} 解码失败: {im.error}")
                 sink.tick(i)
                 continue
+            assert im.png is not None  # im.ok 为真时必有解码结果
 
             out_path = sink.allocate(out_name)
             sink.write_bytes(out_path, im.png)
@@ -490,7 +490,7 @@ class KirikiriAdapter(EngineAdapter):
                     result.warnings.append(f"Senren 文件名表恢复失败: {exc}")
 
         # HXV4：从 drip_program.json 为每个条目派生 filter state
-        filter_states: dict[int, object] = {}
+        filter_states: dict = {}
         if hxv4_program is not None:
             desc = _hxv4.find_hxv4_descriptor(data)
             if desc is not None:
@@ -515,11 +515,11 @@ class KirikiriAdapter(EngineAdapter):
             nonlocal pending_bytes
             rec = pending.popleft()
             if rec.kind == "skip":
-                sink.skip(rec.index)
+                sink.skip(rec.idx)
                 return rec.size
             if rec.kind == "error":
                 sink.fail(
-                    rec.index,
+                    rec.idx,
                     f"提取失败 {rec.entry.name}: "
                     f"{type(rec.error).__name__}: {rec.error}",
                 )
@@ -527,9 +527,12 @@ class KirikiriAdapter(EngineAdapter):
 
             # 与原串行实现一致：写盘失败直接向上抛出、中断整包。
             # 磁盘满时不能静默产出不完整包还报「成功」。
+            assert rec.future is not None
             rec.future.result()
 
-            final_path = rec.out_path   # 可能被 pimg 解码改为指向首个 PNG
+            out_path = rec.out_path
+            assert out_path is not None
+            final_path = out_path   # 可能被 pimg 解码改为指向首个 PNG
             ext = rec.ext
             metadata = {
                 "segments": len(rec.entry.segments),
@@ -538,19 +541,19 @@ class KirikiriAdapter(EngineAdapter):
             if rec.final_name != rec.rel_name:
                 metadata["declared_ext"] = ext
                 metadata["corrected_ext"] = rec.real_ext
-                ext = rec.real_ext.lstrip(".")
+                ext = (rec.real_ext or "").lstrip(".")
 
             # 若为 TLG 图像，尝试解码为 PNG（便于直接查看）
             if ext == "tlg":
-                decoded_png = self._try_decode_tlg(rec.content, rec.out_path, result)
+                decoded_png = self._try_decode_tlg(rec.content, out_path, result)
                 if decoded_png is not None:
                     metadata["decoded_png"] = str(decoded_png)
             elif ext == "pimg":
                 # PSB 容器：拆块解码，多块时输出 <名>_<块名>.png
-                decoded = self._try_decode_pimg(rec.content, rec.out_path, result)
+                decoded = self._try_decode_pimg(rec.content, out_path, result)
                 if decoded:
                     metadata["decoded_png"] = [str(p) for p in decoded]
-                    if not rec.out_path.exists():
+                    if not out_path.exists():
                         # 原始 pimg 已删除：item 指向首个 PNG，语义才正确
                         final_path = decoded[0]
                         metadata["pimg_chunks"] = len(decoded)
@@ -563,7 +566,7 @@ class KirikiriAdapter(EngineAdapter):
                 compressed=any(s.compressed for s in rec.entry.segments),
                 metadata=metadata,
             )
-            sink.tick(rec.index)
+            sink.tick(rec.idx)
             return rec.size
 
         with ThreadPoolExecutor(
@@ -611,15 +614,17 @@ class KirikiriAdapter(EngineAdapter):
                         if entry.adler32 and zlib.adler32(raw) & 0xFFFFFFFF == entry.adler32:
                             content = raw  # 明文（如 warning 文本）
                         else:
-                            parts: list[bytes] = []
+                            tjs_parts: list[bytes] = []
                             logical = 0
                             for seg in entry.segments:
                                 buf = bytes(data[seg.offset:seg.offset + seg.comp_size])
                                 if seg.compressed:
                                     buf = zlib.decompress(buf)
-                                parts.append(cxdec_tjs.decrypt(entry.adler32, logical, buf))
+                                tjs_parts.append(
+                                    cxdec_tjs.decrypt(entry.adler32, logical, buf)
+                                )
                                 logical += len(buf)
-                            content = b"".join(parts)
+                            content = b"".join(tjs_parts)
                     else:
                         content = _xp3.extract_entry(data, entry)
                     # 若文件内容也加密，用 cxdec 解密

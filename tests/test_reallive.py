@@ -14,8 +14,7 @@ import pytest
 from unigal import default_registry
 from unigal.core.models import ResourceKind
 from unigal.core.orchestrator import Orchestrator
-from unigal.engines.reallive import RealLiveAdapter
-from unigal.engines.reallive import nsa
+from unigal.engines.reallive import RealLiveAdapter, nsa
 from unigal.engines.reallive.classify import classify
 
 

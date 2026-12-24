@@ -4,12 +4,12 @@ from .buriko import BurikoAdapter
 from .g00 import G00Adapter
 from .keypak import KeyPakAdapter
 from .kif import KifAdapter
-from .owp import OwpAdapter
-from .ovk import OvkAdapter
-from .lac import LacAdapter
 from .kirikiri import KirikiriAdapter
-from .pak import PakAdapter
+from .lac import LacAdapter
+from .ovk import OvkAdapter
+from .owp import OwpAdapter
 from .pac import PacSignedAdapter
+from .pak import PakAdapter
 from .reallive import RealLiveAdapter
 from .renpy import RenPyAdapter
 from .yuris import YuRisAdapter

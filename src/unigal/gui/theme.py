@@ -19,7 +19,7 @@ from __future__ import annotations
 import colorsys
 from dataclasses import dataclass
 
-from PySide6.QtCore import QSize, Qt
+from PySide6.QtCore import Qt
 from PySide6.QtGui import QColor, QIcon, QPainter, QPalette, QPixmap
 
 # 9 个 seed 色（名称保持 Kazumi 的中文语义，色值为通用 Material 色）
@@ -132,11 +132,11 @@ def _rgba(hex_color: str, alpha: float) -> str:
 def _shift(hex_color: str, *, lightness: float, saturation: float | None = None) -> str:
     """在 HSL 空间调整明度/饱和度，返回新十六进制色。"""
     r, g, b = (c / 255 for c in _hex_to_rgb(hex_color))
-    h, l, s = colorsys.rgb_to_hls(r, g, b)
-    l = max(0.0, min(1.0, l + lightness))
+    h, lum, s = colorsys.rgb_to_hls(r, g, b)
+    lum = max(0.0, min(1.0, lum + lightness))
     if saturation is not None:
         s = max(0.0, min(1.0, saturation))
-    return _rgb_to_hex(tuple(c * 255 for c in colorsys.hls_to_rgb(h, l, s)))
+    return _rgb_to_hex(tuple(c * 255 for c in colorsys.hls_to_rgb(h, lum, s)))
 
 
 def _set_hls(hex_color: str, *, lightness: float, saturation: float) -> str:
@@ -530,7 +530,7 @@ def make_nav_icons(color: str) -> list[QIcon]:
     def settings(p: QPainter):
         p.drawEllipse(6, 6, 4, 4)
         for ang in (0, 90, 180, 270):
-            from math import cos, sin, radians
+            from math import cos, radians, sin
             r = radians(ang)
             x, y = 8 + 6 * cos(r), 8 + 6 * sin(r)
             p.drawEllipse(int(x - 1), int(y - 1), 2, 2)

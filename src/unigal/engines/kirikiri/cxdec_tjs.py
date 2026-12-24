@@ -16,7 +16,6 @@ voice.xp3 44112/44112、patch/bgm/data720 全通过）。
 from __future__ import annotations
 
 import struct
-import zlib
 
 U32 = 0xFFFFFFFF
 

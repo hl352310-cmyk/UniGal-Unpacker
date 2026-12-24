@@ -10,9 +10,8 @@ from __future__ import annotations
 
 import importlib.util
 
-from PySide6.QtCore import QUrl, Qt
+from PySide6.QtCore import Qt, QUrl
 from PySide6.QtGui import QDesktopServices
-from PySide6.QtWidgets import QSizePolicy
 from PySide6.QtWidgets import (
     QCheckBox,
     QComboBox,
@@ -23,6 +22,7 @@ from PySide6.QtWidgets import (
     QLineEdit,
     QPushButton,
     QScrollArea,
+    QSizePolicy,
     QSpinBox,
     QStackedWidget,
     QVBoxLayout,
@@ -78,7 +78,8 @@ class SettingsPage(QWidget):
         只接收自己的布局容器，控件对象名与信号保持原样。
         """
         from PySide6.QtCore import QSize
-        from PySide6.QtWidgets import QListWidget, QListWidgetItem
+        from PySide6.QtWidgets import QListWidgetItem
+
         from unigal.gui.theme import make_nav_icons
 
         root = QHBoxLayout(self)
@@ -211,6 +212,7 @@ class SettingsPage(QWidget):
 
         from PySide6.QtCore import QSize
         from PySide6.QtWidgets import QButtonGroup, QToolButton
+
         from unigal.gui.theme import make_scheme_badge
 
         self.scheme_group = QButtonGroup(self)
@@ -493,6 +495,7 @@ class SettingsPage(QWidget):
     def _on_recheck_clicked(self):
         """点击后给明确反馈：按钮短暂变「检测中…」+ 状态旁显示时间戳。"""
         from datetime import datetime
+
         from PySide6.QtCore import QTimer
 
         self.btn_recheck.setText("检测中…")

@@ -2,11 +2,9 @@
 
 import struct
 
-import pytest
-
+from unigal.core.models import ResourceKind
 from unigal.engines.yuris import ypf
 from unigal.engines.yuris.classify import classify
-from unigal.core.models import ResourceKind
 
 
 def _build_ypf(entries):
@@ -21,10 +19,8 @@ def _build_ypf(entries):
 
     # 预留头部
     header_size = 0x20
-    index_pos = header_size
 
     entry_records = []
-    data_offset = 0
 
     for name, ft, comp, content in entries:
         comp_content = content

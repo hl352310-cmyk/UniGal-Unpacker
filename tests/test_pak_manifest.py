@@ -11,7 +11,6 @@ import json
 from pathlib import Path
 
 import pytest
-
 from tests._samples import resolve_hint
 
 from unigal import default_registry

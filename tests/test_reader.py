@@ -9,15 +9,13 @@ from __future__ import annotations
 
 import mmap
 import tracemalloc
-from pathlib import Path
 
 import pytest
 
+from test_orchestrator import build_xp3
 from unigal import default_registry
 from unigal.core.orchestrator import Orchestrator
 from unigal.core.reader import is_mapped, open_archive
-
-from test_orchestrator import build_xp3
 
 
 class TestOpenArchive:

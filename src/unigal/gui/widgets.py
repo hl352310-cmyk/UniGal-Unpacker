@@ -7,13 +7,23 @@
 from __future__ import annotations
 
 from PySide6.QtCore import (
-    QEasingCurve, QEvent, QRectF, QSize, Qt, QVariantAnimation,
+    QEasingCurve,
+    QEvent,
+    QRectF,
+    Qt,
+    QVariantAnimation,
 )
 from PySide6.QtGui import QColor, QPainter
 from PySide6.QtWidgets import (
-    QHBoxLayout, QListWidget, QSizePolicy, QStyle, QStyledItemDelegate,
-    QVBoxLayout, QWidget,
+    QHBoxLayout,
+    QListWidget,
+    QSizePolicy,
+    QStyle,
+    QStyledItemDelegate,
+    QVBoxLayout,
+    QWidget,
 )
+
 
 class NoFocusFrameDelegate(QStyledItemDelegate):
     """抹掉焦点实线框 + 绘制悬停高亮。

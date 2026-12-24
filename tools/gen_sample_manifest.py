@@ -37,7 +37,6 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
 from unigal import default_registry  # noqa: E402
-from unigal.core.orchestrator import Orchestrator  # noqa: E402
 
 CHUNK = 1024 * 1024
 
@@ -78,7 +77,6 @@ def main(argv: list[str]) -> int:
     output_root = root / "Unpack_Output"
 
     registry = default_registry()
-    orch = Orchestrator(registry)
 
     # 纳入所有已支持引擎的封包扩展名；can_handle 会进一步按 magic 过滤
     archive_exts = (".xp3", ".nsa", ".ypf", ".pak", ".arc")

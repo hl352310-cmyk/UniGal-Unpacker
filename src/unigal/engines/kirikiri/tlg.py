@@ -17,6 +17,7 @@ from __future__ import annotations
 
 import struct
 import zlib
+from dataclasses import dataclass
 
 try:                                    # 图像合成用 numpy 向量化（可选）
     import numpy as _np
@@ -32,8 +33,6 @@ if _np is not None:
         _HAS_NUMBA = True
     except ImportError:                 # pragma: no cover - 取决于环境
         pass
-from dataclasses import dataclass
-from pathlib import Path
 
 # magic 常量
 TLG0_MAGIC = b"TLG0.0\x00sds\x1a"
@@ -251,8 +250,6 @@ def _decode_tlg5(data: bytes) -> TlgImage:
     decompressor = LzssDecompressor()
 
     for y_blk in range(0, height, block_height):
-        y_lim = min(y_blk + block_height, height)
-
         # 解压每个 channel 到 outbuf
         for c in range(colors):
             mark = data[pos]
@@ -615,9 +612,9 @@ def _decode_tlg6(data: bytes) -> TlgImage:
 
     colors = data[pos]
     pos += 1
-    data_flag = data[pos]
+    _data_flag = data[pos]
     pos += 1
-    color_type = data[pos]
+    _color_type = data[pos]
     pos += 1
     external_golomb = data[pos]
     pos += 1

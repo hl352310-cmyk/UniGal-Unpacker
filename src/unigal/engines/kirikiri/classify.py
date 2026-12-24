@@ -27,7 +27,6 @@ import re
 
 from unigal.core.models import ResourceKind
 
-
 # 目录名 -> 资源类别（小写）
 _DIR_KIND = {
     "evimage": ResourceKind.EVENT_CG,

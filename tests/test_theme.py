@@ -16,9 +16,9 @@ from PySide6.QtWidgets import QApplication  # noqa: E402
 from unigal.gui.theme import (  # noqa: E402
     SEEDS,
     ThemeManager,
-    derive_palette,
     build_qpalette,
     build_qss,
+    derive_palette,
 )
 
 

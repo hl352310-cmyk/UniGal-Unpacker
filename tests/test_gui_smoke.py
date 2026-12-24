@@ -25,7 +25,7 @@ os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 pytest.importorskip("PySide6", reason="GUI 测试需要 PySide6")
 
 try:
-    from PySide6.QtCore import QObject, QSettings, Signal, Slot
+    from PySide6.QtCore import QObject, QSettings, Slot
     from PySide6.QtWidgets import QApplication
 
     from unigal.gui.app import MainWindow, UnpackWorker

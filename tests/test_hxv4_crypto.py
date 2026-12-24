@@ -602,7 +602,7 @@ class TestParseHxv4Table:
         self.plain = plain
 
     def table(self, value, names=("a.bin", "b.bin"), archive=b"\x00" * 4):
-        plain = hxv4_plain(value)
+        hxv4_plain(value)
         program = make_program([(0, hc.OP_STOP)])
         # archive 的切片长度由 descriptor_size 决定，直接用明文长度即可
         return hc.parse_hxv4_table(

@@ -14,12 +14,10 @@ skip 而非 fail，保证 CI（无游戏文件）安全；CI 侧另由 TestPixel
 
 from __future__ import annotations
 
-import os
 import struct
 import zlib
 
 import pytest
-
 from tests._samples import sample_root
 
 from unigal.engines.g00 import g00
@@ -72,8 +70,8 @@ def _build_type2(w: int, h: int, regions, blocks, *,
         offs.append((cur, len(blk)))
         cur += len(blk)
     out = struct.pack("<I", out_n)
-    for o, l in offs:
-        out += struct.pack("<ii", o, l)
+    for o, ln in offs:
+        out += struct.pack("<ii", o, ln)
     out += b"".join(blocks)
     us = len(out)
     payload = _lzss_all_literals(out)

@@ -147,6 +147,7 @@ def parse_kif(data, *, verify: bool = True) -> KifArchive:
 
     entries: list[KifEntry] = []
     if encrypted:
+        assert bf is not None
         # 索引解密批量化：原来每条目一次 decipher_block（实测 5700 条约 2s），
         # 改为把所有 (off+i, size) 拼成连续缓冲区一次解密，快两个数量级。
         # 第 0 条是 __key__.dat 标记，不是可提取文件，跳过。

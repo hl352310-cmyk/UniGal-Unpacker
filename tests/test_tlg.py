@@ -6,10 +6,10 @@ import pytest
 
 from unigal.engines.kirikiri import tlg as tlg_mod
 from unigal.engines.kirikiri.tlg import (
-    TlgImage,
-    TlgDecodeError,
-    decode_tlg,
     LzssDecompressor,
+    TlgDecodeError,
+    TlgImage,
+    decode_tlg,
 )
 
 
@@ -113,7 +113,7 @@ class TestTlg6Table:
 
 class TestPngEncoding:
     def test_to_png_bytes(self):
-        from unigal.engines.kirikiri.tlg import to_png_bytes, TlgImage
+        from unigal.engines.kirikiri.tlg import to_png_bytes
         img = TlgImage(2, 2, bytes([
             255, 0, 0, 255,  0, 255, 0, 255,
             0, 0, 255, 255,  255, 255, 255, 255,

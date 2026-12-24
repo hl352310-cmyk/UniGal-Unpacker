@@ -8,13 +8,12 @@ CI 上 pac/__init__.py 只有 30%。这里用合成样本补齐，不依赖真�
 from __future__ import annotations
 
 import struct
-from pathlib import Path
 
 import pytest
 
-from unigal.engines.pac import pac as P
-from unigal.engines.pac import PacSignedAdapter, _classify
 from unigal.core.models import ResourceKind
+from unigal.engines.pac import PacSignedAdapter, _classify
+from unigal.engines.pac import pac as P
 
 
 def _build_pac(entries: list[tuple[str, bytes]], bad_count: int | None = None) -> bytes:

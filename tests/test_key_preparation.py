@@ -12,13 +12,11 @@ Bug 背景：CLI/GUI 用 ``load_key_file()`` 处理 ``xp3filter.tjs``，
 from __future__ import annotations
 
 import struct
-from pathlib import Path
 
 import pytest
-
 from tests._samples import sample_root
 
-from unigal.core.keys import prepare_key_file, load_tjs_key_file
+from unigal.core.keys import load_tjs_key_file, prepare_key_file
 
 
 class TestPrepareKeyFile:
