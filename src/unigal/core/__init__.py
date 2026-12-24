@@ -11,6 +11,7 @@ from .orchestrator import (
 from .paths import PathAllocator, safe_relative_path
 from .reader import ArchiveData, open_archive
 from .registry import EngineRegistry
+from .sink import OutputSink
 
 __all__ = [
     "REPORT_FILENAME",
@@ -20,6 +21,7 @@ __all__ = [
     "EngineAdapter",
     "EngineRegistry",
     "Orchestrator",
+    "OutputSink",
     "PathAllocator",
     "ResourceItem",
     "ResourceKind",
