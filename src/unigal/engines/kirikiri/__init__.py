@@ -96,7 +96,11 @@ class KirikiriAdapter(EngineAdapter):
     #: .xp3 是封包；.pimg 是 PSB 图片容器（解包时自动转 PNG）
     extensions = (".xp3", ".pimg")
     capabilities = frozenset(
-        {Capability.ENCRYPTION, Capability.SELECTIVE_EXTRACTION}
+        {
+            Capability.ENCRYPTION,
+            Capability.SELECTIVE_EXTRACTION,
+            Capability.LAYER_COMPOSITING,
+        }
     )
 
     def can_handle(self, path: Path) -> bool:

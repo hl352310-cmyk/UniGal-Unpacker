@@ -56,6 +56,11 @@ class EngineAdapter(abc.ABC):
     ) -> UnpackResult:
         """解包归档文件到输出目录。
 
+        注：各适配器的 ``classify`` 默认值并不统一（如 yuris / renpy /
+        buriko / g00 / owp / pac / pak / reallive / kirikiri 默认 ``True``，
+        keypak / kif / lac / ovk 默认 ``False``），迁移到 v1.5.0 时刻意保持
+        原行为以兼容既有调用方；显式传 ``classify=`` 可消除差异。
+
         参数
         ----
         archive_path:
@@ -104,6 +109,12 @@ class EngineAdapter(abc.ABC):
 
     def iter_classifiers(self) -> Iterable[Any]:
         """返回本引擎使用的分类器（可迭代）。
+
+        .. deprecated:: 1.5.0
+           历史上用于向编排器暴露分类器；如今分类在适配器内部通过
+            ``core.sink.OutputSink(classifier=...)`` 完成，编排器不再
+           调用本方法。**仅为向后兼容保留，请勿在新适配器中覆盖**；
+            未来大版本可能删除。
 
         默认返回空，表示使用通用分类或无分类。适配器可覆盖，
         返回一系列接受「归档内路径」并返回 :class:`ResourceKind`

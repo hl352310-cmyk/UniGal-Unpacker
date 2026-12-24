@@ -162,6 +162,17 @@ class TestKirikiriClassify:
         assert classify("video/op.amv") == ResourceKind.VIDEO
 
 
+def test_declares_layer_compositing():
+    """pimg 能按图层信息合成完整图，能力声明里必须体现。"""
+    from unigal.core.models import Capability
+
+    ad = KirikiriAdapter()
+    assert ad.supports(Capability.LAYER_COMPOSITING)
+    # 其余能力保持原样
+    assert ad.supports(Capability.ENCRYPTION)
+    assert ad.supports(Capability.SELECTIVE_EXTRACTION)
+
+
 class TestKirikiriConcurrentWrite:
     """守护并发写盘后仍保持的串行语义（顺序 / 异常）。"""
 

@@ -15,6 +15,6 @@ from .renpy import RenPyAdapter
 from .yuris import YuRisAdapter
 
 __all__ = [
-    "BurikoAdapter", "G00Adapter", "KeyPakAdapter", "KifAdapter", "LacAdapter", "OvkAdapter", "OwpAdapter", "KirikiriAdapter", "PakAdapter", "RealLiveAdapter",
+    "BurikoAdapter", "G00Adapter", "KeyPakAdapter", "KifAdapter", "LacAdapter", "OvkAdapter", "OwpAdapter", "KirikiriAdapter", "PakAdapter", "PacSignedAdapter", "RealLiveAdapter",
     "RenPyAdapter", "YuRisAdapter",
 ]

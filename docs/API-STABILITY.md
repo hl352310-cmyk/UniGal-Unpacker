@@ -1,9 +1,9 @@
 # API 稳定性与迁移指南
 
-## API 承诺（当前 1.0.1）
+## API 承诺（当前 1.5.0）
 
 核心 API 自 0.5.0 **冻结**，1.0.0 起升级为 SemVer 承诺：破坏性变更只在大版本发生。
-当前版本 **1.0.1**。新增引擎适配器（导出新名字）属于向后兼容扩展，不算破坏冻结：
+当前版本 **1.5.0**。新增引擎适配器（导出新名字）属于向后兼容扩展，不算破坏冻结：
 
 ### 冻结的公共 API
 
@@ -15,7 +15,7 @@ from unigal import (
     ArchiveEntry, ResourceItem, ResourceKind, UnpackResult,
     Capability, UnpackerError, UnknownEngineError,
     KirikiriAdapter, YuRisAdapter, RenPyAdapter, RealLiveAdapter,
-    PakAdapter, BurikoAdapter, G00Adapter, KeyPakAdapter, KifAdapter, LacAdapter, OvkAdapter, OwpAdapter, __version__,
+    PakAdapter, PacSignedAdapter, BurikoAdapter, G00Adapter, KeyPakAdapter, KifAdapter, LacAdapter, OvkAdapter, OwpAdapter, __version__,
 )
 ```
 
@@ -73,3 +73,4 @@ orch.resolve_adapter(path, engine=None) -> EngineAdapter
 - **1.0.0**：API 冻结升级为 SemVer 承诺，破坏性变更只在大版本发生
 
 当前版本见 `unigal.__version__` 与 `CHANGELOG.md`。
+第三方代码归属与独立衍生声明见 [`THIRD-PARTY-NOTICES.md`](../THIRD-PARTY-NOTICES.md)。
