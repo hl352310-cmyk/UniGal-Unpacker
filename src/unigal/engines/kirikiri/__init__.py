@@ -25,8 +25,9 @@ from typing import NamedTuple
 
 from unigal.core.engine import EngineAdapter
 from unigal.core.models import ArchiveEntry, Capability, ResourceItem, UnpackResult
-from unigal.core.paths import PathAllocator, sanitize_segment
+from unigal.core.paths import sanitize_segment
 from unigal.core.reader import open_archive
+from unigal.core.sink import OutputSink
 
 from . import classify as _classify
 from . import cxdec as _cxdec
@@ -324,32 +325,38 @@ class KirikiriAdapter(EngineAdapter):
         total = len(images)
         multi = total > 1
         stem = archive_path.stem
-        alloc = PathAllocator(output_dir)
+        sink = OutputSink(
+            output_dir,
+            result,
+            classify=classify,
+            filters=filters,
+            progress=progress,
+            total=total,
+            classifier=_classify.classify,
+            progress_base=1,          # progress(i+1, total)
+            progress_on_skip=True,    # 被过滤块也推进进度
+        )
 
         for i, im in enumerate(images):
             label = im.name or str(im.index)
             ext = _pimg.kind_to_ext(im.kind)
             out_name = f"{stem}_{label}{ext}" if multi else f"{stem}{ext}"
 
-            if filters is not None and not filters.keep(out_name):
-                result.skipped += 1
-                if progress:
-                    progress(i + 1, total)
+            if not sink.keep(out_name):
+                sink.skip(i)
                 continue
 
             if not im.ok:
+                # 与历史行为一致：块解码失败只记 warning，不计 failed，但推进进度
                 result.warnings.append(f"块 {label} 解码失败: {im.error}")
-                if progress:
-                    progress(i + 1, total)
+                sink.tick(i)
                 continue
 
-            out_path = alloc.allocate(out_name)
-            alloc.ensure_parent(out_path)
-            out_path.write_bytes(im.png)
-
-            item = ResourceItem(
-                original_name=out_name,
-                path=out_path,
+            out_path = sink.allocate(out_name)
+            sink.write_bytes(out_path, im.png)
+            sink.make_item(
+                out_name,
+                out_path,
                 size=im.payload_size,
                 uncompressed_size=len(im.png),
                 compressed=im.kind.startswith("tlg"),
@@ -362,12 +369,7 @@ class KirikiriAdapter(EngineAdapter):
                     "height": im.height,
                 },
             )
-            if classify:
-                item.kind = _classify.classify(out_name)
-            result.items.append(item)
-
-            if progress:
-                progress(i + 1, total)
+            sink.tick(i)
 
         # 若值树里带分层信息，额外合成完整图（复用上面解好的图层）
         self._write_composites(
@@ -461,7 +463,21 @@ class KirikiriAdapter(EngineAdapter):
         from . import senren_names as _sn
 
         total = len(entries)
-        alloc = PathAllocator(output_dir)
+        # 并发只用于写盘（worker 线程里只跑 sink.write_bytes）；
+        # allocate / make_item / tick / fail / skip 全在主线程按 entry 顺序调用，
+        # 因此 items / warnings / 进度回调顺序与原串行实现一致。
+        sink = OutputSink(
+            output_dir,
+            result,
+            classify=classify,
+            filters=filters,
+            progress=progress,
+            total=total,
+            classifier=_classify.classify,
+            progress_base=1,          # progress(i+1, total)
+            progress_on_skip=True,    # 被过滤条目也推进进度
+            progress_on_error=False,  # 提取失败不推进进度（历史行为）
+        )
 
         # SenrenCxCrypt：从 sen: chunk 恢复 hash -> 原始文件名
         senren_names: dict[int, str] = {}
@@ -499,15 +515,14 @@ class KirikiriAdapter(EngineAdapter):
             nonlocal pending_bytes
             rec = pending.popleft()
             if rec.kind == "skip":
-                if progress:
-                    progress(rec.index + 1, total)
+                sink.skip(rec.index)
                 return rec.size
             if rec.kind == "error":
-                result.warnings.append(
+                sink.fail(
+                    rec.index,
                     f"提取失败 {rec.entry.name}: "
-                    f"{type(rec.error).__name__}: {rec.error}"
+                    f"{type(rec.error).__name__}: {rec.error}",
                 )
-                result.failed += 1
                 return rec.size
 
             # 与原串行实现一致：写盘失败直接向上抛出、中断整包。
@@ -540,21 +555,15 @@ class KirikiriAdapter(EngineAdapter):
                         final_path = decoded[0]
                         metadata["pimg_chunks"] = len(decoded)
 
-            item = ResourceItem(
-                original_name=rec.rel_name,
-                path=final_path,
+            sink.make_item(
+                rec.rel_name,
+                final_path,
                 size=rec.entry.comp_size,
                 uncompressed_size=rec.entry.orig_size,
                 compressed=any(s.compressed for s in rec.entry.segments),
                 metadata=metadata,
             )
-            if classify:
-                item.kind = _classify.classify(rec.rel_name)
-
-            result.items.append(item)
-
-            if progress:
-                progress(rec.index + 1, total)
+            sink.tick(rec.index)
             return rec.size
 
         with ThreadPoolExecutor(
@@ -568,8 +577,7 @@ class KirikiriAdapter(EngineAdapter):
                 if not rel_name:
                     rel_name = f"unnamed_{i}"
 
-                if filters is not None and not filters.keep(rel_name):
-                    result.skipped += 1
+                if not sink.keep(rel_name):
                     pending.append(_PendingWrite(i, "skip"))
                     if len(pending) >= max_pending:
                         pending_bytes -= settle_one()
@@ -638,12 +646,11 @@ class KirikiriAdapter(EngineAdapter):
                     )
 
                 # 落盘路径经过安全清洗，保证不会逃逸出 output_dir
-                out_path = alloc.allocate(final_name)
-                alloc.ensure_parent(out_path)
+                out_path = sink.allocate(final_name)
                 nbytes = len(content)
                 pending.append(_PendingWrite(
                     i, "write", size=nbytes,
-                    future=pool.submit(out_path.write_bytes, content),
+                    future=pool.submit(sink.write_bytes, out_path, content),
                     entry=entry, rel_name=rel_name, out_path=out_path,
                     final_name=final_name, content=content,
                     ext=ext, real_ext=real_ext,
