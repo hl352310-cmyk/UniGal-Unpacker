@@ -8,12 +8,11 @@ from unigal.core.engine import EngineAdapter
 from unigal.core.models import (
     ArchiveEntry,
     Capability,
-    ResourceItem,
     ResourceKind,
     UnpackResult,
 )
-from unigal.core.paths import PathAllocator
 from unigal.core.reader import open_archive
+from unigal.core.sink import OutputSink
 
 from . import owp as _owp
 
@@ -70,27 +69,32 @@ class OwpAdapter(EngineAdapter):
                 result.failed += 1
                 return result
             name = self._out_name(archive_path)
-            if filters is not None and not filters.keep(name):
-                result.skipped += 1
-                if progress:
-                    progress(1, 1)
+            # 单文件条目：i=0 + progress_base=1 → progress(1, 1)
+            sink = OutputSink(
+                output_dir,
+                result,
+                classify=classify,
+                filters=filters,
+                progress=progress,
+                total=1,
+                progress_base=1,
+                progress_on_skip=True,    # 被过滤也推进进度
+                progress_on_error=True,   # 解码失败也推进进度
+            )
+            if not sink.keep(name):
+                sink.skip(0)
                 return result
             try:
                 content = _owp.decode(bytes(data))
-                out = PathAllocator(output_dir).allocate(name)
-                out.parent.mkdir(parents=True, exist_ok=True)
-                out.write_bytes(content)
-                result.items.append(ResourceItem(
-                    original_name=name,
-                    path=out,
-                    kind=ResourceKind.AUDIO if classify else ResourceKind.OTHER,
+                sink.write(
+                    0,
+                    name,
+                    content,
                     size=len(content),
                     uncompressed_size=len(content),
                     compressed=False,
-                ))
+                    kind=ResourceKind.AUDIO if classify else ResourceKind.OTHER,
+                )
             except Exception as e:
-                result.warnings.append(f"解码失败: {type(e).__name__}: {e}")
-                result.failed += 1
-            if progress:
-                progress(1, 1)
+                sink.fail(0, f"解码失败: {type(e).__name__}: {e}")
         return result

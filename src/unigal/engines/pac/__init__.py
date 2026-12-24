@@ -11,12 +11,11 @@ from unigal.core.engine import EngineAdapter
 from unigal.core.models import (
     ArchiveEntry,
     Capability,
-    ResourceItem,
     ResourceKind,
     UnpackResult,
 )
-from unigal.core.paths import PathAllocator
 from unigal.core.reader import open_archive
+from unigal.core.sink import OutputSink
 
 from . import pac as _pac
 
@@ -82,28 +81,33 @@ class PacSignedAdapter(EngineAdapter):
         result.output_dir = output_dir
         with open_archive(archive_path) as data:
             arc = _pac.parse_pac(data)
-            alloc = PathAllocator(output_dir)
-            total = len(arc.entries)
+            # 迭代变量从 1 开始，进度回调直接传 i；被过滤条目不推进进度
+            sink = OutputSink(
+                output_dir,
+                result,
+                classify=classify,
+                filters=filters,
+                progress=progress,
+                total=len(arc.entries),
+                classifier=_classify,
+                progress_base=0,          # progress(i, total)
+                progress_on_skip=False,   # 被过滤条目不推进进度
+                progress_on_error=True,   # 提取失败也推进进度
+            )
             for i, entry in enumerate(arc.entries, 1):
-                if filters is not None and not filters.keep(entry.name):
-                    result.skipped += 1
+                if not sink.keep(entry.name):
+                    sink.skip(i)
                     continue
                 try:
                     raw = _pac.extract_entry(data, entry)
-                    out = alloc.allocate(entry.name)
-                    alloc.ensure_parent(out)
-                    out.write_bytes(raw)
-                    result.items.append(ResourceItem(
-                        original_name=entry.name,
-                        path=out,
-                        kind=_classify(entry.name) if classify else ResourceKind.OTHER,
+                    sink.write(
+                        i,
+                        entry.name,
+                        raw,
                         size=len(raw),
                         uncompressed_size=entry.size,
                         metadata={"offset": entry.offset},
-                    ))
+                    )
                 except Exception as e:
-                    result.failed += 1
-                    result.warnings.append(f"提取失败 {entry.name}: {e}")
-                if progress is not None:
-                    progress(i, total)
+                    sink.fail(i, f"提取失败 {entry.name}: {e}")
         return result

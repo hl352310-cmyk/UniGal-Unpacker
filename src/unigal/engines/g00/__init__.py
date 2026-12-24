@@ -5,8 +5,8 @@ from __future__ import annotations
 from pathlib import Path
 
 from unigal.core.engine import EngineAdapter
-from unigal.core.models import ArchiveEntry, Capability, ResourceItem, ResourceKind, UnpackResult
-from unigal.core.paths import PathAllocator
+from unigal.core.models import ArchiveEntry, Capability, ResourceKind, UnpackResult
+from unigal.core.sink import OutputSink
 
 from . import g00 as _g00
 
@@ -72,30 +72,36 @@ class G00Adapter(EngineAdapter):
         suffix = self._suffix(archive_path)
         name = archive_path.stem + suffix
         decoded_kind = "jpeg" if suffix == ".jpeg" else "png"
-        if filters is not None and not filters.keep(name):
-            result.skipped += 1
-            if progress:
-                progress(1, 1)
+        # 单文件条目：i=0 + progress_base=1 → progress(1, 1)
+        sink = OutputSink(
+            output_dir,
+            result,
+            classify=classify,
+            filters=filters,
+            progress=progress,
+            total=1,
+            progress_base=1,
+            progress_on_skip=True,    # 被过滤也推进进度
+            progress_on_error=False,  # 解码失败不推进进度（历史行为）
+        )
+        if not sink.keep(name):
+            sink.skip(0)
             return result
         try:
             png = _g00.decode_g00(archive_path.read_bytes())
         except Exception as exc:
-            result.warnings.append(f"G00 解码失败: {type(exc).__name__}: {exc}")
-            result.failed += 1
+            sink.fail(
+                0, f"G00 解码失败: {type(exc).__name__}: {exc}", tick=False
+            )
             return result
-        out = PathAllocator(output_dir).allocate(name)
-        out.parent.mkdir(parents=True, exist_ok=True)
-        out.write_bytes(png)
-        item = ResourceItem(
-            original_name=name,
-            path=out,
-            kind=ResourceKind.EVENT_CG if classify else ResourceKind.OTHER,
+        sink.write(
+            0,
+            name,
+            png,
             size=archive_path.stat().st_size,
             uncompressed_size=len(png),
             compressed=True,
             metadata={"decoded": decoded_kind},
+            kind=ResourceKind.EVENT_CG if classify else ResourceKind.OTHER,
         )
-        result.items.append(item)
-        if progress:
-            progress(1, 1)
         return result

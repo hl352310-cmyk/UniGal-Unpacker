@@ -9,12 +9,11 @@ from unigal.core.engine import EngineAdapter
 from unigal.core.models import (
     ArchiveEntry,
     Capability,
-    ResourceItem,
     ResourceKind,
     UnpackResult,
 )
-from unigal.core.paths import PathAllocator
 from unigal.core.reader import open_archive
+from unigal.core.sink import OutputSink
 
 from . import ovk as _ovk
 
@@ -75,33 +74,35 @@ class OvkAdapter(EngineAdapter):
                 result.failed += 1
                 return result
 
-            total = len(arc.entries)
-            alloc = PathAllocator(output_dir)
+            sink = OutputSink(
+                output_dir,
+                result,
+                classify=classify,
+                filters=filters,
+                progress=progress,
+                total=len(arc.entries),
+                progress_base=1,          # progress(i+1, total)
+                progress_on_skip=True,    # 被过滤条目也推进进度
+                progress_on_error=True,   # 提取失败也推进进度
+            )
             for i, entry in enumerate(arc.entries):
-                if filters is not None and not filters.keep(entry.name):
-                    result.skipped += 1
-                    if progress:
-                        progress(i + 1, total)
+                if not sink.keep(entry.name):
+                    sink.skip(i)
                     continue
                 try:
                     content = _ovk.extract(data, entry)
-                    out = alloc.allocate(entry.name)
-                    alloc.ensure_parent(out)
-                    out.write_bytes(content)
-                    result.items.append(
-                        ResourceItem(
-                            original_name=entry.name,
-                            path=out,
-                            kind=ResourceKind.AUDIO if classify else ResourceKind.OTHER,
-                            size=entry.size,
-                            uncompressed_size=len(content),
-                            compressed=False,
-                            metadata={"sound_id": entry.sound_id},
-                        )
+                    sink.write(
+                        i,
+                        entry.name,
+                        content,
+                        size=entry.size,
+                        uncompressed_size=len(content),
+                        compressed=False,
+                        metadata={"sound_id": entry.sound_id},
+                        kind=ResourceKind.AUDIO if classify else ResourceKind.OTHER,
                     )
                 except Exception as e:
-                    result.warnings.append(f"提取失败 {entry.name}: {type(e).__name__}: {e}")
-                    result.failed += 1
-                if progress:
-                    progress(i + 1, total)
+                    sink.fail(
+                        i, f"提取失败 {entry.name}: {type(e).__name__}: {e}"
+                    )
         return result
