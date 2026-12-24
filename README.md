@@ -4,7 +4,7 @@
 
 一个跨引擎的视觉小说（Galgame）解包编排器。目标是为不同游戏引擎（YU-RIS、Kirikiri、Ren'Py 等）提供**统一的解包入口**，屏蔽底层格式差异，支持资源自动分类和批量流水线处理。
 
-> ✅ **稳定版 1.4.6**。公共 API 自 0.5.0 冻结并遵循 SemVer（见 `docs/API-STABILITY.md`）。
+> ✅ **稳定版 1.5.0**。公共 API 自 0.5.0 冻结并遵循 SemVer（见 `docs/API-STABILITY.md`）。
 > 已内置 YU-RIS、Kirikiri、Ren'Py、RealLive、KCAP PAK、BURIKO ARC20、RealLive G00、
 > Key PAK、LAC0 Audio PAK、CatSystem2 KIF、RealLive OVK、OWP 音频、PAC Archive **十三个引擎**。
 
@@ -39,6 +39,7 @@
 | BURIKO ARC20 | `buriko` | `.arc` | BSE 1.0/1.1（静态）| ✅ 可用（真实样本实测）|
 | RealLive G00 | `g00` | `.g00`、`.g01` | 无（type 0/1/2/3）| ✅ 可用（样本集数千文件实测，type3 为 JPEG-xor 已支持）|
 | Key PAK | `keypak` | `.pak` | 无 | ✅ 可用（样本集归档全部通过）|
+| PAC Archive | `pac_signed` | `.pac` | 无 | ✅ 可用 |
 
 > Kirikiri 加密分两类：经典 Cxdec 通过 `xp3filter.tjs` 密钥块解密；
 > 新版 HXV4 通过每个游戏现场生成的 `drip_program.json` 解密
@@ -142,8 +143,22 @@ pip install -e ".[fast]"      # numpy + numba
 - `tests/data/sample_manifest.json` — 二十余个真实封包的 SHA256、条目数、前 20 条索引、产物抽样 hash
 
 对应测试 `test_layer_snapshot.py` / `test_sample_manifest.py` 在本机有样本时自动运行，
-没有则跳过（CI 不依赖 7.5 GB 的游戏文件）。改了图层推断或索引解析后，
+没有则跳过（CI 不依赖 GB 级的游戏文件）。改了图层推断或索引解析后，
 回放会精确报出哪个文件的哪一层/哪一条索引变了。
+
+样本目录不在默认位置时用环境变量指定（未设时回退作者本机默认路径，
+目录不存在则相关用例自动 skip）：
+
+| 环境变量 | 用途 | 清单占位符 |
+|---|---|---|
+| `UNIGAL_SAMPLE_ROOT` | 主样本根（多数引擎、g00、pimg 测试） | `$UNIGAL_SAMPLE_ROOT` |
+| `UNIGAL_SAMPLE_ROOT_1` | 大封包清单样本根 | `$UNIGAL_SAMPLE_ROOT_1` |
+| `UNIGAL_SAMPLE_ROOT_2` | 第二样本根（部分回归用例） | `$UNIGAL_SAMPLE_ROOT_2` |
+| `UNIGAL_SAMPLE_ROOT_PAK` | KCAP PAK 清单样本根 | `$UNIGAL_SAMPLE_ROOT_PAK` |
+| `UNIGAL_SAMPLE_ROOT_PIMG` | 分层 pimg 快照样本根 | `$UNIGAL_SAMPLE_ROOT_PIMG` |
+
+清单里的 `root_hint` / `source_hint` 只保存 `$UNIGAL_SAMPLE_ROOT*` 占位符，
+由 `tests/_samples.py` 解析，仓库里不出现本机绝对路径。
 
 样本更新后可重新生成：
 
@@ -315,46 +330,52 @@ src/unigal/
 │   ├── engine.py       # 引擎适配器抽象基类（含能力声明）
 │   ├── registry.py     # 插件注册中心
 │   ├── orchestrator.py # 解包编排器（识别 / 批量 / 报告）
-│   ├── paths.py        # 路径安全清洗与输出路径分配
+│   ├── sink.py         # OutputSink：落盘 / 结果 / 进度的统一出口
+│   ├── paths.py        # 路径安全清洗与输出路径分配（PathAllocator）
 │   ├── reader.py       # mmap 只读映射（避免整包读入内存）
 │   ├── filters.py      # --only / --exclude 匹配规则
-│   ├── keys.py         # 密钥块加载
+│   ├── keys.py         # 密钥块加载（ECB / xp3filter.tjs / drip_program.json）
+│   ├── scanner.py      # 递归扫描封包（magic 校验）
+│   ├── batch.py        # 整游戏批量扫描解包（解压/分类/汇总）
+│   ├── organize.py     # 资源归类与前缀分组规划
+│   ├── container.py    # zip / rar / 7z 容器解压
 │   └── models.py       # 数据模型（ResourceKind / Capability / UnpackResult）
-├── engines/
-│   ├── yuris/          # YU-RIS 引擎适配器
-│   │   ├── ypf.py      #   YPF 格式解析
-│   │   └── classify.py #   资源分类
-│   ├── kirikiri/       # Kirikiri / KrKrZ 引擎适配器
-│   │   ├── xp3.py      #   XP3 索引解析与提取
-│   │   ├── cxdec.py    #   Cxdec 解密（xcode VM）
-│   │   ├── murmurhash.py # 文件名 hash
-│   │   ├── tlg.py      #   TLG5/TLG6/TLG0 解码 + 内建 PNG 编码
-│   │   ├── psb.py      #   PSB v3 容器骨架（头部/块表）
-│   │   ├── pimg.py     #   pimg -> 逐块 PNG
-│   │   └── classify.py #   资源分类
-│   ├── renpy/          # Ren'Py 引擎适配器
-│   │   ├── rpa.py      #   RPA 头部/索引解析（pickle 白名单）
-│   │   └── classify.py #   资源分类
-│   └── reallive/       # RealLive / NScripter 引擎适配器
-│       ├── nsa.py      #   NSA 头部/索引解析
-│       └── classify.py #   资源分类
-├── cli/                # 命令行入口（unpack / detect / list-engines）
+├── engines/            # 13 个内置适配器（每个引擎一个子包）
+│   ├── yuris/          #   YU-RIS (.ypf)
+│   ├── kirikiri/       #   Kirikiri / KrKrZ (.xp3/.pimg)
+│   │   ├── xp3.py / cxdec.py / cxdec_tjs.py / hxv4*.py
+│   │   ├── pimg.py / psb.py / tlg.py / senren_names.py
+│   │   └── classify.py / murmurhash.py
+│   ├── renpy/          #   Ren'Py (.rpa)
+│   ├── reallive/       #   RealLive / NScripter (.nsa)
+│   ├── pak/            #   KCAP PAK (.pak)
+│   ├── lac/            #   LAC0 音频 (.pak)
+│   ├── buriko/         #   BURIKO ARC20 (.arc)
+│   ├── g00/            #   RealLive G00 (.g00/.g01)
+│   ├── ovk/            #   RealLive OVK (.ovk)
+│   ├── owp/            #   OWP 音频 (.owp)
+│   ├── keypak/         #   Key PAK + CZ4 图片 (.pak)
+│   ├── kif/            #   CatSystem2 KIF (.int)
+│   └── pac/            #   PAC Archive (.pac)
+├── cli/                # 命令行入口（unpack / scan / detect / list / list-engines）
 └── gui/                # PySide6 图形界面
 ```
 
 ## 如何添加新引擎
 
-1. 实现 `unigal.core.EngineAdapter` 接口
+1. 实现 `unigal.core.EngineAdapter` 接口（`can_handle` / `list_entries` / `unpack`）
 2. 在 `can_handle()` 中做文件头探测
-3. 在 `unpack()` 中实现解包逻辑，落盘用 `PathAllocator` 保证路径安全
-4. 在 `unigal/__init__.py` 的 `default_registry()` 中注册
+3. 在 `unpack()` 中实现解包逻辑：落盘统一走 `OutputSink`（`sink.write()` 或低层
+   `allocate()` / `write_bytes()` / `make_item()` / `tick()` / `fail()`），
+   路径清清洗、重名 `(1)` 后缀与父目录 `ensure_parent` 都由它负责
+4. 在 `unigal/__init__.py` 的 `default_registry()` 中注册（并补 `__all__`）
 
 ```python
 from pathlib import Path
 
-from unigal.core import EngineAdapter
-from unigal.core.models import ResourceItem, UnpackResult
-from unigal.core.paths import PathAllocator
+from unigal.core import EngineAdapter, OutputSink
+from unigal.core.models import ArchiveEntry, UnpackResult
+from unigal.core.reader import open_archive
 
 
 class MyEngineAdapter(EngineAdapter):
@@ -369,19 +390,55 @@ class MyEngineAdapter(EngineAdapter):
         except OSError:
             return False
 
-    def unpack(self, archive_path, output_dir, *, classify=True, progress=None, key=None):
-        result = UnpackResult(archive_path=archive_path, engine_name=self.display_name)
-        alloc = PathAllocator(output_dir)
+    def list_entries(self, archive_path: Path, *, key=None) -> list[ArchiveEntry]:
+        """只解析索引，列出条目（供 `unigal list` 预览，不解包）。"""
+        with open_archive(archive_path) as data:
+            entries = my_parse_index(data)          # [(name, size, content), ...]
+        return [
+            ArchiveEntry(name=name, size=size, uncompressed_size=size)
+            for name, size, _content in entries
+        ]
 
-        for name, content in my_parse(archive_path):
-            out_path = alloc.allocate(name)      # 自动清洗，绝不越界
-            out_path.parent.mkdir(parents=True, exist_ok=True)
-            out_path.write_bytes(content)
-            result.items.append(
-                ResourceItem(original_name=name, path=out_path, size=len(content))
+    def unpack(
+        self,
+        archive_path: Path,
+        output_dir: Path,
+        *,
+        classify: bool = True,
+        progress=None,
+        key=None,
+        filters=None,
+        debug_layers: bool = False,
+        debug_boxes: bool = False,
+    ) -> UnpackResult:
+        result = UnpackResult(archive_path=archive_path, engine_name=self.display_name)
+        with open_archive(archive_path) as data:
+            entries = my_parse_index(data)          # [(name, size, content), ...]
+            sink = OutputSink(
+                output_dir,
+                result,
+                classify=classify,
+                filters=filters,
+                progress=progress,
+                total=len(entries),
+                classifier=my_classify,             # 路径 -> ResourceKind
             )
+            for i, (name, size, content) in enumerate(entries):
+                if not sink.keep(name):
+                    sink.skip(i)                    # 记 skipped，并按策略推进进度
+                    continue
+                # 路径清洗 / 重名 (1) 后缀 / 父目录缓存（PathAllocator）都在
+                # sink 内部完成；写盘失败会向上抛，不会静默丢条目。
+                sink.write(i, name, content, size=size)
         return result
 ```
+
+> 需要自己控制落盘流程时用低层接口：`out_path = sink.allocate(name)`（内部走
+> `PathAllocator.allocate` + `PathAllocator.ensure_parent`，保证不越界且只
+> 建一次目录）→ `sink.write_bytes(out_path, content)` →
+> `sink.make_item(name, out_path, size=len(content))` → `sink.tick(i)`；
+> 单条目失败要记入结果时调 `sink.fail(i, "提取失败 ...")`。
+> 各适配器的 `classify` 默认值不同（见 `EngineAdapter.unpack` docstring）。
 
 ## 开发
 
@@ -390,7 +447,7 @@ pip install -e ".[dev]"
 python -m pytest -q --cov=unigal --cov-report=term-missing
 ```
 
-测试覆盖（共 317 项）：
+测试覆盖（共 781 项）：
 
 | 文件 | 覆盖内容 |
 |------|----------|
@@ -405,8 +462,10 @@ python -m pytest -q --cov=unigal --cov-report=term-missing
 | `test_psb.py` | PSB 整数编码、块表、值树、pimg 解码、图层合成、真实样本端到端 |
 | `test_renpy.py` | RPA-2.0/3.0/3.2 头部与索引、XOR 还原、pickle 安全、分类 |
 | `test_reallive.py` | NSA 头部/记录/相对偏移、适配器提取、list、分类 |
-| `test_layer_snapshot.py` | 50 个真实 pimg 图层几何快照回放、异常结构退回散图 |
-| `test_sample_manifest.py` | 23 个真实封包 hash + 索引重解析 + 产物抽样校验 |
+| `test_layer_snapshot.py` | 数十个真实 pimg 图层几何快照回放、异常结构退回散图 |
+| `test_sample_manifest.py` | 二十余个真实封包 hash + 索引重解析 + 产物抽样校验 |
+| `test_sink.py` | `OutputSink` 的落盘/重名/筛选/分类/进度/失败语义 |
+| `test_version_consistency.py` | pyproject / `__version__` / API-STABILITY 版本一致 |
 | `test_public_api.py` | 冻结 API 的导出、签名、结果字段守门 |
 | `test_pak.py` | KCAP 索引、LZSS 解压（JIT/纯 Python 一致）、适配器、分类 |
 | `test_gui.py` | 窗口状态机、后台线程信号、取消（offscreen 无头运行） |

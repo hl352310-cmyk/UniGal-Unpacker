@@ -1,12 +1,24 @@
 # 开工记录
 
-## 当前状态（2026-12-03 19:00）
+## 当前状态（2026-12-24）
 
-- 版本：**1.4.3**（已发布）；工作区有一批未发布改动（见 CHANGELOG Unreleased）
-- 测试：**740 passed + 2 skipped**；本机覆盖率 **85%**，CI 门槛 74%（11pp 余量）
+- 版本：**1.5.0**（见 CHANGELOG `## [1.5.0]`；本轮为增量重构，公共 API 未变）
+- 测试：**781 passed + 16 skipped**（本机含样本；CI 无样本时相关用例自动 skip）
+- 静态检查：`python -m ruff check src tests tools` 0 错，
+  `python -m mypy src/unigal` 0 错（CI 新增 `static` job）
 - 引擎：**13 个**（yu-ris / kirikiri / renpy / reallive / pak / buriko /
   g00 / keypak / lac / kif / ovk / owp / pac_signed）
 - 公共 API 已冻结并遵循 SemVer（`docs/API-STABILITY.md`），冻结断言不要动
+
+### 2026-12-24 1.5.0 重构轮
+
+- 新增 `unigal.core.sink.OutputSink`，13 个适配器全部迁移（落盘/结果/进度
+  语义逐位不变；写盘失败一律上抛，只有显式 `fail()` 才记 failed）
+- 真实样本路径环境变量化（`tests/_samples.py` + 清单占位符）
+- 接入 ruff/mypy 与 CI `static` job；删除测试里 10 个重复定义的测试类
+- 去标识化 + `THIRD-PARTY-NOTICES.md`（GPL 系独立衍生声明与重写计划）
+- 已知不一致（各引擎 `classify` 默认值、renpy/g00/pimg 的失败计数差异）
+  刻意保留未改，记录在 CHANGELOG「已知不一致」与 `sink.py` 注释
 
 ### 2026-12-03 质量轮（QA 判 NoOne 通过）
 - is_g00 高度上限修复（样本 D 的 4 张片尾长图）+ kirikiri 死代码重复清理（-26 行）

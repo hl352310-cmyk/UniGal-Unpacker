@@ -2,6 +2,70 @@
 
 ## [Unreleased]
 
+## [1.5.0] - 2026-12-24
+
+### 架构
+
+- **新增 `unigal.core.sink.OutputSink`**：把「路径分配 + 写盘 + 构造
+  `ResourceItem` + 推进进度」收敛成一份语义固定的实现，13 个引擎适配器全部
+  迁移（`unigal.core` 可导入，但不进顶层 `unigal.__all__`，冻结契约不变）。
+  - 写盘失败一律向上抛（不再被静默吞掉）；只有适配器显式捕获后调
+    `sink.fail()` 才记 `failed`
+  - 重名 `(1)` 后缀、`skipped/failed/warnings/items` 语义、进度回调次数与
+    顺序与迁移前逐位一致（每个适配器按历史行为配置 `progress_base` /
+    `progress_on_skip` / `progress_on_error`）
+  - kirikiri 并行写保留：worker 线程只跑 `sink.write_bytes`，
+    allocate / make_item / tick / fail 仍在主线程按 entry 顺序执行
+  - 例外：`_write_composites` / `_try_decode_tlg` / `_try_decode_pimg`
+    仍直接写 `output_dir/<name>`（生成名来自解码结果而非条目名），理由见
+    `sink.py` docstring
+- 能力与导出：`KirikiriAdapter` 补声明 `Capability.LAYER_COMPOSITING`；
+  `unigal.engines.__all__` 补 `PacSignedAdapter`（此前漏列）
+- `EngineAdapter.iter_classifiers` 标记弃用（保留不删）；
+  `EngineAdapter.unpack` docstring 注明各适配器 `classify` 默认值不同
+
+### 工程护栏
+
+- pyproject 接入 `[tool.ruff]` / `[tool.mypy]`，dev extras 增 `ruff` / `mypy`；
+  CI 新增 `static` job（ubuntu-latest + py3.13，不装 gui）
+- 全仓清零 ruff 告警，mypy 0 错；删除测试文件中 10 个完全重复定义的测试类
+  （后一份覆盖前一份，名义存在实际未被收集）
+- 真实样本路径环境变量化：新增 `tests/_samples.py`
+  （`UNIGAL_SAMPLE_ROOT*`，未设时回退历史默认路径，不存在则照旧 skip）；
+  `tests/data/*.json` 的 `root_hint` / `source_hint` 改 `$...` 占位符；
+  `tools/*` 与 `examples/batch_unpack.py` 同步
+- 新增 `tests/test_sink.py`、`tests/test_version_consistency.py`、
+  kirikiri 能力声明断言；全量测试 755 → 781 passed（16 skipped 不变）
+
+### 文档与合规
+
+- 新增 `THIRD-PARTY-NOTICES.md`：列明 GPL 系独立衍生文件/文档与重写计划，
+  README 许可证节与 `docs/API-STABILITY.md` 链接它
+- README / docs / src 去标识化：商业作品名、本机样本路径、样本通过率与
+  条目数一律改为中性表述或量级区间；`SenrenCxCrypt` 保留为机制代号并加注
+- README：引擎表补 `pac_signed`、新引擎模板改用 `OutputSink`（含
+  `filters/debug_layers/debug_boxes` 与 `list_entries`）、架构树补全、
+  样本环境变量说明、测试数更新
+- 版本号对齐 1.5.0：pyproject / `unigal.__version__` / `docs/API-STABILITY.md`
+  （新增版本一致性测试实时校验）
+
+### 已知不一致（刻意保留，未改行为）
+
+- 各适配器 `unpack(classify=...)` 默认值不统一：yuris / buriko / renpy /
+  g00 / owp / pac / pak / reallive / kirikiri 默认 `True`；
+  keypak / kif / lac / ovk 默认 `False`（且 keypak / kif / lac 即使显式传
+  `classify=True` 也不做分类）。为不改变 1.4.x 对外行为，1.5.0 不改默认值。
+- renpy 单条目提取失败只写 warning、不计 `failed`、不推进进度；
+  g00 解码失败不推进进度；kirikiri `.pimg` 块解码失败只记 warning、不计 `failed`。
+- `mypy` 配置保留 `python_version = "3.9"`；mypy ≥ 2.0 会打印一条「3.9 不再
+  支持」的提示（退出码仍为 0）。
+
+### P2 遗留
+
+- `_write_composites` / `_try_decode_tlg` / `_try_decode_pimg` 尚未迁入 `OutputSink`
+- 未落盘「迁移前基线快照」文件：以既有进度/顺序断言 + `test_sink.py` 单测替代
+- `tests/_samples.py:resolve_hint` 仍兼容非占位符的旧绝对路径（方便旧清单）
+
 ## [1.4.6] - 2026-12-03
 
 ### 性能
