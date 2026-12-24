@@ -8,9 +8,9 @@ from __future__ import annotations
 from pathlib import Path
 
 from unigal.core.engine import EngineAdapter
-from unigal.core.models import ArchiveEntry, Capability, ResourceItem, UnpackResult
-from unigal.core.paths import PathAllocator
+from unigal.core.models import ArchiveEntry, Capability, UnpackResult
 from unigal.core.reader import open_archive
+from unigal.core.sink import OutputSink
 
 from . import classify as _classify
 from . import ypf as _ypf
@@ -87,29 +87,34 @@ class YuRisAdapter(EngineAdapter):
         filters,
     ) -> None:
         """把索引条目逐个落盘（在 mmap 上下文内调用）。"""
-        total = len(entries)
-        alloc = PathAllocator(output_dir)
+        sink = OutputSink(
+            output_dir,
+            result,
+            classify=classify,
+            filters=filters,
+            progress=progress,
+            total=len(entries),
+            classifier=_classify.classify,
+            progress_base=1,          # progress(i+1, total)
+            progress_on_skip=True,    # 被过滤条目也推进进度
+        )
         for i, entry in enumerate(entries):
             # 归档内原名（统一分隔符，仅用于展示与分类）
             rel_name = entry.decoded_name.replace("\\", "/")
 
-            if filters is not None and not filters.keep(rel_name):
-                result.skipped += 1
-                if progress:
-                    progress(i + 1, total)
+            if not sink.keep(rel_name):
+                sink.skip(i)
                 continue
 
             content, was_compressed = _ypf.extract_entry(data, entry)
             ext = entry.extension
 
-            # 落盘路径经过安全清洗，保证不会逃逸出 output_dir
-            out_path = alloc.allocate(rel_name)
-            alloc.ensure_parent(out_path)
-            out_path.write_bytes(content)
-
-            item = ResourceItem(
-                original_name=rel_name,
-                path=out_path,
+            # 落盘路径经过安全清洗，保证不会逃逸出 output_dir；
+            # 写盘失败向上抛（不吞异常）
+            sink.write(
+                i,
+                rel_name,
+                content,
                 size=entry.comp_len,
                 uncompressed_size=entry.orig_len,
                 compressed=was_compressed,
@@ -118,10 +123,3 @@ class YuRisAdapter(EngineAdapter):
                     "extension": ext,
                 },
             )
-            if classify:
-                item.kind = _classify.classify(rel_name)
-
-            result.items.append(item)
-
-            if progress:
-                progress(i + 1, total)

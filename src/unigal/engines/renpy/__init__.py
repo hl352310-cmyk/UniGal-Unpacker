@@ -10,9 +10,9 @@ from __future__ import annotations
 from pathlib import Path
 
 from unigal.core.engine import EngineAdapter
-from unigal.core.models import ArchiveEntry, Capability, ResourceItem, UnpackResult
-from unigal.core.paths import PathAllocator
+from unigal.core.models import ArchiveEntry, Capability, UnpackResult
 from unigal.core.reader import open_archive
+from unigal.core.sink import OutputSink
 
 from . import classify as _classify
 from . import rpa as _rpa
@@ -122,37 +122,36 @@ class RenPyAdapter(EngineAdapter):
         progress,
         filters,
     ) -> None:
-        total = len(entries)
-        alloc = PathAllocator(output_dir)
+        sink = OutputSink(
+            output_dir,
+            result,
+            classify=classify,
+            filters=filters,
+            progress=progress,
+            total=len(entries),
+            classifier=_classify.classify,
+            progress_base=1,          # progress(i+1, total)
+            progress_on_skip=True,    # 被过滤条目也推进进度
+        )
 
         for i, entry in enumerate(entries):
-            if filters is not None and not filters.keep(entry.name):
-                result.skipped += 1
-                if progress:
-                    progress(i + 1, total)
+            if not sink.keep(entry.name):
+                sink.skip(i)
                 continue
 
             try:
                 content = _rpa.extract_entry(data, entry)
             except ValueError as e:
+                # 与历史行为一致：单条目提取失败只记 warning，不计 failed，
+                # 也不推进进度。
                 result.warnings.append(f"提取失败 {entry.name}: {e}")
                 continue
 
-            out_path = alloc.allocate(entry.name)
-            alloc.ensure_parent(out_path)
-            out_path.write_bytes(content)
-
-            item = ResourceItem(
-                original_name=entry.name,
-                path=out_path,
+            sink.write(
+                i,
+                entry.name,
+                content,
                 size=entry.length,
                 uncompressed_size=entry.length,
                 compressed=False,
             )
-            if classify:
-                item.kind = _classify.classify(entry.name)
-
-            result.items.append(item)
-
-            if progress:
-                progress(i + 1, total)

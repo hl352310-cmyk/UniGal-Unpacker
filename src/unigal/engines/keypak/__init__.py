@@ -8,14 +8,9 @@ from __future__ import annotations
 from pathlib import Path
 
 from unigal.core.engine import EngineAdapter
-from unigal.core.models import (
-    ArchiveEntry,
-    Capability,
-    ResourceItem,
-    UnpackResult,
-)
-from unigal.core.paths import PathAllocator
+from unigal.core.models import ArchiveEntry, Capability, UnpackResult
 from unigal.core.reader import open_archive
+from unigal.core.sink import OutputSink
 
 from . import cz4 as _cz4
 from . import keypak as _keypak
@@ -77,16 +72,24 @@ class KeyPakAdapter(EngineAdapter):
                 result.failed += 1
                 return result
 
-            total = len(arc.entries)
-            alloc = PathAllocator(output_dir)
+            # 该引擎从不做资源分类（历史行为：classify 参数被忽略）
+            sink = OutputSink(
+                output_dir,
+                result,
+                classify=False,
+                filters=filters,
+                progress=progress,
+                total=len(arc.entries),
+                progress_base=1,          # progress(i+1, total)
+                progress_on_skip=True,    # 被过滤条目也推进进度
+                progress_on_error=True,   # 单条目失败也推进进度
+            )
             for i, entry in enumerate(arc.entries):
                 name = entry.name.replace("\\", "/")
                 if not name:
                     name = f"unnamed_{i}"
-                if filters is not None and not filters.keep(name):
-                    result.skipped += 1
-                    if progress:
-                        progress(i + 1, total)
+                if not sink.keep(name):
+                    sink.skip(i)
                     continue
                 try:
                     content = _keypak.extract(data, entry)
@@ -103,21 +106,14 @@ class KeyPakAdapter(EngineAdapter):
                             result.warnings.append(
                                 f"CZ 图片解码失败 {name}: {e}（已保留原始数据）"
                             )
-                    out = alloc.allocate(name)
-                    alloc.ensure_parent(out)
-                    out.write_bytes(content)
-                    result.items.append(
-                        ResourceItem(
-                            original_name=name,
-                            path=out,
-                            size=entry.size,
-                            uncompressed_size=len(content),
-                            compressed=compressed,
-                        )
+                    sink.write(
+                        i,
+                        name,
+                        content,
+                        size=entry.size,
+                        uncompressed_size=len(content),
+                        compressed=compressed,
                     )
                 except Exception as e:
-                    result.warnings.append(f"提取失败 {name}: {type(e).__name__}: {e}")
-                    result.failed += 1
-                if progress:
-                    progress(i + 1, total)
+                    sink.fail(i, f"提取失败 {name}: {type(e).__name__}: {e}")
         return result

@@ -5,9 +5,9 @@ from __future__ import annotations
 from pathlib import Path
 
 from unigal.core.engine import EngineAdapter
-from unigal.core.models import ArchiveEntry, Capability, ResourceItem, UnpackResult
-from unigal.core.paths import PathAllocator
+from unigal.core.models import ArchiveEntry, Capability, UnpackResult
 from unigal.core.reader import open_archive
+from unigal.core.sink import OutputSink
 
 from . import arc as _arc
 from . import classify as _classify
@@ -63,36 +63,34 @@ class BurikoAdapter(EngineAdapter):
                 result.warnings.append(f"ARC20 索引解析失败: {exc}")
                 result.failed += 1
                 return result
-            total = len(entries)
-            alloc = PathAllocator(output_dir)
+            sink = OutputSink(
+                output_dir,
+                result,
+                classify=classify,
+                filters=filters,
+                progress=progress,
+                total=len(entries),
+                classifier=_classify.classify,
+                progress_base=1,          # progress(i+1, total)
+                progress_on_skip=True,    # 被过滤条目也推进进度
+                progress_on_error=True,   # 提取失败也推进进度
+            )
             for i, e in enumerate(entries):
                 rel = e.name.replace("\\", "/") or f"unnamed_{i}"
-                if filters is not None and not filters.keep(rel):
-                    result.skipped += 1
-                    if progress:
-                        progress(i + 1, total)
+                if not sink.keep(rel):
+                    sink.skip(i)
                     continue
                 try:
                     content = _arc.extract_entry(data, e)
                 except Exception as exc:
-                    result.warnings.append(f"提取失败 {e.name}: {type(exc).__name__}: {exc}")
-                    result.failed += 1
-                    if progress:
-                        progress(i + 1, total)
+                    sink.fail(i, f"提取失败 {e.name}: {type(exc).__name__}: {exc}")
                     continue
-                out_path = alloc.allocate(rel)
-                alloc.ensure_parent(out_path)
-                out_path.write_bytes(content)
-                item = ResourceItem(
-                    original_name=rel,
-                    path=out_path,
+                sink.write(
+                    i,
+                    rel,
+                    content,
                     size=e.size,
                     uncompressed_size=len(content),
                     compressed=False,
                 )
-                if classify:
-                    item.kind = _classify.classify(rel)
-                result.items.append(item)
-                if progress:
-                    progress(i + 1, total)
         return result
