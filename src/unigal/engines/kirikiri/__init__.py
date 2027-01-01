@@ -25,7 +25,7 @@ from typing import Any, NamedTuple
 
 from unigal.core.engine import EngineAdapter
 from unigal.core.models import ArchiveEntry, Capability, ResourceItem, UnpackResult
-from unigal.core.paths import sanitize_segment
+from unigal.core.paths import sanitize_segment, unique_path
 from unigal.core.reader import open_archive
 from unigal.core.sink import OutputSink
 
@@ -400,26 +400,37 @@ class KirikiriAdapter(EngineAdapter):
             result.warnings.append(f"图层合成失败: {e}")
             return
 
+        # 组名来自 PSB 值树的块名，可能带 "/" 或 ".."（实测有 "@cursor/lay"），
+        # archive_path.stem 同样来自不可信文件名。与 _try_decode_pimg 一样必须先
+        # 清洗，否则拼出的路径会逃逸 output_dir 或在 Windows 上写盘失败。
+        stem = sanitize_segment(archive_path.stem) or "archive"
+        # 合成图由值树派生：即使所有归档条目都被过滤掉也可能写盘，故先确保目录存在
+        output_dir.mkdir(parents=True, exist_ok=True)
+
         if debug_layers:
             result.layers_debug = _pimg.describe_layers(layout)
             import json as _json
 
-            (output_dir / f"{archive_path.stem}_layers.json").write_text(
+            (output_dir / f"{stem}_layers.json").write_text(
                 _json.dumps(result.layers_debug, ensure_ascii=False, indent=2),
                 encoding="utf-8",
             )
 
-        stem = archive_path.stem
         single = len(rendered) == 1
         for set_name, png in rendered.items():
-            suffix = "" if single else f"_{set_name}"
+            label = sanitize_segment(
+                str(set_name).replace("/", "_").replace("\\", "_")
+            ) or "set"
+            suffix = "" if single else f"_{label}"
             name = f"{stem}_composed{suffix}.png"
-            out_path = output_dir / name
+            out_path = unique_path(output_dir / name)
+            name = out_path.name
             out_path.write_bytes(png)
 
             if debug_boxes:
                 items = layout.sets()[set_name]
-                (output_dir / f"{stem}_debug{suffix}.png").write_bytes(
+                debug_path = unique_path(output_dir / f"{stem}_debug{suffix}.png")
+                debug_path.write_bytes(
                     _pimg.composite_png(layout, items, boxes=True)
                 )
 

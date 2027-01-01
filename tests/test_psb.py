@@ -7,11 +7,11 @@
 
 from __future__ import annotations
 
-import os
 import struct
 from pathlib import Path
 
 import pytest
+from tests._samples import resolve_env
 
 from unigal import default_registry
 from unigal.core.orchestrator import Orchestrator
@@ -316,20 +316,10 @@ class TestPimgAsEngineInput:
 # --------------------------------------------------------------------------
 # 真实样本（千恋万花 pimg）；样本不在时跳过
 # --------------------------------------------------------------------------
-REAL_SAMPLE = Path(
-    os.environ.get(
-        "UNIGAL_SAMPLE_PIMG",
-        r"D:\UniGal-samples\pimg\ev204_a.pimg",
-    )
-)
+REAL_SAMPLE = resolve_env("UNIGAL_SAMPLE_PIMG")
 
 #: 带分层信息的样本（多块 + 值树里的层对象）
-REAL_LAYERED = Path(
-    os.environ.get(
-        "UNIGAL_SAMPLE_PIMG_LAYERED",
-        r"D:\GAL\(無修正ゲーム) 千恋万花 中国語版\unencrypted\ev113_mm.pimg",
-    )
-)
+REAL_LAYERED = resolve_env("UNIGAL_SAMPLE_PIMG_LAYERED")
 
 
 @pytest.mark.skipif(not REAL_SAMPLE.exists(), reason="缺少真实 pimg 样本")

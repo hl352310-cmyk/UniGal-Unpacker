@@ -2,6 +2,44 @@
 
 ## [Unreleased]
 
+## [1.5.1] - 2027-01-01
+
+### 修复
+
+- **kirikiri 图层合成派生落盘路径清洗**：`_write_composites` 此前直接把 PSB
+  值树里的分层组名与 `archive_path.stem` 拼进 `output_dir / name`，组名含
+  `/` / `..` 时可能越界写盘或在 Windows 上失败（`_try_decode_pimg` 早已修过
+  同类问题）。现与之一致：先替换分隔符再 `sanitize_segment`，并用 `unique_path`
+  防止清洗后撞名覆盖；写盘前确保 `output_dir` 存在，`debug_layers` /
+  `debug_boxes` 同步受益。合法组名输出逐位不变。
+  新增 `tests/test_kirikiri_composites.py`（13 项内容级回归，覆盖 PNG 签名、
+  恶意组名、冲突去重、写盘异常上抛）。
+- 修复 `tests/test_cz4.py` 的 Pillow 14 `Image.getdata` 弃用告警，
+  优先用 `get_flattened_data` 并兼容 Pillow 9~13。
+
+### 工程护栏
+
+- **落盘 1.5.0 迁移前基线快照 `docs/SINK_BASELINE.md`**：记录 `v1.4.6` 的
+  13 个引擎 / 14 处落盘点的 `classify` 默认值与 `OutputSink` 进度开关；
+  新增 `tests/test_sink_baseline.py` 自动解析文档与源码双向比对，防止后续
+  重构无意改变进度或失败语义。
+- **样本路径入口收拢**：`test_psb.py` / `test_cz4.py` 中绕过统一入口的散落
+  `os.environ.get` 改走 `tests/_samples.py:resolve_env`，新增槽位
+  `UNIGAL_SAMPLE_PIMG` / `UNIGAL_SAMPLE_PIMG_LAYERED` / `UNIGAL_SAMPLE_CZ4`；
+  新增 `tests/test_samples_helper.py` 锁定环境变量优先、历史回退与
+  `resolve_hint` 兼容旧绝对路径的行为。
+- 公共 API 未变，版本号对齐 1.5.1（pyproject / `__init__` /
+  `docs/API-STABILITY.md` / README）。全量测试 781 → 806 passed
+  （16 skipped 不变），ruff / mypy 0 错。
+
+### 1.5.0 P2 遗留收敛
+
+- [x] 未落盘「迁移前基线快照」 → `docs/SINK_BASELINE.md` + 自动护栏测试
+- [x] `resolve_hint` 旧绝对路径兼容行为缺护栏 → `tests/test_samples_helper.py`
+- [~] `_write_composites` / `_try_decode_tlg` / `_try_decode_pimg` 迁入
+  `OutputSink`：维持刻意不迁入（派生文件名与删原文件耦合，见 `sink.py`
+  docstring），改以路径清洗与 `tests/test_kirikiri_composites.py` 内容级回归覆盖
+
 ## [1.5.0] - 2026-12-24
 
 ### 架构

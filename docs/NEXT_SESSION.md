@@ -1,14 +1,28 @@
 # 开工记录
 
-## 当前状态（2026-12-24）
+## 当前状态（2027-01-01）
 
-- 版本：**1.5.0**（见 CHANGELOG `## [1.5.0]`；本轮为增量重构，公共 API 未变）
-- 测试：**781 passed + 16 skipped**（本机含样本；CI 无样本时相关用例自动 skip）
+- 版本：**1.5.1**（见 CHANGELOG `## [1.5.1]`；本轮为质量加固，公共 API 未变）
+- 测试：**806 passed + 16 skipped**（本机含样本；CI 无样本时相关用例自动 skip）
 - 静态检查：`python -m ruff check src tests tools` 0 错，
   `python -m mypy src/unigal` 0 错（CI 新增 `static` job）
 - 引擎：**13 个**（yu-ris / kirikiri / renpy / reallive / pak / buriko /
   g00 / keypak / lac / kif / ovk / owp / pac_signed）
 - 公共 API 已冻结并遵循 SemVer（`docs/API-STABILITY.md`），冻结断言不要动
+
+### 2027-01-01 1.5.1 质量加固轮
+
+- **修复派生落盘路径逃逸隐患**：`kirikiri._write_composites` 此前直接把 PSB
+  值树分层组名与 `archive_path.stem` 拼进 `output_dir / name`，未做路径清洗
+  （同类问题 `_try_decode_pimg` 早已修过）。现统一 `sanitize_segment` + `unique_path`，
+  合法组名输出逐位不变；新增 `tests/test_kirikiri_composites.py` 13 项内容级回归
+- **落盘 1.5.0 迁移前基线快照**：`docs/SINK_BASELINE.md` 记录 v1.4.6 的 13 引擎 /
+  14 处落盘点参数，`tests/test_sink_baseline.py` 自动解析文档与源码双向比对
+- **样本路径入口收拢**：`test_psb.py` / `test_cz4.py` 的散落 `os.environ.get`
+  改走 `tests/_samples.py:resolve_env`，新增 `tests/test_samples_helper.py`
+  锁定兼容行为；修 Pillow 14 `getdata` 弃用告警
+- 1.5.0 的 3 项 P2 遗留已收敛 2 项，第 3 项（派生落盘迁入 `OutputSink`）
+  维持刻意不迁入，改以路径清洗 + 内容级回归护栏覆盖
 
 ### 2026-12-24 1.5.0 重构轮
 

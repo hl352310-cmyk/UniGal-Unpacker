@@ -29,8 +29,11 @@ v1.4.x 之前，十几个引擎适配器各自抄了同一段样板：清洗路�
 
 这些函数之间存在「先写原文件、再决定是否删原文件、item 指向首个 PNG」
 的耦合，搬进 sink 只会把特例泄进通用层；它们各自的写盘失败同样不吞
-（由外层 `future.result()` 抛出）。sink 不持有 mmap ``data``，也不设置
-``result.output_dir``——那是少数适配器（pac / pak / reallive）的历史行为。
+（由外层 `future.result()` 抛出）。1.5.1 为 `_write_composites` 补齐了与
+`_try_decode_pimg` 一致的路径清洗与去重护栏，并由
+``tests/test_kirikiri_composites.py`` 锁死内容级契约。
+sink 不持有 mmap ``data``，也不设置 ``result.output_dir``——那是少数适配器
+（pac / pak / reallive）的历史行为。
 """
 
 from __future__ import annotations

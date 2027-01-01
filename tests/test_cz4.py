@@ -6,6 +6,7 @@ import os
 import struct
 
 import pytest
+from tests._samples import resolve_env
 
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
@@ -98,13 +99,15 @@ class TestPngEncoding:
         png = cz4.to_png(img)
         decoded = Image.open(io.BytesIO(png)).convert("RGBA")
         assert decoded.size == (2, 1)
-        assert list(decoded.getdata()) == [(255, 0, 0, 255), (0, 255, 0, 255)]
+        # Pillow 14 移除 getdata()，新 API 为 get_flattened_data()；兼容旧版
+        pixels = getattr(decoded, "get_flattened_data", decoded.getdata)
+        assert list(pixels()) == [(255, 0, 0, 255), (0, 255, 0, 255)]
 
 
 class TestRealSample:
     """真实样本可用时验证 CZ4 端到端（环境未安装游戏则跳过）。"""
 
-    SAMPLE = "D:/test2/EF_011010.cz4"
+    SAMPLE = resolve_env("UNIGAL_SAMPLE_CZ4")
 
     @pytest.mark.skipif(
         not os.path.exists(SAMPLE), reason="真实 CZ4 样本不可用"

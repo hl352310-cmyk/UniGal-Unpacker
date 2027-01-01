@@ -26,6 +26,12 @@ _LEGACY_ROOTS: dict[str, str] = {
     "UNIGAL_SAMPLE_ROOT_2": "D:/GAL_2",
     "UNIGAL_SAMPLE_ROOT_PAK": "D:/GAL/白色相簿2",
     "UNIGAL_SAMPLE_ROOT_PIMG": "D:/GAL/(無修正ゲーム) 千恋万花 中国語版/unencrypted",
+    # 单文件样本槽位（历史上散落在 test_psb.py / test_cz4.py 的 os.environ.get）
+    "UNIGAL_SAMPLE_PIMG": r"D:\UniGal-samples\pimg\ev204_a.pimg",
+    "UNIGAL_SAMPLE_PIMG_LAYERED": (
+        r"D:\GAL\(無修正ゲーム) 千恋万花 中国語版\unencrypted\ev113_mm.pimg"
+    ),
+    "UNIGAL_SAMPLE_CZ4": "D:/test2/EF_011010.cz4",
 }
 
 #: 默认槽位对应的环境变量名
