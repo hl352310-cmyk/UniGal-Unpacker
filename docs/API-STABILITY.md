@@ -1,13 +1,20 @@
 # API 稳定性与迁移指南
 
-## API 承诺（当前 1.6.0）
+## API 承诺（当前 1.7.0）
 
 核心 API 自 0.5.0 **冻结**，1.0.0 起升级为 SemVer 承诺：破坏性变更只在大版本发生。
-当前版本 **1.6.0**。新增引擎适配器（导出新名字）属于向后兼容扩展，不算破坏冻结：
+当前版本 **1.7.0**。新增引擎适配器（导出新名字）属于向后兼容扩展，不算破坏冻结：
 
 > **1.6.0 行为变更提示**：公共 API 签名未变，但 13 个引擎的 `classify` 默认值、
 > 进度回调与失败计数语义已统一（见 `docs/SINK_CONTRACT.md`）。依赖旧引擎差异的
 > 调用方需按迁移指引调整（如显式传 `classify=False`）。
+>
+> **1.7.0 兼容性**：公共 API 未变。内部模块新增
+> `unigal.engines.kirikiri.psb.parse_document`（v1–v4 完整语义解析）与
+> `unwrap_shell` / `is_shell` / `filter_stream` / `compute_checksum` /
+> `read_key_names` / `read_strings`（均属「不承诺稳定的内部函数」），
+> `.pimg` 对 MDF/PSZ 压缩壳透明解析；`tools/hxv4_program.py` 为仓库工具脚本，
+> 不在包 API 内。
 
 ### 冻结的公共 API
 

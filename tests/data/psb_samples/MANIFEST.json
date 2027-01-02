@@ -1,0 +1,85 @@
+{
+  "source": "https://github.com/Dual-Vector-Foil/FreeMote.Samples",
+  "source_commit": "5c23b060795a5b5d5fd90d47dc538bd2ecd9bc38",
+  "license": "CC0-1.0 (public domain dedication)",
+  "note": "FreeMote 官方测试样本（CC0），由 Ulysses 等收集；本目录只挑选小体积、覆盖各版本与壳类型的文件。",
+  "entries": [
+    {
+      "file": "v1_demo.scn",
+      "source_path": "scn/[PSBv1]demo.scn",
+      "size": 344272,
+      "sha256": "e98f94eb44863d487cae1cfeb8c70737add2ba39a40d256ae10d5139da77f5c4",
+      "note": "PSB v1 场景脚本（v1 键名表 + v1 对象布局）"
+    },
+    {
+      "file": "v2_sound_xwma.psb",
+      "source_path": "sound_archive/[XWMA][win]aoi_epaoi11_001.psb.txt",
+      "size": 20730,
+      "sha256": "4815bc9613f7f98c5b7fa3d8a88d934a864ea1922ecb4430837e77b97738ed5f",
+      "note": "PSB v2 音频归档"
+    },
+    {
+      "file": "v2_sound_at9.psb",
+      "source_path": "sound_archive/[AT9][vita]pm_a01_01_eru0000.psb.txt",
+      "size": 28500,
+      "sha256": "713ad228d6de79fcbfcbca1bb80d817f8e419db5b613848b51679a659599b3c7",
+      "note": "PSB v2 音频归档（补样本）"
+    },
+    {
+      "file": "v3_array_root.psb",
+      "source_path": "other/[ArrayRoot][SimpleJson]replaymode.psb.m",
+      "size": 3283,
+      "sha256": "8ca4f75e0699ec7f170d4386087a161baed23529257ffe10ec4e8d33b691f80b",
+      "note": "PSB v3，根节点是数组而非对象"
+    },
+    {
+      "file": "v3_sound_nxopus.psb",
+      "source_path": "sound_archive/[NXOPUS][nx]3_a_01_001.psb",
+      "size": 26289,
+      "sha256": "c2c0648e0490d984b4d83e440731c7c4b5709eb4b31ab0700e2c30610d5e107f",
+      "note": "PSB v3 音频归档"
+    },
+    {
+      "file": "v3_pimg_config_message.pimg",
+      "source_path": "pimg/[ResourceReuse]config_message_en.pimg",
+      "size": 135109,
+      "sha256": "332caef01d1286a5d0187ba05c5df635673b353b3b4d243e8c70ce09ce219332",
+      "note": "PSB v3 pimg（资源复用）"
+    },
+    {
+      "file": "mdf_v4_e00.psb",
+      "source_path": "image/[ASTC_8PP][nx]e00.psb.m",
+      "size": 14890,
+      "sha256": "342f83a4afaadf057172861dde9c524d936daafff6a00bcc512557918525f4da",
+      "note": "MDF 压缩壳（明文 zlib）→ PSB v4 图像 PSB"
+    },
+    {
+      "file": "mdf_enc_config_info.psb",
+      "source_path": "archive/config_info.psb.m",
+      "size": 431,
+      "sha256": "06964940554f97adf7ed5b1b9dd3590512900ca90737bdbd550e99c73652b91f",
+      "note": "MDF 壳 + MT19937 加密（无密钥应报错）"
+    },
+    {
+      "file": "mdf_enc_fileinfo.psb",
+      "source_path": "archive/[umd_root]fileinfo.psb.m",
+      "size": 1340,
+      "sha256": "8986ce5d520a69759d3f1cdb13e4d4498c3ceb84a3f70c7349e408a8e975b35e",
+      "note": "MDF 壳 + MT19937 加密（无密钥应报错）"
+    },
+    {
+      "file": "mfl_e_viewer.psb",
+      "source_path": "map/[mfl][and]e_viewer.psb.m",
+      "size": 1016,
+      "sha256": "d5cff73d14d104afe3c3befe792e1dfed6a34eb6fe071d0c3877db939407caf4",
+      "note": "MFL（FastLZ）压缩壳，暂不支持"
+    },
+    {
+      "file": "mxb_scenario_info.psb",
+      "source_path": "archive/[mxb]scenario_info.psb.m",
+      "size": 10664,
+      "sha256": "7c865ca0accae0d3d5fea0b18c57b1a0f82f55bf418fa518ceef490a02cc3db9",
+      "note": "MXB 压缩壳，暂不支持"
+    }
+  ]
+}

@@ -2,6 +2,60 @@
 
 ## [Unreleased]
 
+## [1.7.0] - 2027-01-02
+
+### 新增
+
+- **PSB 多版本语义解析（v1–v4）**：`psb.read_header` 支持版本 1 / 2 / 3 / 4
+  的全部头部布局（头长 40 / 40 / 44 / 56，v3+ 校验和，v4+ 额外块表），
+  `psb.compute_checksum` 按版本重算 Adler-32；新增 `psb.parse_document` 完整
+  语义解析（键名表：v1 偏移表 / v2+ trie 逆链；字符串表解引用；全部值类型
+  码含 v1 对象布局、ArrayRoot 根数组、v4 额外块），`psb.filter_stream` 支持
+  `FLAG_HEADER_FILTERED` 头部过滤流（XorShift128 变体，置位但明文的样本自动
+  放行）；`FLAG_BODY_FILTERED` 明确报错。`PsbHeader` 新增 `flags` 字段，
+  新增 `PsbDocument` / `PsbResource`、`read_key_names` / `read_strings`。
+  - **PSB 样本入库**：从 CC0 1.0 的 `Dual-Vector-Foil/FreeMote.Samples`
+    （commit `5c23b060`）挑选 11 个小样本入库 `tests/data/psb_samples/`
+    （约 573 KB，含 `MANIFEST.json` 与 `README.md`），覆盖 v1 / v2 / v3 / v4、
+    mdf 明文壳、mdf 加密壳、mfl / mxb 壳、ArrayRoot 根数组、pimg 资源复用。
+  - 新增 `tests/test_psb_multiversion.py`（72 项）：合成构造器 + 真实样本 +
+    校验和 + 过滤流 + 畸形输入 + 可选外部全量（`UNIGAL_PSB_SAMPLES`，≥30 个
+    成功、版本覆盖 1–4、白名单 5 个已知失败项）。`tests/_samples.py` 新增
+    槽位 `UNIGAL_PSB_SAMPLES`。
+  - 文档新增 `docs/PSB_FORMATS.md`（头部 / 键名表 / 值类型 / 壳 / 过滤流 /
+    样本来源与许可 / 已知边界）；勘误：旧笔记「PSB v2 的 magic 是 `MDF\0`」
+    仍不成立——`mdf\0` 是压缩壳，真正的 v2 样本本轮已入库实证。
+- **PSB 压缩壳（MDF / PSZ）支持**：`psb.unwrap_shell` 剥离 M2 压缩壳——
+  `mdf\0`（+ 原始大小 u32 + zlib 流）与 `PSZ\0`（+ 压缩后大小 + 原始大小 + 0 + zlib 流）；
+  `psb.read_header/parse_psb/parse_tree/parse_value_at` 与 `pimg` 各入口都自动剥壳；
+  Kirikiri 适配器对 `.pimg` 的 `can_handle` / `list_entries` / `unpack` 透明支持
+  壳内 PSB。新增 `tests/test_psb_shell.py`（17 项，含真实 pimg 剥壳前后逐块 PNG
+  一致、值树一致）。
+  - 勘误：旧笔记称「PSB v2 的 magic 是 `MDF\0`」有误——`mdf\0` 是 **M2 DeFlate 压缩壳**
+    （FreeMote Shell 文档），壳内仍是 PSB（版本不定）；真正的 PSB v2 样本本轮已
+    从 FreeMote.Samples 入库两个（见上条）。
+- **HXV4 派生流程一键化**：新增 `tools/hxv4_program.py`，一条命令串起
+  `static_xp3_recover.py` → x86 `FilterManagerDerive` → 用 unigal 的
+  `DripProgram.load` 校验产物；工具/dotnet 支持参数、环境变量、仓库同级目录、PATH
+  逐级探测。新增 `tests/test_hxv4_program.py`（17 项）。
+  - 实测：对新样本生成的 `drip_program.json` 与早先归档版本分别解包同一 `.xp3`，
+    92 个输出文件 SHA-256 逐一相同（0 失败 0 警告）。
+
+### 文档
+
+- 新增 `docs/PSB_FORMATS.md`：PSB v1–v4 头部字段表、flags/过滤流、校验和、
+  键名表（v1 偏移表 / v2+ trie）、值类型码表、MDF/PSZ 壳、样本来源与许可、
+  已知边界。
+- 新增 `docs/SIGLUS_MEDIA.md`：`.omv`（SiglusEngine 视频容器，内含完整 Ogg Theora
+  流；94/94 结构通过、抽样 2387 页 CRC 全对）与 `.dbs`（游戏数据表）经实测
+  **不是归档**，不属于解包目标。
+- `docs/HXV4.md` 补一键生成用法与实测结果；`docs/SAMPLE_COVERAGE.md` 补三项取证结论；
+  `docs/NEXT_SESSION.md` 更新未完成项边界。
+
+### 验证
+
+- 全量测试 820 → **926 passed + 16 skipped**（本机含真实样本）；ruff / mypy 0 错。
+
 ## [1.6.0] - 2027-01-01
 
 ### 行为变更（引擎语义统一）

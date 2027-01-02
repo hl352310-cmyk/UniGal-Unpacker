@@ -36,6 +36,7 @@ class TestResolveEnv:
             "UNIGAL_SAMPLE_PIMG",
             "UNIGAL_SAMPLE_PIMG_LAYERED",
             "UNIGAL_SAMPLE_CZ4",
+            "UNIGAL_PSB_SAMPLES",
         }
         for env_name in _samples._LEGACY_ROOTS:
             assert isinstance(resolve_env(env_name), Path)

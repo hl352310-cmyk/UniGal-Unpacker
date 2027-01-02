@@ -191,7 +191,8 @@ class TestPsbParse:
 
     def test_unsupported_version(self):
         data = bytearray(build_psb([("A", b"x")]))
-        struct.pack_into("<I", data, 4, 4)
+        # 1–4 已支持；5 及以后没有定义，必须报错（避免把未知布局当 v4 读）
+        struct.pack_into("<I", data, 4, 5)
         with pytest.raises(psb.PsbFormatError, match="版本"):
             psb.parse_psb(bytes(data))
 

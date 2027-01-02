@@ -44,6 +44,20 @@
 ## 待查（有样本但非归档/未支持）
 
 - 某商业作品的 `.ypf`：实为 MPEG-2 视频，不该当归档解。
+- 某 SiglusEngine 作品的 `.omv`（94 个，约 1.43 GB）：Siglus 视频容器，
+  内含完整的 Ogg Theora 码流（结构 94/94 通过、抽样 2387 页 CRC 全对），
+  不是归档；`.dbs`（26 个）为同引擎的数据表（高熵，非容器）。详见
+  `docs/SIGLUS_MEDIA.md`。
+- `docs/NEXT_SESSION.md` 旧记录里的「PSB v2 (`MDF\0`)」经 FreeMote 文档
+  澄清：`mdf\0` 是 M2 DeFlate **压缩壳**而非 PSB 版本，1.7.0 已支持剥壳
+  （见 `docs/PSB_FORMATS.md` 与 `psb.unwrap_shell`）。
+- **PSB 样本已补齐（1.7.0）**：从 CC0 公开仓库 `FreeMote.Samples` 挑选
+  11 个小样本入库 `tests/data/psb_samples/`（约 573 KB，清单
+  `MANIFEST.json`），覆盖 PSB v1 / v2 / v3 / v4（v4 经 mdf 壳）、加密壳与
+  mfl / mxb 壳错误路径、ArrayRoot 根数组、pimg 资源复用；`psb.parse_document`
+  实现 v1–v4 完整语义解析。外部全量样本（`UNIGAL_PSB_SAMPLES`）31 成功 /
+  5 白名单失败（4 个 MT19937 加密 mdf 壳 + 1 个过滤头无密钥），本机真实
+  pimg 50 个全部通过。细节与边界见 `docs/PSB_FORMATS.md`。
 
 ## 已解决：样本 D 的 4 个 `.g00`（2026-12-03）
 

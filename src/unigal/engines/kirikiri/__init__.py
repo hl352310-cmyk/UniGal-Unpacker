@@ -111,7 +111,9 @@ class KirikiriAdapter(EngineAdapter):
                 if suffix == ".xp3":
                     return f.read(len(_xp3.MAGIC)) == _xp3.MAGIC
                 if suffix == ".pimg":
-                    return f.read(len(_psb.MAGIC)) == _psb.MAGIC
+                    head = f.read(4)
+                    # PSB 本体，或套了 M2 压缩壳（mdf / PSZ）
+                    return head == _psb.MAGIC or _psb.is_shell(head)
         except OSError:
             return False
         return False

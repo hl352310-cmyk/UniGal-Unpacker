@@ -115,6 +115,20 @@ r = Orchestrator(default_registry()).unpack(
 ```
 
 不提供 `drip_program.json` 时会给出明确警告（不会误用 Cxdec 密钥块）。
-`drip_program.json` 的**生成**仍依赖上述外部工具链 + .NET 8 x86 SDK。
+`drip_program.json` 的**生成**仍依赖上述外部工具链 + .NET 8 x86 SDK，
+但多步命令已收拢成一条：
+
+```bash
+python tools/hxv4_program.py --exe "<游戏目录>/<游戏>.exe" --work-dir work/hxv4
+# 产出 work/hxv4/drip_program.json；脚本会自动：
+#   1) 调 static_xp3_recover.py（PE -> bres -> bootstrap.dll + summary）
+#   2) 用 x86 dotnet 构建并运行 FilterManagerDerive（DLL 已存在则复用，--rebuild 强制重建）
+#   3) 用 unigal 自己的 DripProgram.load 校验产物可加载
+# 工具探测顺序：--tool-dir / HXV4_TOOL_DIR / 仓库同级 cxdec-hxv4-static-analysis；
+#              --dotnet / HXV4_DOTNET / 仓库同级 dotnet-x86/dotnet.exe / PATH
+```
+
+实测：对某商业作品生成的新 `drip_program.json` 与早先手工流程归档的版本
+分别解包同一 `.xp3`，92 个输出文件 SHA-256 逐一相同（0 失败 0 警告）。
 
 实测：样本集内该机制封包的全部条目解包成功，0 失败。

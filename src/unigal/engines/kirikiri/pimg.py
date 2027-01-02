@@ -120,6 +120,7 @@ def decode_pimg(data) -> list[PimgImage]:
     容器解析失败时抛出 :class:`psb.PsbFormatError`；
     单块解码失败只记录在对应 :class:`PimgImage.error`，不中断其他块。
     """
+    data = psb.unwrap_shell(data)
     index = psb.parse_psb(data)
 
     cache: dict[bytes, PimgImage] = {}
@@ -490,6 +491,7 @@ def decode_pimg_all(data) -> tuple[list["PimgImage"], "PimgLayout | None"]:
     同一批图解码两遍（且各自持有一份缓存）；这里共用一次结果：
     内容相同的块只解一次，PNG 也只编码一次。
     """
+    data = psb.unwrap_shell(data)
     index = psb.parse_psb(data)
     layout = probe_layers(data)
 
@@ -555,6 +557,7 @@ def decode_pimg_all(data) -> tuple[list["PimgImage"], "PimgLayout | None"]:
 
 def probe_layers(data) -> PimgLayout | None:
     """只解析几何，不解码像素（快）。无分层信息时返回 None。"""
+    data = psb.unwrap_shell(data)
     index = psb.parse_psb(data)
     meta: list[tuple[str, int, int]] = []
     for chunk, payload in psb.iter_chunk_bytes(data, index):
@@ -569,6 +572,7 @@ def probe_layers(data) -> PimgLayout | None:
 
 def decode_layers(data) -> PimgLayout | None:
     """解析图层结构并解码每层像素。无分层信息时返回 None。"""
+    data = psb.unwrap_shell(data)
     layout = probe_layers(data)
     if layout is None:
         return None

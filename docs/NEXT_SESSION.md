@@ -2,8 +2,8 @@
 
 ## 当前状态（2027-01-02）
 
-- 版本：**1.6.0**（已发 GitHub Release + PyPI；见 CHANGELOG `## [1.6.0]`）
-- 测试：**820 passed + 16 skipped**（本机含样本；CI 无样本时相关用例自动 skip）
+- 版本：**1.7.0**（本轮改动待提交/发版；见 CHANGELOG `## [1.7.0]`）
+- 测试：**926 passed + 16 skipped**（本机含样本；CI 无样本时相关用例自动 skip）
 - 静态检查：`python -m ruff check src tests tools` 0 错，
   `python -m mypy src/unigal` 0 错（CI 新增 `static` job）
 - 引擎：**13 个**（yu-ris / kirikiri / renpy / reallive / pak / buriko /
@@ -11,6 +11,43 @@
 - 公共 API 已冻结并遵循 SemVer（`docs/API-STABILITY.md`），冻结断言不要动
 - **引擎语义统一契约**：`docs/SINK_CONTRACT.md` + `tests/test_sink_contract.py`
   （1.5.x 历史差异见 `docs/SINK_BASELINE.md`）
+
+### 2027-01-02 PSB 样本补齐 + 多版本解析轮（1.7.0 续）
+
+- **样本入库**：从 CC0 1.0 的 `Dual-Vector-Foil/FreeMote.Samples`
+  （commit `5c23b060795a5b5d5fd90d47dc538bd2ecd9bc38`）挑 11 个小样本入
+  `tests/data/psb_samples/`（约 573 KB，`MANIFEST.json` + `README.md`），
+  覆盖 PSB v1 / v2 / v3 / v4（经 mdf 壳）、加密 mdf 壳、mfl / mxb 壳、
+  ArrayRoot 根数组、pimg 资源复用
+- **PSB 解析扩展**（`src/unigal/engines/kirikiri/psb.py`）：
+  - 头部 v1–v4 全支持（头长 40/40/44/56、flags、v3+ 校验和、v4+ 额外块表），
+    `compute_checksum` 按版本重算；未知版本 5+ 明确报错
+  - 新增 `parse_document` 完整语义解析：键名表（v1 偏移表 / v2+ trie 逆链）、
+    字符串解引用、全部值类型码（含 v1 对象布局、ArrayRoot、v4 额外块）、
+    `PsbResource`；`filter_stream` 支持 `FLAG_HEADER_FILTERED`（置位但明文
+    的样本自动放行），`FLAG_BODY_FILTERED` 明确报错
+  - 测试 `tests/test_psb_multiversion.py` 72 项（合成 + 样本 + 可选外部全量
+    ≥30 成功、版本覆盖 1–4、白名单 5 个已知失败项）；`tests/_samples.py`
+    新增槽位 `UNIGAL_PSB_SAMPLES`
+  - 文档新增 `docs/PSB_FORMATS.md`；实测本机 50 个真实 pimg 全部解析成功
+- **已知边界**：MT19937 加密 `.m` 壳、`mfl` / `mxb` 壳、`FLAG_BODY_FILTERED`
+  正文过滤、需密钥的过滤头样本（如 `kamijo_ps4.psb`）不支持；外部 5 个
+  白名单失败项已记录在 `docs/PSB_FORMATS.md` §8
+- 测试：854 → **926 passed + 16 skipped**；ruff / mypy 0 错
+
+### 2027-01-02 未完成项处理轮（1.7.0）
+
+- **PSB 压缩壳**：`psb.unwrap_shell` 支持 `mdf\0` 与 `PSZ\0`（M2 压缩壳），
+  各 PSB/pimg 入口自动剥壳；Kirikiri `.pimg` 的 `can_handle` / `list_entries` /
+  `unpack` 透明支持壳内 PSB。新增 `tests/test_psb_shell.py` 17 项（含真实 pimg
+  剥壳前后逐块 PNG 与值树一致）。**勘误**：`mdf\0` 是压缩壳不是 PSB v2
+- **HXV4 一键生成**：新增 `tools/hxv4_program.py`（static recover → x86
+  FilterManagerDerive → `DripProgram.load` 校验），17 项单测；对某商业作品
+  生成结果与归档程序分别解包同一 xp3，92 个文件 SHA-256 一致
+- **`.omv` / `.dbs` 取证**：新增 `docs/SIGLUS_MEDIA.md`——`.omv` 是 SiglusEngine
+  视频容器（94/94 结构通过、抽样 2387 个 Ogg 页 CRC 全对、Theora 3.2.1），
+  `.dbs` 是游戏数据表，均非归档
+- 测试：820 → **854 passed + 16 skipped**；ruff / mypy 0 错；版本一致性通过
 
 ### 2027-01-02 发布工具幂等修复
 
@@ -160,9 +197,9 @@
 
 | 项 | 状态 | 继续所需输入 |
 |---|---|---|
-| PSB v2 (`MDF\0`) + 递归值树 | 未实现 | 需要 v2 样本；100 个 pimg 中 0 个 v2，`psb.py` 只支持 v3 |
-| HXV4 `drip_program.json` 生成内嵌 | 依赖外部工具链 | 需 .NET 8 x86 + `cxdec-hxv4-static-analysis`；纯 Python 啃不动 |
-| `.omv` / `.dbs` | 未实现 | `.omv` 是 128MB 视频且非简单 XOR；`.dbs` 不是归档 |
+| PSB 版本 2（非 MDF 壳） | 未验证 | 本机 100 个 pimg 全为 v3（`PSB\0`+version 3）；旧记录里的 `MDF\0` 已澄清为 M2 压缩壳（1.7.0 已支持，见 `psb.unwrap_shell`）。拿到真正 v2 样本前不写解析器 |
+| HXV4 `drip_program.json` 生成 | 已固化脚本 | `tools/hxv4_program.py` 一键生成（仍需外部 `cxdec-hxv4-static-analysis` + x86 .NET 8；纯 Python 不内嵌生成）。实测与归档程序解包结果逐文件 SHA-256 一致 |
+| `.omv` / `.dbs` | 已查明非归档 | 无需继续：`.omv` 是 SiglusEngine 视频容器（内含完整 Ogg Theora 流），`.dbs` 是游戏数据表，证据见 `docs/SIGLUS_MEDIA.md` |
 
 ## 已攻克（旧记录曾误判为不可行）
 

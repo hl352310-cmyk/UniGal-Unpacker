@@ -32,6 +32,8 @@ _LEGACY_ROOTS: dict[str, str] = {
         r"D:\GAL\(無修正ゲーム) 千恋万花 中国語版\unencrypted\ev113_mm.pimg"
     ),
     "UNIGAL_SAMPLE_CZ4": "D:/test2/EF_011010.cz4",
+    # 公开 CC0 样本集 FreeMote.Samples 的本地检出（PSB v1–v4 全量测试用，可选）
+    "UNIGAL_PSB_SAMPLES": "D:/UniGal-samples/FreeMote.Samples",
 }
 
 #: 默认槽位对应的环境变量名

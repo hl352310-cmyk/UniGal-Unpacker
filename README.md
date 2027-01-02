@@ -4,7 +4,7 @@
 
 一个跨引擎的视觉小说（Galgame）解包编排器。目标是为不同游戏引擎（YU-RIS、Kirikiri、Ren'Py 等）提供**统一的解包入口**，屏蔽底层格式差异，支持资源自动分类和批量流水线处理。
 
-> ✅ **稳定版 1.6.0**。公共 API 自 0.5.0 冻结并遵循 SemVer（见 `docs/API-STABILITY.md`）；13 个引擎的分类/进度/失败计数语义已统一（见 `docs/SINK_CONTRACT.md`）。
+> ✅ **稳定版 1.7.0**。公共 API 自 0.5.0 冻结并遵循 SemVer（见 `docs/API-STABILITY.md`）；13 个引擎的分类/进度/失败计数语义已统一（见 `docs/SINK_CONTRACT.md`）；`.pimg` 支持 MDF/PSZ 压缩壳。
 > 已内置 YU-RIS、Kirikiri、Ren'Py、RealLive、KCAP PAK、BURIKO ARC20、RealLive G00、
 > Key PAK、LAC0 Audio PAK、CatSystem2 KIF、RealLive OVK、OWP 音频、PAC Archive **十三个引擎**。
 
@@ -501,6 +501,7 @@ GUI 里直接拖入文件夹或 zip/rar/7z，并可用复选框切换是否分�
 
 - `docs/API-STABILITY.md` — 冻结的公共 API、SemVer 策略、版本迁移
 - `docs/RELEASING.md` / `tools/release.py` — 分阶段发布流程与发布助手
+- `docs/PSB_FORMATS.md` — PSB v1–v4 头部 / 键名表 / 值类型 / 压缩壳 / 样本与边界
 - `examples/` — 三个可直接运行的脚本：
   - `all_engines.py`：列出 13 个引擎及能力，或探测单个文件
   - `batch_unpack.py`：批量解包 + 分类汇总（扩展名从 registry 自动取）

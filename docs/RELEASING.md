@@ -1,6 +1,6 @@
 # 发布操作手册
 
-当前版本 **1.6.0**（2027-01-01）。发布助手：`tools/release.py`。
+当前版本 **1.7.0**（2027-01-02）。发布助手：`tools/release.py`。
 
 ## 发布流程
 
@@ -41,7 +41,8 @@ GitHub Releases：https://github.com/hl352310-cmyk/UniGal-Unpacker/releases
 
 | 版本 | tag | 说明 |
 |---|---|---|
-| 1.6.0 | （待发布）| 13 引擎分类/进度/失败计数语义统一（当前）|
+| 1.7.0 | （待发布）| PSB 压缩壳（MDF/PSZ）+ HXV4 生成脚本 + .omv/.dbs 取证（当前）|
+| 1.6.0 | `v1.6.0` → `29eb804` | 13 引擎分类/进度/失败计数语义统一 |
 | 1.5.1 | `v1.5.1` → `5770f35` | kirikiri 派生落盘路径清洗 + 迁移前基线快照与护栏 |
 | 1.5.0 | 未单独发版 | OutputSink 架构重构 + 去标识化 + ruff/mypy 护栏（并入 1.5.1）|
 | 1.3.0 | `v1.3.0` → `0d85ad0` | 输出细化归类 |
@@ -61,7 +62,7 @@ GitHub Releases：https://github.com/hl352310-cmyk/UniGal-Unpacker/releases
 | 0.1.1 | `v0.1.1` → `a064ab3` | 补建 Release |
 | 0.1.0 | `v0.1.0` → `c51247e` | 首个版本 |
 
-> 只有最新版一行标「当前」；1.4.x / 1.5.x 的逐版细节见 `CHANGELOG.md`。
+> 只有最新版一行标「当前」；1.4.x ~ 1.6.x 的逐版细节见 `CHANGELOG.md`。
 
 每个版本均用隔离 venv 从 PyPI 安装验证：版本 / 引擎注册 / 真实解包端到端全通过。
 逐版细节见 `CHANGELOG.md`。
