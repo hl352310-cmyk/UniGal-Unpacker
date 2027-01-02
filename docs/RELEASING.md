@@ -41,7 +41,7 @@ GitHub Releases：https://github.com/hl352310-cmyk/UniGal-Unpacker/releases
 
 | 版本 | tag | 说明 |
 |---|---|---|
-| 1.7.1 | （待发布）| HXV4 无密钥护栏（skip + 警告）+ filter 仅作用受保护条目 + GUI 密钥 json/警告显示（当前）|
+| 1.7.1 | `v1.7.1` → `befb81b` | HXV4 无密钥护栏（skip + 警告）+ filter 仅作用受保护条目 + GUI 密钥 json/警告显示（当前）|
 | 1.7.0 | `v1.7.0` → `21bd095` | PSB v1–v4 多版本解析 + 压缩壳（MDF/PSZ）+ 样本入库 + HXV4 生成脚本 + `.omv`/`.dbs` 取证 |
 | 1.6.0 | `v1.6.0` → `29eb804` | 13 引擎分类/进度/失败计数语义统一 |
 | 1.5.1 | `v1.5.1` → `5770f35` | kirikiri 派生落盘路径清洗 + 迁移前基线快照与护栏 |
@@ -70,6 +70,15 @@ GitHub Releases：https://github.com/hl352310-cmyk/UniGal-Unpacker/releases
 
 ## 发布后验证记录
 
+- **1.7.1（2027-01-02）**：preflight **931 passed + 16 skipped**（覆盖率 87%）；
+  隔离验证用真实游戏替代（Sanoba Witch `bgimage.xp3`，HXV4）：无密钥 109 条目
+  全部 skip、0 文件写出、警告明确；带密钥 109 条目全解、107 张 PNG、adler32
+  全部匹配、诱饵条目保留明文。桌面安装包 `UniGal-Unpacker-1.7.1-setup.exe`
+  （42,658,927 字节，注意首版误打包 1.7.0 产物已重打——PyInstaller 清理旧
+  onedir 被批量删除护栏拦截，重打前必须确认 onedir 时间戳）已随 Release 附上
+  （3 资产：setup.exe + whl + tar.gz）。CI 对 `befb81b` success。
+  **教训**：PyInstaller `--noconfirm` 的旧目录清理可能被 safe-delete 护栏拦下
+  而后续步骤照常"成功"，发布安装包前必须核对产物 mtime/字节数。
 - **1.7.0（2027-01-02）**：隔离 venv `pip install unigal-unpacker==1.7.0`（从 PyPI
   拉取而非本地 wheel）→ `__version__ == 1.7.0`；`default_registry()` 注册 13 个引擎；
   CLI `unigal --version` 输出 `unigal 1.7.0`；真实 pimg 样本（`v3_pimg_config_message.pimg`）

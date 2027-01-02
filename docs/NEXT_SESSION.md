@@ -2,7 +2,7 @@
 
 ## 当前状态（2027-01-02）
 
-- 版本：**1.7.1**（HXV4 护栏修复；见 CHANGELOG `## [1.7.1]`）
+- 版本：**1.7.1**（已发布：tag `v1.7.1` → `befb81b`，PyPI 与 GitHub Release 3 资产）
 - 测试：**931 passed + 16 skipped**（本机含样本；CI 无样本时相关用例自动 skip）
 - 静态检查：`python -m ruff check src tests tools` 0 错，
   `python -m mypy src/unigal` 0 错（CI 新增 `static` job）
@@ -230,6 +230,7 @@
 
 ## 发布记录（近期）
 
+- **1.7.1**（2027-01-02）：HXV4 无密钥护栏 + filter 仅作用受保护条目 + GUI 密钥 json/警告显示，931 测试（tag `v1.7.1` → `befb81b`，3 资产含桌面安装包）
 - **1.7.0**（2027-01-02）：PSB v1–v4 多版本解析 + 压缩壳（MDF/PSZ）+ PSB 样本入库 + HXV4 生成脚本 + `.omv`/`.dbs` 取证，926 测试（tag `v1.7.0` → `21bd095`）；隔离 venv 从 PyPI 安装验证通过（版本 / 13 引擎 / pimg 74 块端到端 / PSB 样本解析），CI 对 `21bd095` 与 `8db08cd` 均 success；桌面安装包补发（`setup.iss` 1.4.6 → 1.7.0 + SourceDir 修正，PyInstaller onedir 冒烟通过，`UniGal-Unpacker-1.7.0-setup.exe` 约 40.7 MB 已附到 Release）
 - **1.6.0**（2027-01-02）：统一 13 引擎语义契约（classify 默认/进度/失败计数/output_dir），820 测试
 - **1.5.1**（2027-01-01）：kirikiri 派生落盘路径清洗 + 质量加固，806 测试
