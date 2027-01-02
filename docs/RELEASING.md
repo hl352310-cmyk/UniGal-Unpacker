@@ -66,3 +66,12 @@ GitHub Releases：https://github.com/hl352310-cmyk/UniGal-Unpacker/releases
 
 每个版本均用隔离 venv 从 PyPI 安装验证：版本 / 引擎注册 / 真实解包端到端全通过。
 逐版细节见 `CHANGELOG.md`。
+
+## 发布后验证记录
+
+- **1.7.0（2027-01-02）**：隔离 venv `pip install unigal-unpacker==1.7.0`（从 PyPI
+  拉取而非本地 wheel）→ `__version__ == 1.7.0`；`default_registry()` 注册 13 个引擎；
+  CLI `unigal --version` 输出 `unigal 1.7.0`；真实 pimg 样本（`v3_pimg_config_message.pimg`）
+  `list_entries` 74 条、`unpack` 产出 74 个有效 PNG（0 失败 / 0 跳过）；
+  `psb.parse_document` 对 v3 pimg 与 v4 mdf 壳样本解析正常（74 图层键、v4 根 5 键）。
+  CI 对 `21bd095` 与 `8db08cd` 均 success。
