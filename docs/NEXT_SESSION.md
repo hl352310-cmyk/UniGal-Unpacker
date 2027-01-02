@@ -1,9 +1,9 @@
 # 开工记录
 
-## 当前状态（2027-01-01）
+## 当前状态（2027-01-02）
 
-- 版本：**1.6.0**（见 CHANGELOG `## [1.6.0]`；本轮统一引擎语义，公共 API 签名未变）
-- 测试：**814 passed + 16 skipped**（本机含样本；CI 无样本时相关用例自动 skip）
+- 版本：**1.6.0**（已发 GitHub Release + PyPI；见 CHANGELOG `## [1.6.0]`）
+- 测试：**820 passed + 16 skipped**（本机含样本；CI 无样本时相关用例自动 skip）
 - 静态检查：`python -m ruff check src tests tools` 0 错，
   `python -m mypy src/unigal` 0 错（CI 新增 `static` job）
 - 引擎：**13 个**（yu-ris / kirikiri / renpy / reallive / pak / buriko /
@@ -11,6 +11,16 @@
 - 公共 API 已冻结并遵循 SemVer（`docs/API-STABILITY.md`），冻结断言不要动
 - **引擎语义统一契约**：`docs/SINK_CONTRACT.md` + `tests/test_sink_contract.py`
   （1.5.x 历史差异见 `docs/SINK_BASELINE.md`）
+
+### 2027-01-02 发布工具幂等修复
+
+- **`tools/release.py:api()`**：GitHub 对重复创建同名 tag 的 `POST /git/refs`
+  实际返回 **422 `Reference already exists`**（不是 409），原逻辑只认 409，
+  导致「先手工打 tag 再补 Release」时脚本中止。现把 422 且响应体含
+  `already exists` 一并按幂等成功处理；错误信息附带响应体片段便于排查
+- 新增 `tests/test_release_tool.py`（6 项）：422/409 幂等、无关 422 仍报错、
+  其他 HTTP 错误含响应体、成功解析 JSON、缺 `GH_TOKEN`
+- 不影响 wheel/sdist 内容（纯仓库工具链），故未改版本号与 CHANGELOG
 
 ### 2027-01-01 1.6.0 引擎语义统一轮
 
@@ -167,6 +177,8 @@
 
 ## 发布记录（近期）
 
+- **1.6.0**（2027-01-02）：统一 13 引擎语义契约（classify 默认/进度/失败计数/output_dir），820 测试
+- **1.5.1**（2027-01-01）：kirikiri 派生落盘路径清洗 + 质量加固，806 测试
 - **1.4.3**（2026-12-02）：加密密钥修复 + 历史页 + 进度 UX，493 测试
 - **1.4.2**（2026-12-02）：CZ4 红蓝通道修正 + hover 改进
 - **1.4.1**（2026-12-02）：CZ4 解码 + pimg 残留清理

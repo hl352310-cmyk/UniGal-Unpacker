@@ -102,10 +102,18 @@ def api(method: str, url: str, payload: dict | None = None):
             with urllib.request.urlopen(req, timeout=60) as resp:
                 return json.loads(resp.read().decode())
         except urllib.error.HTTPError as e:
-            # 409 = 已存在（tag/release），视为幂等成功
-            if e.code == 409:
+            try:
+                detail = e.read().decode("utf-8", "replace")
+            except Exception:
+                detail = ""
+            # 409 = 已存在（tag/release）视为幂等成功；但 GitHub 对
+            # POST /git/refs 重复创建同名 tag 实际返回 422 "Reference already exists"，
+            # 同样按幂等成功处理（见 step_github 后续 GET 校验远程 tag 是否存在）。
+            if e.code == 409 or (e.code == 422 and "already exists" in detail.lower()):
                 return None
-            raise ReleaseError(f"GitHub API {method} {url}: HTTP {e.code}") from e
+            raise ReleaseError(
+                f"GitHub API {method} {url}: HTTP {e.code} {detail[:200]}"
+            ) from e
         except Exception as e:  # 502 / schannel / timeout
             last = e
             if attempt < RETRIES - 1:
