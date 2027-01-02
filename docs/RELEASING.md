@@ -75,3 +75,8 @@ GitHub Releases：https://github.com/hl352310-cmyk/UniGal-Unpacker/releases
   `list_entries` 74 条、`unpack` 产出 74 个有效 PNG（0 失败 / 0 跳过）；
   `psb.parse_document` 对 v3 pimg 与 v4 mdf 壳样本解析正常（74 图层键、v4 根 5 键）。
   CI 对 `21bd095` 与 `8db08cd` 均 success。
+- **1.7.0 桌面安装包（2027-01-02，补发）**：`packaging/setup.iss` 版本 1.4.6 → 1.7.0、
+  SourceDir 修正为 `dist\desktop2`；PyInstaller onedir（141 MB，冒烟检查 exe 验证
+  version=1.7.0 / 13 引擎 / 识别 kirikiri / 真实 pimg 74 条目）→ Inno Setup 7 编译出
+  `UniGal-Unpacker-1.7.0-setup.exe`（约 40.7 MB），已作为第三个资产上传到
+  v1.7.0 Release（1.5.1 / 1.6.0 未发布桌面版，`setup.iss` 当时停在 1.4.6）。

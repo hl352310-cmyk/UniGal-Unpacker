@@ -214,7 +214,7 @@
 
 ## 发布记录（近期）
 
-- **1.7.0**（2027-01-02）：PSB v1–v4 多版本解析 + 压缩壳（MDF/PSZ）+ PSB 样本入库 + HXV4 生成脚本 + `.omv`/`.dbs` 取证，926 测试（tag `v1.7.0` → `21bd095`）；隔离 venv 从 PyPI 安装验证通过（版本 / 13 引擎 / pimg 74 块端到端 / PSB 样本解析），CI 对 `21bd095` 与 `8db08cd` 均 success
+- **1.7.0**（2027-01-02）：PSB v1–v4 多版本解析 + 压缩壳（MDF/PSZ）+ PSB 样本入库 + HXV4 生成脚本 + `.omv`/`.dbs` 取证，926 测试（tag `v1.7.0` → `21bd095`）；隔离 venv 从 PyPI 安装验证通过（版本 / 13 引擎 / pimg 74 块端到端 / PSB 样本解析），CI 对 `21bd095` 与 `8db08cd` 均 success；桌面安装包补发（`setup.iss` 1.4.6 → 1.7.0 + SourceDir 修正，PyInstaller onedir 冒烟通过，`UniGal-Unpacker-1.7.0-setup.exe` 约 40.7 MB 已附到 Release）
 - **1.6.0**（2027-01-02）：统一 13 引擎语义契约（classify 默认/进度/失败计数/output_dir），820 测试
 - **1.5.1**（2027-01-01）：kirikiri 派生落盘路径清洗 + 质量加固，806 测试
 - **1.4.3**（2026-12-02）：加密密钥修复 + 历史页 + 进度 UX，493 测试
