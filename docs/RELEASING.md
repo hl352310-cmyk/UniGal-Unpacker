@@ -41,7 +41,7 @@ GitHub Releases：https://github.com/hl352310-cmyk/UniGal-Unpacker/releases
 
 | 版本 | tag | 说明 |
 |---|---|---|
-| 1.7.0 | （待发布）| PSB 压缩壳（MDF/PSZ）+ HXV4 生成脚本 + .omv/.dbs 取证（当前）|
+| 1.7.0 | `v1.7.0` → `21bd095` | PSB v1–v4 多版本解析 + 压缩壳（MDF/PSZ）+ 样本入库 + HXV4 生成脚本 + `.omv`/`.dbs` 取证（当前）|
 | 1.6.0 | `v1.6.0` → `29eb804` | 13 引擎分类/进度/失败计数语义统一 |
 | 1.5.1 | `v1.5.1` → `5770f35` | kirikiri 派生落盘路径清洗 + 迁移前基线快照与护栏 |
 | 1.5.0 | 未单独发版 | OutputSink 架构重构 + 去标识化 + ruff/mypy 护栏（并入 1.5.1）|

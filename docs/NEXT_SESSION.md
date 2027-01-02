@@ -2,7 +2,7 @@
 
 ## 当前状态（2027-01-02）
 
-- 版本：**1.7.0**（本轮改动待提交/发版；见 CHANGELOG `## [1.7.0]`）
+- 版本：**1.7.0**（已提交 `21bd095`、已打 tag `v1.7.0`、PyPI 与 GitHub Release 已发布）
 - 测试：**926 passed + 16 skipped**（本机含样本；CI 无样本时相关用例自动 skip）
 - 静态检查：`python -m ruff check src tests tools` 0 错，
   `python -m mypy src/unigal` 0 错（CI 新增 `static` job）
@@ -197,7 +197,7 @@
 
 | 项 | 状态 | 继续所需输入 |
 |---|---|---|
-| PSB 版本 2（非 MDF 壳） | 未验证 | 本机 100 个 pimg 全为 v3（`PSB\0`+version 3）；旧记录里的 `MDF\0` 已澄清为 M2 压缩壳（1.7.0 已支持，见 `psb.unwrap_shell`）。拿到真正 v2 样本前不写解析器 |
+| PSB 版本 1–4 | 已解析（1.7.0） | 头部 v1–v4、键名表、全套值类型与压缩壳已实现，样本见 `tests/data/psb_samples/`，细节见 `docs/PSB_FORMATS.md`。剩余边界：MT19937 加密 `.m` 壳、`mfl`/`mxb` 壳、`FLAG_BODY_FILTERED` 正文过滤、需密钥的过滤头（`kamijo_ps4.psb`） |
 | HXV4 `drip_program.json` 生成 | 已固化脚本 | `tools/hxv4_program.py` 一键生成（仍需外部 `cxdec-hxv4-static-analysis` + x86 .NET 8；纯 Python 不内嵌生成）。实测与归档程序解包结果逐文件 SHA-256 一致 |
 | `.omv` / `.dbs` | 已查明非归档 | 无需继续：`.omv` 是 SiglusEngine 视频容器（内含完整 Ogg Theora 流），`.dbs` 是游戏数据表，证据见 `docs/SIGLUS_MEDIA.md` |
 
@@ -214,6 +214,7 @@
 
 ## 发布记录（近期）
 
+- **1.7.0**（2027-01-02）：PSB v1–v4 多版本解析 + 压缩壳（MDF/PSZ）+ PSB 样本入库 + HXV4 生成脚本 + `.omv`/`.dbs` 取证，926 测试（tag `v1.7.0` → `21bd095`）
 - **1.6.0**（2027-01-02）：统一 13 引擎语义契约（classify 默认/进度/失败计数/output_dir），820 测试
 - **1.5.1**（2027-01-01）：kirikiri 派生落盘路径清洗 + 质量加固，806 测试
 - **1.4.3**（2026-12-02）：加密密钥修复 + 历史页 + 进度 UX，493 测试
