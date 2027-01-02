@@ -206,12 +206,15 @@ class WorkbenchPage(QWidget):
 
         row3 = QHBoxLayout()
         row3.addWidget(QLabel("密钥块:"))
-        self.key_label = QLabel("未加载（仅 Cxdec 加密归档需要）")
+        self.key_label = QLabel("未加载（加密归档需要）")
         self.key_label.setObjectName("hint")
         row3.addWidget(self.key_label, 3)
         self.btn_key = QPushButton("选择…")
         self.btn_key.setObjectName("ghost")
-        self.btn_key.setToolTip("加载密钥块文件（仅 Kirikiri Cxdec 加密归档需要）")
+        self.btn_key.setToolTip(
+            "加载密钥材料：Cxdec 密钥块（.bin/.dat）、xp3filter.tjs、"
+            "HXV4 drip_program.json"
+        )
         self.btn_key.clicked.connect(self.controller._choose_key)
         row3.addWidget(self.btn_key)
         cfg_lay.addLayout(row3)

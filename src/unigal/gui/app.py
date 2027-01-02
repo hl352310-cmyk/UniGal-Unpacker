@@ -462,7 +462,8 @@ class MainWindow(QMainWindow):
 
     def _choose_key(self):
         path, _ = QFileDialog.getOpenFileName(
-            self, "选择密钥块文件", "", "密钥块 (*.bin *.dat *.tjs);;所有文件 (*)"
+            self, "选择密钥块文件", "",
+            "密钥材料 (*.bin *.dat *.tjs *.json);;所有文件 (*)"
         )
         if not path:
             return
@@ -475,9 +476,13 @@ class MainWindow(QMainWindow):
             QMessageBox.critical(self, "密钥块", str(e))
             return
         # .tjs 返回路径字符串（SenrenCxCrypt 需要整份脚本），
-        # 其它返回整数列表，显示要区分
-        detail = ("TJS 脚本" if isinstance(self.key_blocks, str)
-                  else f"{len(self.key_blocks)} 个 u32")
+        # .json 同样返回路径字符串（HXV4 drip_program，适配器解析为
+        # DripProgram）；其它返回整数列表，显示要区分
+        if isinstance(self.key_blocks, str):
+            detail = ("HXV4 drip_program" if path.lower().endswith(".json")
+                      else "TJS 脚本")
+        else:
+            detail = f"{len(self.key_blocks)} 个 u32"
         self.key_label.setText(f"{Path(path).name}（{detail}）")
         self.key_label.setStyleSheet("")
         self._log(f"已加载密钥块: {Path(path).name}")
@@ -689,10 +694,23 @@ class MainWindow(QMainWindow):
         )
         self._log(f"批量扫描完成: 发现 {report.archives_found} 个封包")
         self._log(f"成功解包: {len(report.results)} 个")
-        self._log(f"共解出 {report.total_files} 个文件，失败 {report.total_failed}")
+        self._log(
+            f"共解出 {report.total_files} 个文件，失败 {report.total_failed}"
+            f"，跳过 {sum(r.skipped for r in report.results)}"
+        )
         self._log(f"输出目录: {report.output_dir}")
         for kind, cnt in sorted(report.count_by_kind().items(), key=lambda kv: -kv[1]):
             self._log(f"  - {kind}: {cnt}")
+        # 每个封包的 result.warnings 在批量模式也要浮出水面（1.7.0 的真实
+        # 反馈：HXV4 无密钥整包写密文垃圾，日志里却毫无提示）。相同警告
+        # 去重计数，避免 16 个封包刷 16 行同样的提示。
+        warned: dict[str, int] = {}
+        for r in report.results:
+            for w in r.warnings:
+                warned[w] = warned.get(w, 0) + 1
+        for w, n in warned.items():
+            prefix = f"[警告·{n} 个封包] " if n > 1 else "[警告] "
+            self._log(prefix + w)
         for err in report.errors:
             self._log(f"[提示] {err}")
         self._set_running(False)

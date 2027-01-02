@@ -2,6 +2,40 @@
 
 ## [Unreleased]
 
+## [1.7.1] - 2027-01-02
+
+### 修复
+
+- **HXV4 无密钥不再静默写密文垃圾**（真实用户反馈：Sanoba Witch 无密钥批量
+  解包产出 48118 个乱码文件且日志毫无提示）：检测到 HXV4 加密但没有
+  `drip_program.json` 时，条目一律**跳过**（进度契约不变）并输出明确警告
+  （含 GUI「高级选项 → 密钥块」的加载指引）；不再把未解密内容写成文件。
+- **HXV4 filter 只作用于受保护条目**：`Xp3Entry` 新增 `flags` 字段（info
+  chunk 原始值），filter 仅对 `flags & 0x80000000` 的条目生效。每个 HXV4
+  包里的 `flags=0` 条目是版权警告**诱饵**（157 字节明文），此前会被 filter
+  搅成乱码；现保持明文。真实 `bgimage.xp3` 验证：108/109 受保护条目解密后
+  adler32 全部匹配、107 张 PNG 可直接查看、诱饵保留原文。
+- **GUI 批量解包日志丢失警告**：`_on_batch_finished` 此前只显示全局
+  `errors`，每封包的 `result.warnings` 全部丢弃——这正是用户在无提示情况
+  下拿到 48k 垃圾文件的直接原因。现在汇总去重显示警告（`[警告·N 个封包]`）
+  与跳过计数。
+
+### 改进
+
+- **GUI 密钥加载支持 `drip_program.json`**：文件过滤器从 `*.bin *.dat *.tjs`
+  扩为 `*.bin *.dat *.tjs *.json`，tooltip 同步更新；HXV4 游戏现在可以在
+  GUI 内直接加载密钥（1.7.0 已有 CLI `--key-file` 支持）。
+
+### 文档
+
+- `docs/DESKTOP.md` 不变（密钥说明已通用）；`docs/RELEASING.md` 版本表更新。
+
+### 验证
+
+- 新增 `tests/test_hxv4_unpack_guard.py`（5 项）：flags 解析、无密钥整体
+  skip + 进度契约、非 HXV4 不受影响、filter 仅作用受保护条目（诱饵保持明文）。
+  全量测试 926 → **931 passed + 16 skipped**；ruff / mypy 0 错。
+
 ## [1.7.0] - 2027-01-02
 
 ### 新增

@@ -2,8 +2,8 @@
 
 ## 当前状态（2027-01-02）
 
-- 版本：**1.7.0**（已提交 `21bd095`、已打 tag `v1.7.0`、PyPI 与 GitHub Release 已发布）
-- 测试：**926 passed + 16 skipped**（本机含样本；CI 无样本时相关用例自动 skip）
+- 版本：**1.7.1**（HXV4 护栏修复；见 CHANGELOG `## [1.7.1]`）
+- 测试：**931 passed + 16 skipped**（本机含样本；CI 无样本时相关用例自动 skip）
 - 静态检查：`python -m ruff check src tests tools` 0 错，
   `python -m mypy src/unigal` 0 错（CI 新增 `static` job）
 - 引擎：**13 个**（yu-ris / kirikiri / renpy / reallive / pak / buriko /
@@ -11,6 +11,22 @@
 - 公共 API 已冻结并遵循 SemVer（`docs/API-STABILITY.md`），冻结断言不要动
 - **引擎语义统一契约**：`docs/SINK_CONTRACT.md` + `tests/test_sink_contract.py`
   （1.5.x 历史差异见 `docs/SINK_BASELINE.md`）
+
+### 2027-01-02 HXV4 护栏轮（1.7.1，真实用户反馈驱动）
+
+- **现象**：Sanoba Witch（Yuzusoft 的 Kirikiri 版，HXV4 加密）在 GUI 无密钥
+  批量解包产出 48118 个乱码文件、分类全是 other、日志毫无提示
+- **根因三连**：① HXV4 无密钥时适配器把未解密内容当普通文件写出；
+  ② HXV4 包里的版权警告诱饵条目（info.flags=0）被错误套上 filter；
+  ③ GUI 批量汇总丢弃每封包的 `result.warnings`，密钥过滤器不含 `.json`
+- **修复**：无密钥遇 HXV4 → 全部 skip + 明确警告（进度契约不变）；
+  `Xp3Entry.flags` 保留原始值、filter 仅作用 bit31 条目；GUI 批量日志
+  去重显示警告与跳过数；密钥过滤器加 `*.json`
+- **验证**：真实 `bgimage.xp3` 带密钥 109 条目全解（107 PNG + adler32 全
+  匹配 + 诱饵保留明文），无密钥 109 全 skip 0 文件；新增
+  `tests/test_hxv4_unpack_guard.py` 5 项
+- **经验**：加密归档「索引可读 ≠ 内容可解」，无密钥时宁可 skip 也不写垃圾；
+  批量模式必须聚合并展示每封包的 warnings
 
 ### 2027-01-02 PSB 样本补齐 + 多版本解析轮（1.7.0 续）
 

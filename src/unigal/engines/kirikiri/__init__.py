@@ -198,8 +198,10 @@ class KirikiriAdapter(EngineAdapter):
         if _hxv4.detect_hxv4(data):
             if program is None:
                 result.warnings.append(
-                    "HXV4 加密 XP3：索引可读但文件内容需 drip_program.json 解密；"
-                    "Cxdec 密钥块无效。参见 docs/HXV4.md。"
+                    "HXV4 加密 XP3：已跳过全部条目（内容未解密）。请通过"
+                    " key 参数或 GUI「高级选项 → 密钥块」加载该游戏的 "
+                    "drip_program.json；Cxdec 密钥块 / xp3filter.tjs 无效，"
+                    "生成方法见 docs/HXV4.md。"
                 )
             else:
                 desc = _hxv4.find_hxv4_descriptor(data)
@@ -288,10 +290,15 @@ class KirikiriAdapter(EngineAdapter):
             cx, program, entries, _data_start, tjs = self._load_entries(data, key, result)
             if not entries:
                 return result
+            # HXV4 但没有 drip_program：条目内容必然是密文，写出来只会是
+            # 48k 个乱码垃圾文件（1.7.0 的真实用户反馈），一律 skip 并保留
+            # _load_entries 里的引导 warning。
+            hxv4_required = program is None and _hxv4.detect_hxv4(data)
             self._extract_all(
                 data, cx, entries, output_dir, result, classify, progress, filters,
                 hxv4_program=program,
                 cxdec_tjs=tjs,
+                hxv4_required=hxv4_required,
             )
         return result
 
@@ -465,6 +472,7 @@ class KirikiriAdapter(EngineAdapter):
         *,
         hxv4_program=None,
         cxdec_tjs=None,
+        hxv4_required=False,
     ) -> None:
         """把索引条目逐个落盘（在 mmap 上下文内调用）。
 
@@ -586,6 +594,13 @@ class KirikiriAdapter(EngineAdapter):
             max_workers=write_workers, thread_name_prefix="unigal-write"
         ) as pool:
             for i, entry in enumerate(entries):
+                # HXV4 无密钥：条目内容必然是密文，跳过而不写垃圾文件
+                if hxv4_required:
+                    pending.append(_PendingWrite(i, "skip"))
+                    if len(pending) >= max_pending:
+                        pending_bytes -= settle_one()
+                    continue
+
                 rel_name = entry.name.replace("\\", "/")
                 # SenrenCxCrypt：条目的 adler32 就是文件名表的 hash key
                 if senren_names and entry.adler32 in senren_names:
@@ -600,7 +615,10 @@ class KirikiriAdapter(EngineAdapter):
                     continue
 
                 try:
-                    if i in filter_states:
+                    # HXV4 filter 只作用于受保护条目（info.flags bit31）；
+                    # flags=0 的条目是版权警告诱饵（明文），套 filter 会把
+                    # 警告文本搅成乱码。
+                    if i in filter_states and entry.flags & 0x80000000:
                         # HXV4：必须按 segment 在逻辑 offset 上应用 filter
                         chunks: list[tuple[int, bytes]] = []
                         logical = 0

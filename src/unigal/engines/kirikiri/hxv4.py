@@ -12,6 +12,7 @@ ChaCha8 → bootstrap DLL → FilterManagerDerive → drip_program.json），
 
 from __future__ import annotations
 
+import mmap
 import re
 import struct
 import zlib
@@ -22,11 +23,12 @@ HXV4_CHUNK = b"Hxv4"
 _HASH_NAME = re.compile(r"^[0-9a-fA-F]{32}$")
 
 
-def detect_hxv4(data: bytes) -> bool:
+def detect_hxv4(data: "bytes | mmap.mmap") -> bool:
     """检测 XP3 索引是否含 Hxv4 chunk。
 
     索引位于 header 的 index_offset；若是 XP3v2（0x80 包装），
     真索引偏移在其后 8 字节的 u64。返回 True 表示内容使用 HXV4 保护。
+    ``data`` 可为字节串或 mmap 映射（GB 级封包不整包拷贝）。
     """
     if len(data) < 32 or data[:11] != b"XP3\r\n \n\x1a\x8b\x67\x01":
         return False

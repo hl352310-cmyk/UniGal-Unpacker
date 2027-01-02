@@ -25,6 +25,7 @@ XP3 格式（未加密）：
 
     - "File"  chunk: 文件名（UTF-16LE，NUL 结尾）
     - "info"  chunk: flags(4) + orig_size(u64) + comp_size(u64) + 文件名(UTF-16LE)
+              （flags bit31=0x80000000 为受保护条目，HXV4 内容解密以此为准）
     - "segm"  chunk: bZlib(4) + offset(u64) + orig_size(u64) + comp_size(u64)（可多个）
     - "adlr"  chunk: adler32(4)
     - "time"  chunk: 时间戳(u64)
@@ -70,6 +71,9 @@ class Xp3Entry:
     segments: list[Xp3Segment] = field(default_factory=list)
     adler32: int = 0              # adler32 校验值
     timestamp: int = 0            # 时间戳
+    #: info chunk 的原始 flags（bit31 = 0x80000000 受保护；HXV4 以此区分
+    #: 加密条目与版权警告诱饵条目，见 hxv4.py）
+    flags: int = 0
 
     @property
     def orig_size(self) -> int:
@@ -120,6 +124,8 @@ def _fill_entry(entry: Xp3Entry, body: bytes) -> None:
         parsed_any = True
 
         if magic == CHUNK_INFO:
+            if len(data) >= 4:
+                entry.flags = struct.unpack_from("<I", data, 0)[0]
             if len(data) >= 22:
                 name_len = struct.unpack_from("<H", data, 20)[0]
                 entry.name = _decode_name(data, 22, name_len)
