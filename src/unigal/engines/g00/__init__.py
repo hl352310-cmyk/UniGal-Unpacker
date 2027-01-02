@@ -69,6 +69,7 @@ class G00Adapter(EngineAdapter):
         debug_boxes: bool = False,
     ) -> UnpackResult:
         result = UnpackResult(archive_path=archive_path, engine_name=self.display_name)
+        result.output_dir = output_dir
         suffix = self._suffix(archive_path)
         name = archive_path.stem + suffix
         decoded_kind = "jpeg" if suffix == ".jpeg" else "png"
@@ -82,7 +83,7 @@ class G00Adapter(EngineAdapter):
             total=1,
             progress_base=1,
             progress_on_skip=True,    # 被过滤也推进进度
-            progress_on_error=False,  # 解码失败不推进进度（历史行为）
+            progress_on_error=True,   # 解码失败也推进进度
         )
         if not sink.keep(name):
             sink.skip(0)
@@ -90,9 +91,7 @@ class G00Adapter(EngineAdapter):
         try:
             png = _g00.decode_g00(archive_path.read_bytes())
         except Exception as exc:
-            sink.fail(
-                0, f"G00 解码失败: {type(exc).__name__}: {exc}", tick=False
-            )
+            sink.fail(0, f"G00 解码失败: {type(exc).__name__}: {exc}")
             return result
         sink.write(
             0,

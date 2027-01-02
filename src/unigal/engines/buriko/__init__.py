@@ -56,6 +56,7 @@ class BurikoAdapter(EngineAdapter):
         debug_boxes: bool = False,
     ) -> UnpackResult:
         result = UnpackResult(archive_path=archive_path, engine_name=self.display_name)
+        result.output_dir = output_dir
         with open_archive(archive_path) as data:
             try:
                 entries = _arc.parse_arc(data)

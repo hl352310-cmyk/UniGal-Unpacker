@@ -95,7 +95,6 @@ class RealLiveAdapter(EngineAdapter):
             if arc is None:
                 return result
 
-            # 迭代变量从 1 开始，进度回调直接传 i；被过滤条目不推进进度
             sink = OutputSink(
                 output_dir,
                 result,
@@ -104,11 +103,11 @@ class RealLiveAdapter(EngineAdapter):
                 progress=progress,
                 total=len(arc.entries),
                 classifier=_classify.classify,
-                progress_base=0,          # progress(i, total)
-                progress_on_skip=False,   # 被过滤条目不推进进度
+                progress_base=1,          # progress(i+1, total)
+                progress_on_skip=True,    # 被过滤条目也推进进度
                 progress_on_error=True,   # 提取失败也推进进度
             )
-            for i, entry in enumerate(arc.entries, 1):
+            for i, entry in enumerate(arc.entries):
                 if not sink.keep(entry.name):
                     sink.skip(i)
                     continue

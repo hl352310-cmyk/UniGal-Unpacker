@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
+from unigal.core.classify import classify_by_extension
 from unigal.core.engine import EngineAdapter
 from unigal.core.models import ArchiveEntry, Capability, UnpackResult
 from unigal.core.reader import open_archive
@@ -50,7 +51,7 @@ class LacAdapter(EngineAdapter):
         archive_path: Path,
         output_dir: Path,
         *,
-        classify: bool = False,
+        classify: bool = True,
         progress=None,
         key=None,
         filters=None,
@@ -58,6 +59,7 @@ class LacAdapter(EngineAdapter):
         debug_boxes: bool = False,
     ) -> UnpackResult:
         result = UnpackResult(archive_path=archive_path, engine_name=self.display_name)
+        result.output_dir = output_dir
         with open_archive(archive_path) as data:
             try:
                 arc = _lac.parse_lac(data)
@@ -66,11 +68,11 @@ class LacAdapter(EngineAdapter):
                 result.failed += 1
                 return result
 
-            # 该引擎从不做资源分类（历史行为：classify 参数被忽略）
             sink = OutputSink(
                 output_dir,
                 result,
-                classify=False,
+                classify=classify,
+                classifier=classify_by_extension,
                 filters=filters,
                 progress=progress,
                 total=len(arc.entries),

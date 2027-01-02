@@ -2,6 +2,38 @@
 
 ## [Unreleased]
 
+## [1.6.0] - 2027-01-01
+
+### 行为变更（引擎语义统一）
+
+13 个引擎适配器的 `classify` 默认值、进度回调与失败计数语义全部统一，
+契约见 `docs/SINK_CONTRACT.md`（1.5.x 迁移前基线保留在 `docs/SINK_BASELINE.md`）：
+
+- `unpack(classify=...)` 默认值统一为 `True`（原 keypak / kif / lac / ovk 为
+  `False`），且与 `EngineAdapter` 基类签名一致；`OutputSink` 一律透传
+  `classify`，不再有硬编码 `False`。为 keypak / kif / lac 新增通用扩展名
+  分类器 `unigal.core.classify.classify_by_extension`。
+- 进度统一为 `progress(i + 1, total)`（14 处落盘点 `progress_base=1`、
+  `progress_on_skip=True`、`progress_on_error=True`）；每个条目无论成功、
+  被筛选跳过还是单条目失败都恰好推进一次，终值必达 `total`。
+  pac / pak / reallive 由 `enumerate(..., 1)` 改为 `enumerate(...)`。
+- 单条目失败一律走 `OutputSink.fail()`（写 `warnings`、`failed += 1`、
+  推进进度）：g00 解码失败去掉 `tick=False`；renpy 单条目提取失败与
+  kirikiri `.pimg` 块解码失败不再只记 warning 静默跳过。
+- 所有适配器统一设置 `result.output_dir`，与 `Orchestrator` 行为一致。
+
+迁移指引：依赖旧引擎差异的调用方显式传 `classify=False`；依赖进度回调次数
+或 `failed` 计数的调用方按 `docs/SINK_CONTRACT.md`「行为变更与迁移指引」调整。
+
+### 护栏与文档
+
+- 新增 `tests/test_sink_contract.py`（契约表与源码双向比对 + 进度/失败单测）
+  与 `tests/test_unified_engine_semantics.py`（5 项内容级回归，覆盖分类、
+  失败计数与跳过/失败进度）；`tests/test_sink_baseline.py` 转为历史快照结构护栏
+- 更新 `EngineAdapter.unpack` 与 `OutputSink` docstring、`README`、
+  `docs/API-STABILITY.md`、`docs/NEXT_SESSION.md`、`docs/RELEASING.md`
+- 公共 API 签名未变；全量测试 806 → 814 passed（16 skipped），ruff / mypy 0 错。
+
 ## [1.5.1] - 2027-01-01
 
 ### 修复

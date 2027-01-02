@@ -58,7 +58,7 @@ class OvkAdapter(EngineAdapter):
         archive_path: Path,
         output_dir: Path,
         *,
-        classify: bool = False,
+        classify: bool = True,
         progress=None,
         key=None,
         filters=None,
@@ -66,6 +66,7 @@ class OvkAdapter(EngineAdapter):
         debug_boxes: bool = False,
     ) -> UnpackResult:
         result = UnpackResult(archive_path=archive_path, engine_name=self.display_name)
+        result.output_dir = output_dir
         with open_archive(archive_path) as data:
             try:
                 arc = _ovk.parse_ovk(data, archive_path.stem)

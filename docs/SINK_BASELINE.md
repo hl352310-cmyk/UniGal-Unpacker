@@ -1,10 +1,13 @@
-# OutputSink 迁移前基线快照（v1.4.6）
+# OutputSink 迁移前基线快照（v1.4.6，历史档案）
+
+> **1.6.0 起本表仅作历史对照，不再描述当前源码。** 现行统一契约见
+> `docs/SINK_CONTRACT.md`，由 `tests/test_sink_contract.py` 护栏；
+> 本文件由 `tests/test_sink_baseline.py` 校验历史快照的结构完整性。
 
 1.5.0 把 13 个引擎适配器的「路径分配 + 写盘 + 构造 `ResourceItem` + 累加
 `skipped` / `failed` / `warnings` + 回调 `progress`」收敛到
 `unigal.core.sink.OutputSink`。本文件记录**迁移前**（`v1.4.6` tag）逐适配器的
-可观测语义，作为 1.5.0 迁移的对照基线；`tests/test_sink_baseline.py` 会读取
-下表并与当前源码逐项比对，防止后续重构无意改变进度或失败语义。
+可观测语义，作为 1.5.0 迁移的对照基线。
 
 ## 语义列说明
 

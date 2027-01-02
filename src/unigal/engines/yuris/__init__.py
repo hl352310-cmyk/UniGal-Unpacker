@@ -67,6 +67,7 @@ class YuRisAdapter(EngineAdapter):
         debug_boxes: bool = False,
     ) -> UnpackResult:
         result = UnpackResult(archive_path=archive_path, engine_name=self.display_name)
+        result.output_dir = output_dir
 
         # mmap 映射而非整包读入内存：GB 级封包也不会撑爆内存
         with open_archive(archive_path) as data:
@@ -97,6 +98,7 @@ class YuRisAdapter(EngineAdapter):
             classifier=_classify.classify,
             progress_base=1,          # progress(i+1, total)
             progress_on_skip=True,    # 被过滤条目也推进进度
+            progress_on_error=True,   # 提取失败也推进进度
         )
         for i, entry in enumerate(entries):
             # 归档内原名（统一分隔符，仅用于展示与分类）

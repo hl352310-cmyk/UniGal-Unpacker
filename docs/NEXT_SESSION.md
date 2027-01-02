@@ -2,13 +2,28 @@
 
 ## 当前状态（2027-01-01）
 
-- 版本：**1.5.1**（见 CHANGELOG `## [1.5.1]`；本轮为质量加固，公共 API 未变）
-- 测试：**806 passed + 16 skipped**（本机含样本；CI 无样本时相关用例自动 skip）
+- 版本：**1.6.0**（见 CHANGELOG `## [1.6.0]`；本轮统一引擎语义，公共 API 签名未变）
+- 测试：**814 passed + 16 skipped**（本机含样本；CI 无样本时相关用例自动 skip）
 - 静态检查：`python -m ruff check src tests tools` 0 错，
   `python -m mypy src/unigal` 0 错（CI 新增 `static` job）
 - 引擎：**13 个**（yu-ris / kirikiri / renpy / reallive / pak / buriko /
   g00 / keypak / lac / kif / ovk / owp / pac_signed）
 - 公共 API 已冻结并遵循 SemVer（`docs/API-STABILITY.md`），冻结断言不要动
+- **引擎语义统一契约**：`docs/SINK_CONTRACT.md` + `tests/test_sink_contract.py`
+  （1.5.x 历史差异见 `docs/SINK_BASELINE.md`）
+
+### 2027-01-01 1.6.0 引擎语义统一轮
+
+- **classify 统一**：13 引擎默认 `True`、全部透传；keypak / kif / lac 补
+  `unigal.core.classify.classify_by_extension`；ovk 默认由 `False` 改为 `True`
+- **进度与失败统一**：14 处落盘点统一 `progress_base=1` /
+  `progress_on_skip=True` / `progress_on_error=True`；g00 / renpy / kirikiri
+  `.pimg` 失败一律走 `sink.fail()` 计入 `failed` 并推进进度；所有适配器设置
+  `result.output_dir`
+- **护栏**：`tests/test_sink_contract.py` 解析契约表与源码双向比对；
+  `tests/test_unified_engine_semantics.py` 5 项内容级回归；历史基线文档与
+  测试转为只读快照护栏
+- **行为变更**：见 `docs/SINK_CONTRACT.md` 迁移指引；公共 API 签名未变
 
 ### 2027-01-01 1.5.1 质量加固轮
 
@@ -32,7 +47,8 @@
 - 接入 ruff/mypy 与 CI `static` job；删除测试里 10 个重复定义的测试类
 - 去标识化 + `THIRD-PARTY-NOTICES.md`（GPL 系独立衍生声明与重写计划）
 - 已知不一致（各引擎 `classify` 默认值、renpy/g00/pimg 的失败计数差异）
-  刻意保留未改，记录在 CHANGELOG「已知不一致」与 `sink.py` 注释
+  在 1.5.0 刻意保留未改，已在 **1.6.0 统一**（见 CHANGELOG `## [1.6.0]` 与
+  `docs/SINK_CONTRACT.md`）
 
 ### 2026-12-03 质量轮（QA 判 NoOne 通过）
 - is_g00 高度上限修复（样本 D 的 4 张片尾长图）+ kirikiri 死代码重复清理（-26 行）

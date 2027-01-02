@@ -56,10 +56,8 @@ class EngineAdapter(abc.ABC):
     ) -> UnpackResult:
         """解包归档文件到输出目录。
 
-        注：各适配器的 ``classify`` 默认值并不统一（如 yuris / renpy /
-        buriko / g00 / owp / pac / pak / reallive / kirikiri 默认 ``True``，
-        keypak / kif / lac / ovk 默认 ``False``），迁移到 v1.5.0 时刻意保持
-        原行为以兼容既有调用方；显式传 ``classify=`` 可消除差异。
+        注：自 1.6.0 起所有适配器的 ``classify`` 默认值、进度回调与失败计数
+        语义已统一（见 ``docs/SINK_CONTRACT.md``）；``classify`` 默认 ``True``。
 
         参数
         ----

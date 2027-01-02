@@ -101,6 +101,7 @@ class RenPyAdapter(EngineAdapter):
         debug_boxes: bool = False,
     ) -> UnpackResult:
         result = UnpackResult(archive_path=archive_path, engine_name=self.display_name)
+        result.output_dir = output_dir
 
         with open_archive(archive_path) as data:
             _header, entries = self._read_entries(data, result)
@@ -132,6 +133,7 @@ class RenPyAdapter(EngineAdapter):
             classifier=_classify.classify,
             progress_base=1,          # progress(i+1, total)
             progress_on_skip=True,    # 被过滤条目也推进进度
+            progress_on_error=True,   # 提取失败也推进进度
         )
 
         for i, entry in enumerate(entries):
@@ -142,9 +144,7 @@ class RenPyAdapter(EngineAdapter):
             try:
                 content = _rpa.extract_entry(data, entry)
             except ValueError as e:
-                # 与历史行为一致：单条目提取失败只记 warning，不计 failed，
-                # 也不推进进度。
-                result.warnings.append(f"提取失败 {entry.name}: {e}")
+                sink.fail(i, f"提取失败 {entry.name}: {e}")
                 continue
 
             sink.write(

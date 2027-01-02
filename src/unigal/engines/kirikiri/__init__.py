@@ -272,6 +272,7 @@ class KirikiriAdapter(EngineAdapter):
         debug_boxes: bool = False,
     ) -> UnpackResult:
         result = UnpackResult(archive_path=archive_path, engine_name=self.display_name)
+        result.output_dir = output_dir
 
         # .pimg 不是归档，而是 PSB 图片容器：直接解成 PNG
         if archive_path.suffix.lower() == ".pimg":
@@ -334,6 +335,7 @@ class KirikiriAdapter(EngineAdapter):
             classifier=_classify.classify,
             progress_base=1,          # progress(i+1, total)
             progress_on_skip=True,    # 被过滤块也推进进度
+            progress_on_error=True,   # 块解码失败也推进进度
         )
 
         for i, im in enumerate(images):
@@ -346,9 +348,7 @@ class KirikiriAdapter(EngineAdapter):
                 continue
 
             if not im.ok:
-                # 与历史行为一致：块解码失败只记 warning，不计 failed，但推进进度
-                result.warnings.append(f"块 {label} 解码失败: {im.error}")
-                sink.tick(i)
+                sink.fail(i, f"块 {label} 解码失败: {im.error}")
                 continue
             assert im.png is not None  # im.ok 为真时必有解码结果
 
@@ -487,7 +487,7 @@ class KirikiriAdapter(EngineAdapter):
             classifier=_classify.classify,
             progress_base=1,          # progress(i+1, total)
             progress_on_skip=True,    # 被过滤条目也推进进度
-            progress_on_error=False,  # 提取失败不推进进度（历史行为）
+            progress_on_error=True,   # 提取失败也推进进度
         )
 
         # SenrenCxCrypt：从 sen: chunk 恢复 hash -> 原始文件名

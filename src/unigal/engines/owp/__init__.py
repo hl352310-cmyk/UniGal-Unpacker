@@ -63,6 +63,7 @@ class OwpAdapter(EngineAdapter):
         debug_boxes: bool = False,
     ) -> UnpackResult:
         result = UnpackResult(archive_path=archive_path, engine_name=self.display_name)
+        result.output_dir = output_dir
         with open_archive(archive_path) as data:
             if not _owp.is_owp(data):
                 result.warnings.append("不是 OWP 文件（XOR 后不是 OggS）")

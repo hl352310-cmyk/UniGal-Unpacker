@@ -14,8 +14,10 @@ v1.4.x 之前，十几个引擎适配器各自抄了同一段样板：清洗路�
 :class:`OutputSink` 把这些步骤收敛为一份**语义固定**的实现：写盘异常
 一律向上抛，只有适配器自己捕获后显式调 :meth:`OutputSink.fail` 才记
 ``failed``；进度回调的次数、参数、顺序由 ``progress_base`` /
-``progress_on_skip`` / ``progress_on_error`` 三个开关逐位复刻迁移前各
-适配器的实际行为（见调用方注释），因此迁移不会改变对外可观测结果。
+``progress_on_skip`` / ``progress_on_error`` 三个开关控制。1.5.0 迁移时
+这些开关逐位复刻 v1.4.6 各适配器的历史行为（见 ``docs/SINK_BASELINE.md``）；
+1.6.0 起全部统一为 ``progress_base=1``、``progress_on_skip=True``、
+``progress_on_error=True``，见 ``docs/SINK_CONTRACT.md``。
 
 刻意不迁入 sink 的例外
 ----------------------
@@ -32,8 +34,8 @@ v1.4.x 之前，十几个引擎适配器各自抄了同一段样板：清洗路�
 （由外层 `future.result()` 抛出）。1.5.1 为 `_write_composites` 补齐了与
 `_try_decode_pimg` 一致的路径清洗与去重护栏，并由
 ``tests/test_kirikiri_composites.py`` 锁死内容级契约。
-sink 不持有 mmap ``data``，也不设置 ``result.output_dir``——那是少数适配器
-（pac / pak / reallive）的历史行为。
+sink 不持有 mmap ``data``，也不设置 ``result.output_dir``——1.6.0 起该字段
+由所有适配器统一设置，与 :class:`Orchestrator` 的行为保持一致。
 """
 
 from __future__ import annotations
